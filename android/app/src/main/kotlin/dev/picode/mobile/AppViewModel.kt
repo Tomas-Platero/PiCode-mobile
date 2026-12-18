@@ -8,6 +8,7 @@ import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.approvalResolved
 import dev.picode.mobile.data.CredentialStore
+import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
@@ -28,6 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Owns the bridge connection and everything the screens show. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val store = CredentialStore(app)
+  private val onboarding = OnboardingStore(app)
   private val client = BridgeClient()
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -38,6 +40,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var attempt = 0
 
   init {
+    _ui.update { it.copy(onboarded = onboarding.done) }
     viewModelScope.launch { client.messages.collect(::onMessage) }
     viewModelScope.launch { client.state.collect(::onLink) }
     store.load()?.let { saved ->
@@ -66,7 +69,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.close()
     store.clear()
     pendingPair = null
-    _ui.value = UiState()
+    _ui.value = UiState(onboarded = true)
+  }
+
+  /** The guide ended (finished or skipped); [pairNow] goes straight to the pairing screen. */
+  fun finishOnboarding(pairNow: Boolean) {
+    onboarding.done = true
+    _ui.update { it.copy(onboarded = true, showPair = pairNow) }
   }
 
   // ---- sessions and chat ----

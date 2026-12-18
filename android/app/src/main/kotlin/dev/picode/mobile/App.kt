@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.picode.mobile.ui.chat.ChatScreen
 import dev.picode.mobile.ui.home.HomeScreen
+import dev.picode.mobile.ui.onboarding.OnboardingScreen
 import dev.picode.mobile.ui.pair.PairScreen
 import dev.picode.mobile.ui.sessions.SessionsScreen
 
@@ -43,6 +44,7 @@ fun App(vm: AppViewModel = viewModel()) {
         onNew = vm::newSession,
         onUnpair = vm::unpair,
       )
+    !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)
     ui.showPair -> {
       BackHandler { vm.showPair(false) }
       PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })

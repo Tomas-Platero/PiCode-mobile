@@ -65,6 +65,8 @@ import dev.picode.mobile.chat.ChatItem
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Notice
 import dev.picode.mobile.chat.NoticeLevel
+import dev.picode.mobile.chat.moodFor
+import kotlinx.coroutines.delay
 import dev.picode.mobile.chat.ToolCall
 import dev.picode.mobile.chat.ToolStatus
 import dev.picode.mobile.chat.UserMessage
@@ -90,8 +92,12 @@ fun ChatScreen(
   onApproval: (id: String, confirmed: Boolean?, value: String?, cancelled: Boolean?) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  /** False when a parent already owns the back gesture (onboarding). */
+  handlesBack: Boolean = true,
+  /** Replaces the composer; used by the onboarding demo, where nothing can be sent. */
+  demoBar: (@Composable () -> Unit)? = null,
 ) {
-  BackHandler(onBack = onBack)
+  BackHandler(enabled = handlesBack, onBack = onBack)
   var draft by rememberSaveable { mutableStateOf("") }
   val listState = rememberLazyListState()
   val scope = rememberCoroutineScope()
@@ -110,13 +116,21 @@ fun ChatScreen(
       listState.scrollBy(1_000_000f) // bring the end of a tall last row into view
     }
   }
+  // Pi celebrates for a moment when a run settles; its mood is otherwise a pure function of the state.
+  var celebrate by remember { mutableStateOf(false) }
+  var wasRunning by remember { mutableStateOf(false) }
+  LaunchedEffect(state.running) {
+    if (wasRunning && !state.running) { celebrate = true; delay(2500); celebrate = false }
+    wasRunning = state.running
+  }
+  val mood = moodFor(state, connected = link is LinkState.Connected && authed, celebrate = celebrate)
   val showJump by remember { derivedStateOf { !follow && listState.canScrollForward } }
 
   Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
       TextButton(onClick = onBack) { Text("‹", color = PiCodeColors.Muted, style = MaterialTheme.typography.titleLarge) }
       Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-      if (state.running) CircularProgressIndicator(Modifier.padding(end = 12.dp).size(16.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
+      PiMark(Modifier.padding(end = 8.dp), size = 40.dp, mood = mood, waveOnStart = false)
     }
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -145,7 +159,9 @@ fun ChatScreen(
 
     ConnectionBanner(link, authed, bridgeStopped)
 
-    if (state.ended) {
+    if (demoBar != null) {
+      demoBar()
+    } else if (state.ended) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

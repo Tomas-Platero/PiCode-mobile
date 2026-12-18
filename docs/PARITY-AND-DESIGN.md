@@ -212,3 +212,15 @@ Honest caveats:
 - QR pairing through Google's code scanner (no CAMERA permission); only `picode://pair` codes are accepted. Verified on
   the emulator that the scanner opens; a real QR scan needs a physical phone.
 - Not yet: diff view for `edit` tool calls, image attachments, session search (later phases).
+
+## Phase O results (partial)
+
+- Pi moods: `PiMood` and `moodFor(state, connected, celebrate)` are pure and unit-tested (8 tests); `PiMark` draws a pose
+  per mood (thinking, working, needs-you ring, success, error, sleeping, ended). Shown live in the chat header.
+- Onboarding (4 steps, skippable, remembered): meet Pi, an offline demo that replays the recorded real pi run through the
+  real chat UI (with a fake approval the user answers), prepare the PC (copyable command), pair. 5 script tests.
+- Reducer fix found while testing the demo: a tool still running when the run settles or the session ends is marked
+  failed instead of spinning forever.
+- Verified on the emulator: first run, every step, deny and allow paths, hand-off to pairing, no guide on relaunch.
+- Not yet: Pi beside assistant messages, sessions-list Pi status, notification icon, reduce-motion setting, onboarding
+  steps 5-7 (first real task, preferences, plan summary; they need the folder picker and Pro from later phases).

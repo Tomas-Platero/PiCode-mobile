@@ -189,4 +189,16 @@ class ChatReducerTest {
     val notice = replay(listOf(event("""{"type":"bridge_session_exit","code":4294967295}"""))).items.last() as Notice
     assertTrue(notice.text, notice.text.contains("-1"))
   }
+
+  @Test
+  fun aToolStillRunningWhenTheRunSettlesOrTheSessionEndsIsNotLeftSpinning() {
+    val start = replay(recorded.take(recorded.indexOfFirst { it["type"]?.toString()?.contains("tool_execution_end") == true }))
+    assertEquals(ToolStatus.Running, start.items.filterIsInstance<ToolCall>().single().status)
+
+    val settled = start.apply(start.lastSeq + 1, event("""{"type":"agent_settled"}"""))
+    assertEquals(ToolStatus.Failed, settled.items.filterIsInstance<ToolCall>().single().status)
+
+    val exited = start.apply(start.lastSeq + 1, event("""{"type":"bridge_session_exit","code":1}"""))
+    assertEquals(ToolStatus.Failed, exited.items.filterIsInstance<ToolCall>().single().status)
+  }
 }

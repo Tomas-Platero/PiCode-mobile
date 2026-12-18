@@ -8,6 +8,8 @@ import dev.picode.mobile.protocol.SessionInfo
 data class UiState(
   val bridge: PairedBridge? = null,
   val showPair: Boolean = false,
+  /** The first-run guide has been seen (or skipped). */
+  val onboarded: Boolean = true,
   /** True while a pairing attempt is in flight. */
   val pairing: Boolean = false,
   val link: LinkState = LinkState.Disconnected,

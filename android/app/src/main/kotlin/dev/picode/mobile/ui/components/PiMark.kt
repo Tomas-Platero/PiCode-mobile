@@ -30,10 +30,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.picode.mobile.chat.PiMood
 import dev.picode.mobile.ui.theme.PiCodeColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,13 +47,14 @@ import kotlinx.coroutines.launch
  * animation scale is 0.
  */
 @Composable
-fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp) {
+fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp, mood: PiMood = PiMood.Idle, waveOnStart: Boolean = true) {
   val context = LocalContext.current
   val animated = remember {
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
   }
 
   val float = remember { mutableStateOf(0f) }
+  val swing = remember { mutableStateOf(0f) }
   val blink = remember { mutableStateOf(1f) }
   val glow = remember { mutableStateOf(0f) }
   if (animated) {
@@ -87,6 +90,12 @@ fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp) {
         ).value
   }
 
+  if (animated) {
+    swing.value =
+      rememberInfiniteTransition(label = "swing")
+        .animateFloat(-1f, 1f, infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "swing").value
+  }
+
   val wave = remember { Animatable(0f) }
   val scope = rememberCoroutineScope()
   val waving = remember { mutableStateOf(false) }
@@ -101,24 +110,59 @@ fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp) {
       }
     }
   }
-  LaunchedEffect(Unit) {
-    delay(450)
-    startWave()
+  LaunchedEffect(mood) {
+    if (mood == PiMood.Greeting || (mood == PiMood.Idle && waveOnStart)) {
+      delay(450)
+      startWave()
+    }
   }
+
+  val still = mood == PiMood.Sleeping || mood == PiMood.Ended
+  val pose =
+    when (mood) {
+      PiMood.Thinking -> Pose(eyeShift = swing.value * 16f)
+      PiMood.Working -> Pose(armBob = swing.value * 14f)
+      PiMood.NeedsYou -> Pose(raiseArm = true, ring = glow.value)
+      PiMood.Success -> Pose(happy = true, hop = -kotlin.math.abs(swing.value) * 30f)
+      PiMood.Error -> Pose(xEyes = true, antennaDrop = 34f)
+      PiMood.Sleeping -> Pose(closed = true, z = glow.value)
+      PiMood.Ended -> Pose(closed = true, dim = true)
+      else -> Pose()
+    }
 
   Canvas(
     modifier =
       modifier
         .size(size)
-        .semantics { contentDescription = "PiCode" }
+        .semantics { contentDescription = mood.label }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { startWave() },
   ) {
-    drawMark(w = wave.value, floatY = float.value, blink = blink.value, glow = glow.value)
+    drawMark(w = wave.value, floatY = if (still) 0f else float.value + pose.hop, blink = blink.value, glow = glow.value, pose = pose)
   }
 }
 
+/** Mood-specific deviations from the idle pose. */
+private data class Pose(
+  val eyeShift: Float = 0f,
+  val armBob: Float = 0f,
+  val raiseArm: Boolean = false,
+  val ring: Float = -1f,
+  val happy: Boolean = false,
+  val xEyes: Boolean = false,
+  val closed: Boolean = false,
+  val dim: Boolean = false,
+  val z: Float = -1f,
+  val hop: Float = 0f,
+  val antennaDrop: Float = 0f,
+)
+
+private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
+
 private object Geometry {
-  private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
+  val zzz = path("M0 0 H70 L0 90 H70")
+  val xA = path("M-28 -28 L28 28")
+  val xB = path("M28 -28 L-28 28")
+  val closedEye = path("M-32 0 H32")
 
   val antennaStem = path("M512 200 V152")
   val body = path("M360 640 V262 Q360 200 422 200 H602 Q664 200 664 262 V640")
@@ -147,22 +191,25 @@ private fun keys(p: Float, vararg stops: Pair<Float, Float>): Float {
   return stops.last().second
 }
 
-private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Float) {
+private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Float, pose: Pose) {
   val unit = size.minDimension / 1024f
-  val body = PiCodeColors.MarkBody
-  val accent = PiCodeColors.MarkAccent
+  val body = if (pose.dim) PiCodeColors.MarkBody.copy(alpha = 0.45f) else PiCodeColors.MarkBody
+  val accent = if (pose.dim) PiCodeColors.MarkAccent.copy(alpha = 0.45f) else PiCodeColors.MarkAccent
   val round = { width: Float -> Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round) }
 
   // mark-lean / mark-arm / mark-forearm / eyes / lines / hop, as in the editor's onboarding.css
   val leanX = keys(w, 0f to 1f, 0.10f to 1.03f, 0.26f to 1f, 1f to 1f)
   val leanY = keys(w, 0f to 1f, 0.10f to 0.95f, 0.26f to 1f, 1f to 1f)
   val leanRot = keys(w, 0f to 0f, 0.10f to 0f, 0.26f to 5f, 0.82f to 4f, 1f to 0f)
-  val armRot = keys(w, 0f to 0f, 0.10f to 10f, 0.24f to -24f, 0.30f to -16f, 0.84f to -16f, 1f to 0f)
-  val foreScale = keys(w, 0f to 0f, 0.14f to 0f, 0.26f to 1f, 0.86f to 1f, 1f to 0f)
+  val armRot =
+    if (pose.raiseArm) -16f else keys(w, 0f to 0f, 0.10f to 10f, 0.24f to -24f, 0.30f to -16f, 0.84f to -16f, 1f to 0f) + pose.armBob
+  val foreScale = if (pose.raiseArm) 1f else keys(w, 0f to 0f, 0.14f to 0f, 0.26f to 1f, 0.86f to 1f, 1f to 0f)
   val foreRot =
-    keys(w, 0f to 0f, 0.14f to 0f, 0.26f to -75f, 0.38f to -45f, 0.50f to -78f, 0.62f to -45f, 0.74f to -75f, 0.86f to -55f, 1f to 0f)
-  val eyesOpen = keys(w, 0f to 1f, 0.12f to 1f, 0.18f to 0f, 0.86f to 0f, 0.92f to 1f, 1f to 1f)
-  val eyesHappy = 1f - eyesOpen
+    if (pose.raiseArm) -62f
+    else keys(w, 0f to 0f, 0.14f to 0f, 0.26f to -75f, 0.38f to -45f, 0.50f to -78f, 0.62f to -45f, 0.74f to -75f, 0.86f to -55f, 1f to 0f)
+  val standing = pose.happy || pose.xEyes || pose.closed
+  val eyesOpen = if (standing) 0f else keys(w, 0f to 1f, 0.12f to 1f, 0.18f to 0f, 0.86f to 0f, 0.92f to 1f, 1f to 1f)
+  val eyesHappy = if (pose.happy) 1f else if (standing) 0f else 1f - eyesOpen
   val linesAlpha = keys(w, 0f to 0f, 0.30f to 0f, 0.38f to 1f, 0.70f to 1f, 0.80f to 0f, 1f to 0f)
   val hopY = keys(w, 0f to 0f, 0.20f to 0f, 0.28f to -40f, 0.40f to 0f, 1f to 0f)
   val hopScale = keys(w, 0f to 1f, 0.20f to 1f, 0.28f to 1.15f, 0.40f to 1f, 1f to 1f)
@@ -183,7 +230,11 @@ private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Floa
         translate(0f, hopY)
         scale(hopScale * glowScale, hopScale * glowScale, Offset(512f, 112f))
       }) {
-        drawCircle(accent.copy(alpha = glowAlpha), radius = 48f, center = Offset(512f, 112f))
+        val center = Offset(512f, 112f + pose.antennaDrop)
+        drawCircle(accent.copy(alpha = glowAlpha * (if (pose.antennaDrop > 0f) 0.6f else 1f)), radius = 48f, center = center)
+        if (pose.ring >= 0f) {
+          drawCircle(accent.copy(alpha = 0.7f * (1f - pose.ring)), radius = 56f + 44f * pose.ring, center = center, style = Stroke(14f))
+        }
       }
       drawPath(Geometry.body, body, style = round(84f))
       drawPath(Geometry.bar, body, style = round(84f))
@@ -202,10 +253,24 @@ private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Floa
 
       if (eyesOpen > 0.01f) {
         for (cx in floatArrayOf(452f, 572f)) {
-          withTransform({ scale(1f, blink, Offset(cx, 316f)) }) {
-            drawCircle(accent.copy(alpha = eyesOpen), radius = 34f, center = Offset(cx, 316f))
+          withTransform({ scale(1f, blink, Offset(cx + pose.eyeShift, 316f)) }) {
+            drawCircle(accent.copy(alpha = eyesOpen), radius = 34f, center = Offset(cx + pose.eyeShift, 316f))
           }
         }
+      }
+      if (pose.closed) {
+        for (cx in floatArrayOf(452f, 572f)) withTransform({ translate(cx, 322f) }) { drawPath(Geometry.closedEye, accent, style = round(30f)) }
+      }
+      if (pose.xEyes) {
+        for (cx in floatArrayOf(452f, 572f)) {
+          withTransform({ translate(cx, 316f) }) {
+            drawPath(Geometry.xA, accent, style = round(28f))
+            drawPath(Geometry.xB, accent, style = round(28f))
+          }
+        }
+      }
+      if (pose.z >= 0f) {
+        withTransform({ translate(700f, 170f - 130f * pose.z) }) { drawPath(Geometry.zzz, accent.copy(alpha = 1f - pose.z), style = round(26f)) }
       }
       if (eyesHappy > 0.01f) {
         val happy = accent.copy(alpha = eyesHappy)

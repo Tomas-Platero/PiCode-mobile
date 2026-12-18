@@ -197,8 +197,13 @@ private fun ChatState.withNotice(text: String, level: NoticeLevel): ChatState {
   return state.copy(items = state.items + Notice(key, text, level))
 }
 
+/** The run is over: nothing may keep animating, so a tool still "running" was cut short. */
 private fun stopStreaming(item: ChatItem): ChatItem =
-  if (item is AssistantMessage && item.streaming) item.copy(streaming = false) else item
+  when {
+    item is AssistantMessage && item.streaming -> item.copy(streaming = false)
+    item is ToolCall && item.status == ToolStatus.Running -> item.copy(status = ToolStatus.Failed)
+    else -> item
+  }
 
 private fun ChatState.upsertTool(toolCallId: String, change: (ToolCall?) -> ToolCall): ChatState {
   val index = items.indexOfFirst { it is ToolCall && it.toolCallId == toolCallId }
