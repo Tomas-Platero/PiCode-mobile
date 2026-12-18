@@ -203,3 +203,12 @@ Honest caveats:
   process from this harness; it is covered by an automated test), and two phones at once.
 - Remaining from section 0: item 4 rebuilds nothing on a gap (it only warns; a rebuild from `get_messages` waits for
   phase B), and the pending-approval re-send on reattach needs the bridge to remember open questions (phase C).
+
+## Phase A results (partial)
+
+- Markdown renderer (streaming-safe parser with 11 unit tests), copyable code cards, safe http(s)-only links.
+- Tool cards (verb, target, expandable output), circular send/stop composer, collapsible thinking, copy on long press,
+  smart auto-scroll with a jump-to-latest button, empty state with Pi and suggestion chips.
+- QR pairing through Google's code scanner (no CAMERA permission); only `picode://pair` codes are accepted. Verified on
+  the emulator that the scanner opens; a real QR scan needs a physical phone.
+- Not yet: diff view for `edit` tool calls, image attachments, session search (later phases).

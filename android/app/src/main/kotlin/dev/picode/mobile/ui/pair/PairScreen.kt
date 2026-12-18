@@ -13,7 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import android.content.Context
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +45,8 @@ fun PairScreen(
   modifier: Modifier = Modifier,
 ) {
   var link by rememberSaveable { mutableStateOf("") }
+  val context = LocalContext.current
+  var scanError by rememberSaveable { mutableStateOf<String?>(null) }
 
   Column(
     modifier = modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -46,8 +54,18 @@ fun PairScreen(
   ) {
     TextButton(onClick = onBack) { Text("‹ Back", color = PiCodeColors.Muted) }
     Text("Pair with your PC", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    Button(
+      onClick = {
+        scanError = null
+        scanQr(context, onResult = { onPair(it) }, onFailure = { scanError = it })
+      },
+      enabled = !pairing,
+      shape = RoundedCornerShape(10.dp),
+      modifier = Modifier.fillMaxWidth(),
+    ) { Text("Scan QR code") }
+    scanError?.let { Text(it, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall) }
     Text(
-      "On your PC, start the bridge with a pairing code and paste the picode:// link it prints.",
+      "No camera? On your PC, start the bridge with a pairing code and paste the picode:// link it prints.",
       style = MaterialTheme.typography.bodyMedium,
       color = PiCodeColors.Muted,
     )
@@ -83,4 +101,17 @@ fun PairScreen(
       color = PiCodeColors.Disabled,
     )
   }
+}
+
+/** Google's scanner runs in Play services: no CAMERA permission and no camera code in this app. */
+private fun scanQr(context: Context, onResult: (String) -> Unit, onFailure: (String) -> Unit) {
+  val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+  GmsBarcodeScanning.getClient(context, options)
+    .startScan()
+    .addOnSuccessListener { barcode ->
+      val value = barcode.rawValue.orEmpty()
+      if (value.startsWith("picode://pair")) onResult(value) else onFailure("That QR code is not a PiCode pairing code.")
+    }
+    .addOnCanceledListener { }
+    .addOnFailureListener { onFailure("The scanner is not available on this device. Paste the link instead.") }
 }

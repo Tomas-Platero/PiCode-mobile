@@ -81,6 +81,7 @@ dependencies {
 
   // Networking and JSON (bridge protocol)
   implementation(libs.okhttp)
+  implementation(libs.code.scanner)
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.kotlinx.coroutines.android)
 
