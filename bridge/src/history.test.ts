@@ -53,6 +53,10 @@ test("titles are cut short, and sessions with no user message or broken files ar
   assert.ok(!items.some((i) => i.id === "cccccccc-0005"));
 });
 
+test("modified is a whole number of milliseconds, as the protocol promises", () => {
+  for (const item of listHistory({ sessionsDir: dir, isAllowedCwd: allowed })) assert.ok(Number.isInteger(item.modified), String(item.modified));
+});
+
 test("the limit keeps the newest", () => {
   assert.deepEqual(listHistory({ sessionsDir: dir, isAllowedCwd: allowed, limit: 1 }).map((i) => i.id), ["aaaaaaaa-0002"]);
 });

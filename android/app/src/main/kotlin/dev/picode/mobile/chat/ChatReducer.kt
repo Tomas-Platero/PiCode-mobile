@@ -57,9 +57,20 @@ private fun ChatState.onExit(code: Long?): ChatState {
     running = false,
     approval = null,
     ended = true,
+    loadingHistory = false,
     items = state.items.map(::stopStreaming) + Notice(key, text, if (clean) NoticeLevel.Info else NoticeLevel.Error),
   )
 }
+
+/**
+ * Rebuild a conversation from pi's `get_messages` (used when reopening a stored session, whose past pi does not
+ * replay as events). Each stored message is applied as if it had just ended, so tool calls and results line up.
+ */
+fun ChatState.withHistory(messages: JsonArray): ChatState =
+  messages.fold(copy(loadingHistory = false)) { state, message ->
+    val obj = message as? JsonObject ?: return@fold state
+    if (obj.str("role") == "system") state else state.onMessageEnd(obj)
+  }
 
 /** The phone was away longer than the bridge keeps history: say so rather than pretend the chat is complete. */
 fun ChatState.withGapNotice(): ChatState = withNotice("You missed some earlier activity while this phone was away.", NoticeLevel.Warning)

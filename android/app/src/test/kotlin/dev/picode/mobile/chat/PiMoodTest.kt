@@ -49,6 +49,10 @@ class PiMoodTest {
   }
 
   @Test
+  fun loadingAStoredConversationLooksLikeThinking() =
+    assertEquals(PiMood.Thinking, moodFor(idle.copy(loadingHistory = true), connected = true))
+
+  @Test
   fun everyMoodHasAReadableLabelForAccessibility() {
     PiMood.entries.forEach { assert(it.label.isNotBlank()) }
   }

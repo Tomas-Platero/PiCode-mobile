@@ -134,7 +134,9 @@ fun ChatScreen(
     }
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
-      if (state.items.isEmpty()) {
+      if (state.items.isEmpty() && state.loadingHistory) {
+        Text("Loading conversation…", color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
+      } else if (state.items.isEmpty()) {
         EmptyState(enabled = authed && !state.ended, onPick = onSend)
       } else {
         LazyColumn(

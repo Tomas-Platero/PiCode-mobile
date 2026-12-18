@@ -1,9 +1,14 @@
 package dev.picode.mobile
 
 import dev.picode.mobile.chat.ChatState
+import dev.picode.mobile.protocol.FolderEntry
+import dev.picode.mobile.protocol.FolderListing
+import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -83,5 +88,45 @@ class SyncRulesTest {
     val state = inChat("a")
     val other = state.applyServer(ServerMessage.Event("b", 1, JsonObject(emptyMap())))
     assertEquals(ChatState(), other.chat)
+  }
+
+  @Test
+  fun folderAndHistoryAnswersLandInTheState() {
+    val listing = FolderListing("C:/work", null, listOf(FolderEntry("C:/work/a", "a")))
+    assertEquals(listing, UiState().applyServer(ServerMessage.Folders(listing)).folders)
+    val items = listOf(HistoryItem("abc-12345", "C:/work", "Fix it", 5))
+    assertEquals(items, UiState().applyServer(ServerMessage.History(items)).history)
+  }
+
+  @Test
+  fun aResumedSessionShowsLoadingUntilItsHistoryArrivesOrItEnds() {
+    val created = UiState(resumeRequested = true).applyServer(ServerMessage.SessionCreated(session("s1")))
+    assertTrue(created.chat.loadingHistory)
+    assertFalse(created.resumeRequested)
+
+    val reply = Json.parseToJsonElement("""{"type":"response","success":true,"data":{"messages":[]}}""").jsonObject
+    assertFalse(created.applyServer(ServerMessage.Response("s1", "history:s1", reply)).chat.loadingHistory)
+
+    val exit = Json.parseToJsonElement("""{"type":"bridge_session_exit","code":1}""").jsonObject
+    assertFalse(created.applyServer(ServerMessage.Event("s1", 1, exit)).chat.loadingHistory)
+
+    assertFalse(UiState().applyServer(ServerMessage.SessionCreated(session("s2"))).chat.loadingHistory)
+  }
+
+  @Test
+  fun startingASessionClosesTheFolderPicker() {
+    val picking = UiState(pickingFolder = true)
+    assertFalse(picking.applyServer(ServerMessage.SessionCreated(session("s1"))).pickingFolder)
+  }
+
+  @Test
+  fun aHistoryAnswerForTheOpenSessionRebuildsItsChatButOtherAnswersDoNot() {
+    val reply = Json.parseToJsonElement(
+      """{"type":"response","id":"history:s1","command":"get_messages","success":true,"data":{"messages":[{"role":"user","content":[{"type":"text","text":"hello"}]}]}}""",
+    ).jsonObject
+    val open = UiState(currentSession = "s1")
+    assertEquals(1, open.applyServer(ServerMessage.Response("s1", "history:s1", reply)).chat.items.size)
+    assertEquals(0, UiState(currentSession = "other").applyServer(ServerMessage.Response("s1", "history:s1", reply)).chat.items.size)
+    assertEquals(0, open.applyServer(ServerMessage.Response("s1", "c1", reply)).chat.items.size)
   }
 }

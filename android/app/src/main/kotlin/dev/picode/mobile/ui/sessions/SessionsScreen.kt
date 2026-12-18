@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
@@ -39,8 +40,10 @@ fun SessionsScreen(
   authed: Boolean,
   bridgeStopped: Boolean,
   sessions: List<SessionInfo>,
+  history: List<HistoryItem>,
   error: String?,
   onOpen: (String) -> Unit,
+  onResume: (HistoryItem) -> Unit,
   onNew: () -> Unit,
   onUnpair: () -> Unit,
   modifier: Modifier = Modifier,
@@ -57,7 +60,7 @@ fun SessionsScreen(
     if (error != null) Text(error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
-      if (sessions.isEmpty()) {
+      if (sessions.isEmpty() && history.isEmpty()) {
         Text(
           if (authed) "No sessions yet. Start one to work with the agent on your PC." else "Connecting…",
           color = PiCodeColors.Muted,
@@ -67,6 +70,12 @@ fun SessionsScreen(
       } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(sessions, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }
+          if (history.isNotEmpty()) {
+            item(key = "history-header") {
+              Text("Earlier on your PC", style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 10.dp))
+            }
+            items(history, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
+          }
         }
       }
     }
@@ -123,6 +132,23 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
         modifier = Modifier.padding(start = 6.dp),
       )
     }
+  }
+}
+
+@Composable
+private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, enabled: Boolean) {
+  val shape = RoundedCornerShape(12.dp)
+  Column(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
+      .clickable(enabled = enabled, onClick = onClick).padding(14.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(
+      listOfNotNull(folderName(item.cwd), relativeTime(item.modified)).joinToString(" · "),
+      color = PiCodeColors.Muted,
+      style = MaterialTheme.typography.labelMedium,
+    )
   }
 }
 

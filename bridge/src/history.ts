@@ -94,7 +94,7 @@ function summarize(path: string, modified: number, isAllowedCwd: (cwd: string) =
   if (!id || !cwd || !isSessionId(id) || !isAllowedCwd(cwd)) return undefined;
   const title = shorten(named ?? firstAsk ?? "");
   if (!title) return undefined;
-  return { id, cwd, title, modified };
+  return { id, cwd, title, modified: Math.round(modified) };
 }
 
 function readHead(path: string): string {

@@ -51,6 +51,8 @@ data class ChatState(
   val approval: Approval? = null,
   /** pi exited: nothing more will happen in this session. */
   val ended: Boolean = false,
+  /** A stored conversation was reopened and pi has not yet sent its past. */
+  val loadingHistory: Boolean = false,
   /** Highest bridge `seq` applied; replays at or below it are ignored. */
   val lastSeq: Long = 0,
   internal val nextKey: Int = 0,

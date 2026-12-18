@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -28,6 +29,14 @@ data class SessionInfo(
   val lastActivity: Long = 0,
 )
 
+/** A stored pi conversation the phone may reopen (the bridge never sends file paths). */
+data class HistoryItem(val id: String, val cwd: String, val title: String, val modified: Long)
+
+data class FolderEntry(val path: String, val name: String)
+
+/** [path] null = the allowed roots; [parent] null = go back to the roots. */
+data class FolderListing(val path: String?, val parent: String?, val folders: List<FolderEntry>)
+
 sealed interface ServerMessage {
   data class Hello(val protocol: Int) : ServerMessage
 
@@ -39,6 +48,8 @@ sealed interface ServerMessage {
   data class Authed(val deviceId: String) : ServerMessage
   data class Sessions(val sessions: List<SessionInfo>) : ServerMessage
   data class SessionCreated(val session: SessionInfo) : ServerMessage
+  data class Folders(val listing: FolderListing) : ServerMessage
+  data class History(val items: List<HistoryItem>) : ServerMessage
   data class Attached(val sessionId: String, val lastSeq: Long, val oldestSeq: Long, val gap: Boolean) : ServerMessage
   data class Event(val sessionId: String, val seq: Long, val event: JsonObject) : ServerMessage
   data class Response(val sessionId: String, val id: String?, val response: JsonObject) : ServerMessage
@@ -91,6 +102,24 @@ fun parseServerMessage(text: String): ServerMessage? {
           ?: return null,
       )
     "session_created" -> ServerMessage.SessionCreated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
+    "folders" ->
+      ServerMessage.Folders(
+        FolderListing(
+          path = root.string("path"),
+          parent = root.string("parent"),
+          folders = (root["folders"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { entry ->
+            (entry as? JsonObject)?.let { FolderEntry(it.string("path") ?: return@let null, it.string("name") ?: return@let null) }
+          } ?: return null,
+        ),
+      )
+    "history" ->
+      ServerMessage.History(
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { entry ->
+          (entry as? JsonObject)?.let {
+            HistoryItem(it.string("id") ?: return@let null, it.string("cwd") ?: return@let null, it.string("title") ?: return@let null, it.long("modified") ?: (it["modified"] as? JsonPrimitive)?.doubleOrNull?.toLong() ?: 0L)
+          }
+        } ?: return null,
+      )
     "attached" ->
       ServerMessage.Attached(
         root.string("sessionId") ?: return null,
@@ -133,10 +162,18 @@ object ClientMessages {
 
   fun listSessions() = frame { put("type", "list_sessions") }
 
-  fun createSession(cwd: String? = null, name: String? = null) = frame {
+  fun listFolders(path: String? = null) = frame {
+    put("type", "list_folders")
+    if (path != null) put("path", path)
+  }
+
+  fun listHistory() = frame { put("type", "list_history") }
+
+  fun createSession(cwd: String? = null, name: String? = null, resumeId: String? = null) = frame {
     put("type", "create_session")
     if (cwd != null) put("cwd", cwd)
     if (name != null) put("name", name)
+    if (resumeId != null) put("resumeId", resumeId)
   }
 
   fun attach(sessionId: String, since: Long = 0) = frame {

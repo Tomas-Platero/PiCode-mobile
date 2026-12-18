@@ -106,4 +106,29 @@ class MessagesTest {
   fun parsesServerClosing() {
     assertEquals(ServerMessage.ServerClosing, parseServerMessage("""{"type":"server_closing"}"""))
   }
+
+  @Test
+  fun foldersAndHistoryMessagesAreParsed() {
+    val folders = parseServerMessage("""{"type":"folders","path":"C:/work","parent":null,"folders":[{"path":"C:/work/a","name":"a"}]}""")
+    assertEquals(ServerMessage.Folders(FolderListing("C:/work", null, listOf(FolderEntry("C:/work/a", "a")))), folders)
+    val top = parseServerMessage("""{"type":"folders","path":null,"parent":null,"folders":[]}""") as ServerMessage.Folders
+    assertEquals(null, top.listing.path)
+
+    val history = parseServerMessage("""{"type":"history","items":[{"id":"abc-12345","cwd":"C:/work","title":"Fix it","modified":5}]}""")
+    assertEquals(ServerMessage.History(listOf(HistoryItem("abc-12345", "C:/work", "Fix it", 5))), history)
+  }
+
+  @Test
+  fun aFractionalModifiedTimeStillCountsAsATime() {
+    val history = parseServerMessage("""{"type":"history","items":[{"id":"abc-12345","cwd":"C:/w","title":"t","modified":1797618216282.185}]}""") as ServerMessage.History
+    assertEquals(1797618216282L, history.items.single().modified)
+  }
+
+  @Test
+  fun newClientFramesCarryTheirFields() {
+    assertEquals("""{"type":"list_folders"}""", ClientMessages.listFolders())
+    assertEquals("""{"type":"list_folders","path":"C:/work"}""", ClientMessages.listFolders("C:/work"))
+    assertEquals("""{"type":"list_history"}""", ClientMessages.listHistory())
+    assertEquals("""{"type":"create_session","resumeId":"abc-12345"}""", ClientMessages.createSession(resumeId = "abc-12345"))
+  }
 }

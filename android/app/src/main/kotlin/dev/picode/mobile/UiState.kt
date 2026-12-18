@@ -3,6 +3,8 @@ package dev.picode.mobile
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.protocol.FolderListing
+import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.SessionInfo
 
 data class UiState(
@@ -17,6 +19,13 @@ data class UiState(
   /** The bridge announced a deliberate shutdown; cleared when we are connected again. */
   val bridgeStopped: Boolean = false,
   val sessions: List<SessionInfo> = emptyList(),
+  /** Stored conversations of allowed folders, newest first. */
+  val history: List<HistoryItem> = emptyList(),
+  val pickingFolder: Boolean = false,
+  /** The next created session is a reopened stored conversation. */
+  val resumeRequested: Boolean = false,
+  /** What the folder picker is showing; null until the bridge answers. */
+  val folders: FolderListing? = null,
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),
   /** A message for the user; cleared by [AppViewModel.dismissError]. */

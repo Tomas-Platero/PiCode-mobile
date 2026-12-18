@@ -1,6 +1,7 @@
 package dev.picode.mobile.chat
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -200,5 +201,21 @@ class ChatReducerTest {
 
     val exited = start.apply(start.lastSeq + 1, event("""{"type":"bridge_session_exit","code":1}"""))
     assertEquals(ToolStatus.Failed, exited.items.filterIsInstance<ToolCall>().single().status)
+  }
+
+  @Test
+  fun storedMessagesRebuildTheSameConversationAsTheLiveStream() {
+    val messages = JsonArray(recorded.filter { it["type"]?.toString() == "\"message_end\"" }.mapNotNull { it["message"] })
+    val state = ChatState().withHistory(messages)
+    assertEquals(listOf("UserMessage", "ToolCall", "AssistantMessage"), state.items.map { it::class.simpleName })
+    assertEquals(ToolStatus.Done, state.items.filterIsInstance<ToolCall>().single().status)
+    assertFalse(state.running)
+  }
+
+  @Test
+  fun historyAppendsAfterWhatIsAlreadyThereWithoutKeyClashes() {
+    val messages = JsonArray(recorded.filter { it["type"]?.toString() == "\"message_end\"" }.mapNotNull { it["message"] })
+    val twice = ChatState().withHistory(messages).withHistory(messages)
+    assertEquals(twice.items.size, twice.items.map { it.key }.toSet().size)
   }
 }

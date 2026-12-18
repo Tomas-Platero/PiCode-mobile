@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.picode.mobile.ui.chat.ChatScreen
+import dev.picode.mobile.ui.folders.FolderPickerScreen
 import dev.picode.mobile.ui.home.HomeScreen
 import dev.picode.mobile.ui.onboarding.OnboardingScreen
 import dev.picode.mobile.ui.pair.PairScreen
@@ -18,6 +19,14 @@ fun App(vm: AppViewModel = viewModel()) {
 
   val session = ui.currentSession?.let { id -> ui.sessions.firstOrNull { it.sessionId == id } }
   when {
+    ui.bridge != null && ui.pickingFolder ->
+      FolderPickerScreen(
+        listing = ui.folders,
+        error = ui.error,
+        onBrowse = vm::browseFolder,
+        onStart = vm::startIn,
+        onCancel = vm::cancelFolderPicker,
+      )
     ui.currentSession != null ->
       ChatScreen(
         title = session?.name?.takeIf { it.isNotBlank() } ?: session?.cwd?.trimEnd('\\', '/')?.substringAfterLast('\\')?.substringAfterLast('/') ?: "Session",
@@ -39,8 +48,10 @@ fun App(vm: AppViewModel = viewModel()) {
         authed = ui.authed,
         bridgeStopped = ui.bridgeStopped,
         sessions = ui.sessions,
+        history = ui.history,
         error = ui.error,
         onOpen = vm::openSession,
+        onResume = vm::resume,
         onNew = vm::newSession,
         onUnpair = vm::unpair,
       )

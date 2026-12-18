@@ -224,3 +224,14 @@ Honest caveats:
 - Verified on the emulator: first run, every step, deny and allow paths, hand-off to pairing, no guide on relaunch.
 - Not yet: Pi beside assistant messages, sessions-list Pi status, notification icon, reduce-motion setting, onboarding
   steps 5-7 (first real task, preferences, plan summary; they need the folder picker and Pro from later phases).
+
+## Phase B results (folders, history, resume)
+
+Verified with the real bridge and real `pi` on the emulator:
+
+- **Folder picker**: "New session" lists the allowed roots, drills into sub-folders and starts the session in the chosen one. The bridge never lists anything outside its allowlist (tested, including `..` traversal).
+- **History**: "Earlier on your PC" lists stored pi conversations of allowed folders (title, folder, relative time). `modified` is rounded to whole milliseconds on the bridge and tolerated as a fractional number on the phone.
+- **Resume**: tapping an entry creates a session with `--session <id>` and rebuilds the past through `get_messages` (`ChatState.withHistory`), so user messages, tool cards and answers appear as if they had just streamed. While it loads the chat says "Loading conversation…" and Pi looks like it is thinking.
+- Tests: bridge 55/55, Android unit tests green, `assembleDebug` OK.
+
+Known limitation: a resumed session reopened later from the session list after the phone restarted only replays the bridge's ring buffer, so the part from before the resume is not shown again.

@@ -3,7 +3,12 @@ package dev.picode.mobile
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.withGapNotice
+import dev.picode.mobile.chat.withHistory
 import dev.picode.mobile.protocol.ServerMessage
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * How the screen state follows what the bridge says. Pure, so every "what if the PC side
@@ -15,7 +20,10 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.Sessions -> copy(sessions = message.sessions)
     is ServerMessage.SessionCreated ->
       copy(sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
-        currentSession = message.session.sessionId, chat = ChatState())
+        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), pickingFolder = false,
+        resumeRequested = false)
+    is ServerMessage.Folders -> copy(folders = message.listing)
+    is ServerMessage.History -> copy(history = message.items)
     is ServerMessage.SessionUpdated ->
       copy(sessions = if (sessions.any { it.sessionId == message.session.sessionId })
         sessions.map { if (it.sessionId == message.session.sessionId) message.session else it }
@@ -45,5 +53,11 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           pairing = false,
         )
       } else copy(error = message.message, pairing = false)
-    is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Response, is ServerMessage.Unknown -> this
+    is ServerMessage.Response -> {
+      val stored = ((message.response["data"] as? JsonObject)?.get("messages") as? JsonArray)
+      val ok = (message.response["success"] as? JsonPrimitive)?.booleanOrNull != false
+      // Only the answer to the history request of the chat that is open; anything else is not ours to show.
+      if (ok && stored != null && message.id == "history:${message.sessionId}" && message.sessionId == currentSession) copy(chat = chat.withHistory(stored)) else this
+    }
+    is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }

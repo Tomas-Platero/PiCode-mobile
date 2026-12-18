@@ -13,6 +13,7 @@ import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.ClientMessages
+import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.PairingPayload
 import dev.picode.mobile.protocol.PairingUri
 import dev.picode.mobile.protocol.ServerMessage
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** Owns the bridge connection and everything the screens show. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -38,6 +41,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var pendingPair: PairingPayload? = null
   private var reconnect: Job? = null
   private var attempt = 0
+
 
   init {
     _ui.update { it.copy(onboarded = onboarding.done) }
@@ -80,7 +84,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   // ---- sessions and chat ----
 
-  fun newSession() { client.send(ClientMessages.createSession()) }
+  /** Opens the folder picker at the allowed roots. */
+  fun newSession() {
+    _ui.update { it.copy(pickingFolder = true, folders = null, error = null) }
+    client.send(ClientMessages.listFolders())
+  }
+
+  fun browseFolder(path: String?) { client.send(ClientMessages.listFolders(path)) }
+
+  fun cancelFolderPicker() = _ui.update { it.copy(pickingFolder = false) }
+
+  fun startIn(path: String) { client.send(ClientMessages.createSession(cwd = path)) }
+
+  /** Reopen a stored conversation; its past is fetched once the new session exists (see [onMessage]). */
+  fun resume(item: HistoryItem) {
+    _ui.update { it.copy(resumeRequested = true) }
+    client.send(ClientMessages.createSession(resumeId = item.id))
+  }
 
   fun openSession(id: String) {
     _ui.update { it.copy(currentSession = id, chat = ChatState()) }
@@ -165,9 +185,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         pendingPair = null
         _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, error = null) }
         client.send(ClientMessages.listSessions())
+        client.send(ClientMessages.listHistory())
+      }
+      is ServerMessage.SessionCreated -> {
+        if (_ui.value.chat.loadingHistory) {
+          client.send(ClientMessages.command(message.session.sessionId, buildJsonObject { put("type", "get_messages") }, id = "history:${message.session.sessionId}"))
+        }
       }
       is ServerMessage.Authed -> {
         client.send(ClientMessages.listSessions())
+        client.send(ClientMessages.listHistory())
         // After a dropped link, resume the open chat from the last event we applied.
         _ui.value.currentSession?.let { client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq)) }
       }

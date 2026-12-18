@@ -24,7 +24,7 @@ fun moodFor(state: ChatState, connected: Boolean, celebrate: Boolean = false): P
     state.approval != null -> PiMood.NeedsYou
     state.running && last is ToolCall && last.status == ToolStatus.Running -> PiMood.Working
     state.running && last is AssistantMessage && last.text.isNotEmpty() -> PiMood.Working
-    state.running -> PiMood.Thinking
+    state.running || state.loadingHistory -> PiMood.Thinking
     last is ToolCall && last.status == ToolStatus.Failed -> PiMood.Error
     celebrate -> PiMood.Success
     else -> PiMood.Idle
