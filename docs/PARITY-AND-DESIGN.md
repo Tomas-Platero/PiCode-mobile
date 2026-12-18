@@ -118,7 +118,7 @@ app feels alive and tells the user what the agent is doing without reading.
 | Greeting | App open, tap, onboarding start | Wave (exists) |
 | Thinking | `agent_start`, `thinking_delta` | Eyes look around, antenna pulses faster |
 | Working | `tool_execution_start` | Typing arms, small code glyphs; icon per tool (read, edit, bash) |
-| Needs you | Pending approval | Antenna blinks amber-free: PiCode blue ring, one arm raised |
+| Needs you | Pending approval | PiCode-blue ring around the antenna, one arm raised |
 | Success | `agent_settled` without error | Happy eyes, short hop, subtle confetti dots; haptic tick |
 | Error | Tool failure, `extension_error` | Dizzy eyes, antenna droops |
 | Sleeping | Link lost / PC offline | Eyes closed, "z" drifting; wakes when reconnected |
@@ -181,7 +181,7 @@ Honest caveats:
 - Store listing needs a privacy policy, the Play data-safety form, and a clear statement that the app talks only to
   the user's own PC unless the relay is enabled.
 
-## 5. Risks
+## 9. Risks
 
 - Pi's stored-session layout and image/prompt fields may differ from what is assumed above: verify first, adjust.
 - Streaming markdown re-parses on every delta; needs incremental parsing or throttling to stay smooth on long answers.
