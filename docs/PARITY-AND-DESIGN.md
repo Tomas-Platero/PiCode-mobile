@@ -235,3 +235,13 @@ Verified with the real bridge and real `pi` on the emulator:
 - Tests: bridge 55/55, Android unit tests green, `assembleDebug` OK.
 
 Known limitation: a resumed session reopened later from the session list after the phone restarted only replays the bridge's ring buffer, so the part from before the resume is not shown again.
+
+## Phase C results (partial: model and thinking level)
+
+Verified on the emulator against the real bridge and real `pi`:
+
+- Opening, resuming or re-attaching a session asks pi for `get_state` and `get_available_thinking_levels`; the model catalogue (`get_available_models`, ~50 KB) is only fetched when the picker opens.
+- Two chips under the header show the model and the thinking level; both open one bottom sheet with the levels and the model list. Choosing a model sends `set_model {provider, modelId}` and the chip follows pi's own answer; the thinking level is applied optimistically and sent with `set_thinking_level {level}`.
+- Answers are matched by request id and only applied for the open session and when `success` is true (unit tested in `SyncRulesTest` and `ControlsTest`).
+
+Still pending in phase C: modes, slash commands (`get_commands`), compact / clear, approval bottom sheet, and re-sending open approvals when the phone re-attaches (needs the bridge to remember them).

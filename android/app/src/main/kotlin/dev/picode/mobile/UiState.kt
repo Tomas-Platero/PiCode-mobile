@@ -3,6 +3,7 @@ package dev.picode.mobile
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.SessionInfo
@@ -21,6 +22,8 @@ data class UiState(
   val sessions: List<SessionInfo> = emptyList(),
   /** Stored conversations of allowed folders, newest first. */
   val history: List<HistoryItem> = emptyList(),
+  /** Model and reasoning effort of the open session. */
+  val controls: Controls = Controls(),
   val pickingFolder: Boolean = false,
   /** The next created session is a reopened stored conversation. */
   val resumeRequested: Boolean = false,

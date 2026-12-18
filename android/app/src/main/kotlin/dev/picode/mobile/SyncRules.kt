@@ -1,6 +1,7 @@
 package dev.picode.mobile
 
 import dev.picode.mobile.chat.ChatState
+import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.chat.withHistory
@@ -20,7 +21,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.Sessions -> copy(sessions = message.sessions)
     is ServerMessage.SessionCreated ->
       copy(sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
-        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), pickingFolder = false,
+        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), controls = Controls(), pickingFolder = false,
         resumeRequested = false)
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
@@ -54,10 +55,23 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         )
       } else copy(error = message.message, pairing = false)
     is ServerMessage.Response -> {
-      val stored = ((message.response["data"] as? JsonObject)?.get("messages") as? JsonArray)
+      val data = message.response["data"] as? JsonObject
       val ok = (message.response["success"] as? JsonPrimitive)?.booleanOrNull != false
-      // Only the answer to the history request of the chat that is open; anything else is not ours to show.
-      if (ok && stored != null && message.id == "history:${message.sessionId}" && message.sessionId == currentSession) copy(chat = chat.withHistory(stored)) else this
+      val id = message.id
+      // Only answers to requests of the chat that is open; anything else is not ours to show.
+      if (!ok || id == null || message.sessionId != currentSession) this
+      else {
+        val stored = data?.get("messages") as? JsonArray
+        when {
+          id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.withHistory(stored))
+          data == null -> this
+          id == "state:${message.sessionId}" -> copy(controls = controls.withState(data))
+          id == "models:${message.sessionId}" -> copy(controls = controls.withModels(data))
+          id == "levels:${message.sessionId}" -> copy(controls = controls.withLevels(data))
+          id == "model:${message.sessionId}" -> copy(controls = controls.withModelSet(data))
+          else -> this
+        }
+      }
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }

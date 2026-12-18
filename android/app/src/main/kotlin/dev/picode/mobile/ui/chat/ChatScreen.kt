@@ -59,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.picode.mobile.chat.Controls
+import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.chat.Approval
 import dev.picode.mobile.chat.AssistantMessage
 import dev.picode.mobile.chat.ChatItem
@@ -92,6 +94,11 @@ fun ChatScreen(
   onApproval: (id: String, confirmed: Boolean?, value: String?, cancelled: Boolean?) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  /** Model and reasoning controls; null hides them (the onboarding demo has no live session). */
+  controls: Controls? = null,
+  onOpenModels: () -> Unit = {},
+  onSetModel: (ModelOption) -> Unit = {},
+  onSetThinking: (String) -> Unit = {},
   /** False when a parent already owns the back gesture (onboarding). */
   handlesBack: Boolean = true,
   /** Replaces the composer; used by the onboarding demo, where nothing can be sent. */
@@ -132,6 +139,8 @@ fun ChatScreen(
       Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
       PiMark(Modifier.padding(end = 8.dp), size = 40.dp, mood = mood, waveOnStart = false)
     }
+
+    if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking)
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty() && state.loadingHistory) {

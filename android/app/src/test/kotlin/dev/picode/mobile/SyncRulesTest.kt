@@ -1,6 +1,8 @@
 package dev.picode.mobile
 
 import dev.picode.mobile.chat.ChatState
+import dev.picode.mobile.chat.Controls
+import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.protocol.FolderEntry
 import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
@@ -128,5 +130,32 @@ class SyncRulesTest {
     assertEquals(1, open.applyServer(ServerMessage.Response("s1", "history:s1", reply)).chat.items.size)
     assertEquals(0, UiState(currentSession = "other").applyServer(ServerMessage.Response("s1", "history:s1", reply)).chat.items.size)
     assertEquals(0, open.applyServer(ServerMessage.Response("s1", "c1", reply)).chat.items.size)
+  }
+
+  private fun reply(id: String, data: String, success: Boolean = true) =
+    ServerMessage.Response("s1", id, Json.parseToJsonElement("""{"type":"response","success":$success,"data":$data}""").jsonObject)
+
+  @Test
+  fun controlAnswersOfTheOpenSessionFillTheControls() {
+    val open = UiState(currentSession = "s1")
+    val withState = open.applyServer(reply("state:s1", """{"model":{"id":"m","name":"M","provider":"p"},"thinkingLevel":"high"}"""))
+    assertEquals("m", withState.controls.model?.id)
+    assertEquals("high", withState.controls.thinkingLevel)
+    assertEquals(listOf("off", "low"), open.applyServer(reply("levels:s1", """{"levels":["off","low"]}""")).controls.levels)
+    assertEquals(1, open.applyServer(reply("models:s1", """{"models":[{"id":"m","provider":"p"}]}""")).controls.models.size)
+    assertEquals("n", open.applyServer(reply("model:s1", """{"id":"n","name":"N","provider":"p"}""")).controls.model?.id)
+  }
+
+  @Test
+  fun controlAnswersForAnotherSessionOrThatFailedAreIgnored() {
+    val data = """{"model":{"id":"m","name":"M","provider":"p"}}"""
+    assertNull(UiState(currentSession = "other").applyServer(reply("state:s1", data)).controls.model)
+    assertNull(UiState(currentSession = "s1").applyServer(reply("state:s1", data, success = false)).controls.model)
+  }
+
+  @Test
+  fun aNewSessionStartsWithoutTheOldSessionsControls() {
+    val before = UiState(controls = Controls(model = ModelOption("p", "m", "M", false), thinkingLevel = "low"))
+    assertNull(before.applyServer(ServerMessage.SessionCreated(session("s2"))).controls.model)
   }
 }

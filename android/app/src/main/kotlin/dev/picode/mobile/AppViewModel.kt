@@ -13,6 +13,8 @@ import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.ClientMessages
+import dev.picode.mobile.chat.Controls
+import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.PairingPayload
 import dev.picode.mobile.protocol.PairingUri
@@ -103,8 +105,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun openSession(id: String) {
-    _ui.update { it.copy(currentSession = id, chat = ChatState()) }
+    _ui.update { it.copy(currentSession = id, chat = ChatState(), controls = Controls()) }
     client.send(ClientMessages.attach(id, since = 0))
+    loadControls(id)
+  }
+
+  /** Ask pi what model and reasoning effort the session runs; the answers are routed by [applyServer]. */
+  private fun loadControls(sessionId: String) {
+    for ((tag, type) in listOf("state" to "get_state", "levels" to "get_available_thinking_levels")) {
+      client.send(ClientMessages.command(sessionId, buildJsonObject { put("type", type) }, id = "$tag:$sessionId"))
+    }
+  }
+
+  /** The model catalogue is large, so it is only fetched when the picker opens. */
+  fun loadModels() {
+    val id = _ui.value.currentSession ?: return
+    if (_ui.value.controls.models.isNotEmpty()) return
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_available_models") }, id = "models:$id"))
+  }
+
+  fun setModel(option: ModelOption) {
+    val id = _ui.value.currentSession ?: return
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "set_model"); put("provider", option.provider); put("modelId", option.id) }, id = "model:$id"))
+  }
+
+  fun setThinking(level: String) {
+    val id = _ui.value.currentSession ?: return
+    _ui.update { it.copy(controls = it.controls.copy(thinkingLevel = level)) }
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "set_thinking_level"); put("level", level) }, id = "thinking:$id"))
   }
 
   fun closeChat() {
@@ -188,6 +216,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         client.send(ClientMessages.listHistory())
       }
       is ServerMessage.SessionCreated -> {
+        loadControls(message.session.sessionId)
         if (_ui.value.chat.loadingHistory) {
           client.send(ClientMessages.command(message.session.sessionId, buildJsonObject { put("type", "get_messages") }, id = "history:${message.session.sessionId}"))
         }
@@ -196,7 +225,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
         // After a dropped link, resume the open chat from the last event we applied.
-        _ui.value.currentSession?.let { client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq)) }
+        _ui.value.currentSession?.let {
+          client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq))
+          loadControls(it)
+        }
       }
       is ServerMessage.ServerClosing -> reconnect?.cancel() // the socket closes next; onLink schedules a slow retry
       else -> Unit
