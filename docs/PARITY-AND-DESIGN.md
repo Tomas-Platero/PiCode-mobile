@@ -1,0 +1,94 @@
+# Feature parity with the Claude app, and design review
+
+Goal: the PiCode Mobile app should feel like the Claude mobile app (and its Claude Code / Remote Control
+surface), while looking like PiCode. This document is the plan; nothing here is built yet.
+Status of what exists today is in `PLAN.md` (phases 0-3b).
+
+## 1. Honest review of the current design
+
+Reviewed from the emulator screenshots of the Home, Sessions and Chat screens.
+
+| Area | Problem | Fix |
+|---|---|---|
+| Sessions list | Shows the raw Windows path (`C:\Users\...`); no "last active", no running/idle/needs-approval state; "Unpair" sits top-right as a text button, easy to hit by mistake | Folder name as title, short path below, relative time, status dot (running / needs you / idle / ended); move Unpair into Settings |
+| Session creation | "New session" starts in the default folder; no way to pick a project | Folder picker fed by the bridge allowlist, recent folders first |
+| Chat text | Plain `Text`: no markdown, no code blocks, no links, no copy | Streaming-safe markdown renderer with code blocks (monospace, language label, copy button) |
+| Chat rows | User bubble is full width; assistant text has no avatar/identity; thinking is always visible in italics; no per-message actions | Right-aligned bubble capped at ~85% width; collapsible "Thinking" row; long-press / action row: copy, retry, fork from here |
+| Tool cards | Name + 2-line args only; output hidden until tapped; no grouping of consecutive calls | Per-tool presentation (bash = command + output, read/edit/write = file + diff stat), collapsed groups "Ran 4 commands", live spinner while running |
+| Composer | Bare text field + button; no attachments, model, mode or slash commands | Rounded composer with `+` (photo, camera, file), model chip, mode chip, send/stop morph, voice dictation |
+| Empty/loading states | One grey sentence | Mark + 3 suggested prompts; skeleton rows while attaching; clear offline banner |
+| Scrolling | Always jumps to the newest row, even when the user scrolled up to read | Follow only while at the bottom; floating "jump to latest" button |
+| Theme | Dark only; default Roboto typography; no haptics, no transitions between screens | Add PiCode Light (from the editor's light theme); define a type scale; shared-element-style transitions; haptics on send / approve |
+| Accessibility | Not checked | Content descriptions, 48 dp targets, font scale up to 200 %, contrast check on `Muted`/`Disabled` against `Background` |
+
+What is already right and stays: the palette taken from `picode-dark.json`, the animated mark, the dark-first
+launch (no white flash), state-driven navigation.
+
+## 2. Feature parity matrix
+
+"pi support" says whether the Pi RPC already offers what is needed (verified list in `PLAN.md`; anything marked
+**verify** must be checked against `pi --help` / docs.pi.dev before building, per `CLAUDE.md`).
+
+| Claude app feature | PiCode Mobile equivalent | pi / bridge support | Phase |
+|---|---|---|---|
+| Conversation list + history | Sessions list per folder; open an old session and see its messages | `get_messages`, `get_entries`; bridge must list pi's stored sessions (**verify** storage layout); `switch_session` is deliberately blocked, so resume = new attach | B |
+| New chat | New session in a chosen folder | Exists; add folder picker + allowlist listing in the bridge | B |
+| Streaming, stop | Done; add steer / follow-up while running | `prompt.streamingBehavior`, `steer`, `follow_up`, `abort` | A |
+| Markdown, code blocks, copy | Renderer + copy | Client only | A |
+| Message actions (copy, retry, edit) | Copy; retry = re-send; edit = fork from that entry | `fork`, `clone`, `get_tree` | B |
+| Model picker | Sheet with available models, current one marked | `get_available_models`, `set_model`, `cycle_model` | C |
+| Extended thinking control | Thinking level chip | `set_thinking_level` | C |
+| Permission prompts | Dialog today; make it a bottom sheet with the command, timeout ring, "always allow in this session" | `extension_ui_request/response`; bridge already forwards | C |
+| Permission modes (Manual / Accept edits / Plan / Auto) | Mode chip. **No bypass mode on the phone** (project rule) | Depends on the user's extensions (**verify** how pi exposes modes) | C |
+| Image / photo attachments, camera | `+` menu: gallery, camera, files | Prompt `images` field (**verify**); bridge size limits | D |
+| Voice input | Android `SpeechRecognizer` dictation into the composer (on-device where available) | Client only | D |
+| Slash commands | `/` opens the command list | `get_commands` | C |
+| `/compact`, `/clear` | Menu actions | `compact`, `new_session` | C |
+| Diff / changes view | Per-turn "changes" card and a full diff screen from `git diff` | New bridge command, read-only, inside allowed folders | E |
+| File viewer (Claude's artifacts analogue) | Open a file the agent touched; syntax highlight, copy | New bridge read command with the same allowlist | E |
+| Search | Search sessions by name and content | Local index over cached messages | F |
+| Push notifications | "Needs approval" and "run finished", muted while the PC is in use | Bridge hook + FCM or a self-hosted push; decide in phase G | G |
+| Offline cache | Last N messages per session readable offline | Room / DataStore | F |
+| Settings | Theme (dark/light/system), paired PC and devices, revoke, haptics, font size, about | Bridge `devices list/revoke` exposed read-only | F |
+| Onboarding | Pair flow with QR scan, checklist of what to run on the PC | CameraX + ML Kit | A |
+| Multi-PC | Switch between paired bridges | Store several `PairedBridge` | H |
+| Share / export a conversation | Share text/markdown through the Android share sheet | Client only (`export_html` stays blocked) | F |
+| Home-screen shortcuts / widget | "New session" shortcut | Android shortcuts API | H |
+
+Deliberately **not** copied, with reasons: Claude's connectors, memory, web search and billing/plan screens
+(they belong to Claude's service, not to a local agent); spoken replies (TTS) and live voice conversation
+(large, separate product); anything that would let the phone disable approvals or run arbitrary shell on the PC.
+
+## 3. Design direction
+
+- **Identity:** PiCode editor palette and mark; Claude-like layout density and interaction patterns.
+- **Type:** one UI family plus monospace for code. Pick and bundle fonts the editor uses if licensing allows
+  (**verify**); otherwise keep Roboto but define an explicit scale (display / title / body / code / label).
+- **Motion:** the mark's float/wave on empty states only; streaming caret; 150-250 ms transitions; respect the
+  system animation scale (already done for the mark).
+- **Light theme:** map from PiCode Light; follow the system by default.
+- **Tablet / foldable:** two-pane (sessions left, chat right) from 600 dp width.
+
+## 4. Build order (each phase ends with a commit, tests, and a check on the emulator)
+
+| Phase | Scope | Done when |
+|---|---|---|
+| A | Chat quality: markdown + code blocks, scroll behaviour, thinking collapse, message actions (copy), composer redesign, tool-card redesign, QR scanning | A real multi-tool run reads like Claude's chat; a QR scan pairs |
+| B | Sessions: folder picker, history of stored sessions, status dots, relative times, retry / fork | Reopening an old session shows its history |
+| C | Control: model picker, thinking level, modes, slash commands, compact/clear, approval bottom sheet | Switch model and approve a command from the phone |
+| D | Attachments + voice | Send a photo and a dictated prompt |
+| E | Changes: diff screen, file viewer | See and review what the agent changed |
+| F | Settings, light theme, offline cache, search, share, accessibility pass | Works offline for history; light and dark both pass contrast |
+| G | Push notifications | Phone buzzes when an approval is pending |
+| H | Multi-PC, shortcuts, tablet layout | Two PCs paired |
+
+Bridge work needed along the way (each with tests against recorded streams): list allowed folders, list stored
+sessions and their history, `git diff` and file read (read-only, allowlisted), push hook.
+
+## 5. Risks
+
+- Pi's stored-session layout and image/prompt fields may differ from what is assumed above: verify first, adjust.
+- Streaming markdown re-parses on every delta; needs incremental parsing or throttling to stay smooth on long answers.
+- Push without Google services (FCM) conflicts with the "outbound-only, no third party" stance; may need a
+  self-hosted option.
+- Scope: this is months of Claude's work; phases A-C already deliver the experience people notice.
