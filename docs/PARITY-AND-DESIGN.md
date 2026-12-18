@@ -4,6 +4,25 @@ Goal: the PiCode Mobile app should feel like the Claude mobile app (and its Clau
 surface), while looking like PiCode. This document is the plan; nothing here is built yet.
 Status of what exists today is in `PLAN.md` (phases 0-3b).
 
+## 0. Sync and lifecycle review (do this first)
+
+Question asked: if one side closes, does the other side know? Checked in `bridge/src/{server,session,session-manager,main}.ts`
+and `android/.../AppViewModel.kt`. Gaps found, in order of impact:
+
+| # | Situation | What happens today | Fix |
+|---|---|---|---|
+| 1 | `pi` exits or crashes inside a session | The bridge appends a `bridge_session_exit` event, but the app's reducer ignores unknown events, so the chat looks alive and the composer stays enabled | Reducer handles it: mark the session ended, show "Session ended (exit code N)", disable the composer, offer "New session" |
+| 2 | Bridge stops (Ctrl+C / PC shutdown) | `shutdown()` terminates sockets abruptly; the phone sees a generic failure and retries forever as "Offline" | Send a `server_closing` frame and close with 1001 before terminating; the phone shows "PC bridge stopped" and stops the aggressive retry (slow poll) |
+| 3 | Bridge restarts (sessions live in memory only) | Reconnect succeeds, then `attach` fails with "unknown session"; the phone stays inside a dead chat with a one-line error | Treat "unknown session" as session lost: leave the chat, refresh the list, explain why |
+| 4 | Replay `gap` (phone was away longer than the 5000-event ring buffer) | `Attached.gap` is ignored, so the chat silently misses events | On `gap`, clear local state and rebuild from `get_messages`, then continue live |
+| 5 | Phone app closed or killed while a run is in progress | The bridge unsubscribes on socket close and the run continues (good), but with no server heartbeat a half-open TCP connection can linger | Server-side ping/pong with a timeout; on the phone, a reopened app attaches with `since=0` and shows the finished or still-running run |
+| 6 | Session list freshness | `SessionInfo` has `exited` but no `running` / `needsApproval` / `lastActivity`, so the list cannot show status and the phone cannot tell a run finished while it was away | Bridge tracks `running` (agent_start..agent_settled), pending approval and last activity; included in `sessions` and pushed as a `session_updated` frame to every attached device |
+| 7 | Chat screen when the link drops | Only the session list shows connection state; in a chat the user just gets "Not connected" after pressing Send | Persistent banner in chat ("Reconnecting..." / "Offline"), composer queues or disables; approvals pending on the PC are re-sent on reattach |
+| 8 | Several phones attached to one session | Events fan out, but `ui_response` is first-answer-wins with no feedback to the others | Broadcast `approval_resolved` so every phone dismisses the dialog |
+
+All of these get a test against a recorded or fake-`pi` stream on the bridge side and a reducer/ViewModel test on
+the app side, before UI work. Protocol additions stay backwards compatible (unknown frames are ignored by `Unknown`).
+
 ## 1. Honest review of the current design
 
 Reviewed from the emulator screenshots of the Home, Sessions and Chat screens.
@@ -73,6 +92,7 @@ Deliberately **not** copied, with reasons: Claude's connectors, memory, web sear
 
 | Phase | Scope | Done when |
 |---|---|---|
+| S | Section 0: sync and lifecycle fixes (bridge + app) | Kill `pi`, stop the bridge, kill the app: each side shows the right state and recovers |
 | A | Chat quality: markdown + code blocks, scroll behaviour, thinking collapse, message actions (copy), composer redesign, tool-card redesign, QR scanning | A real multi-tool run reads like Claude's chat; a QR scan pairs |
 | B | Sessions: folder picker, history of stored sessions, status dots, relative times, retry / fork | Reopening an old session shows its history |
 | C | Control: model picker, thinking level, modes, slash commands, compact/clear, approval bottom sheet | Switch model and approve a command from the phone |
