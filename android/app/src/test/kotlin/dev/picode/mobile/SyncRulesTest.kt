@@ -2,6 +2,7 @@ package dev.picode.mobile
 
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
+import dev.picode.mobile.chat.withHistory
 import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.protocol.FolderEntry
 import dev.picode.mobile.protocol.FolderListing
@@ -113,6 +114,33 @@ class SyncRulesTest {
     assertFalse(created.applyServer(ServerMessage.Event("s1", 1, exit)).chat.loadingHistory)
 
     assertFalse(UiState().applyServer(ServerMessage.SessionCreated(session("s2"))).chat.loadingHistory)
+  }
+
+  private val stored = """{"messages":[{"role":"user","content":[{"type":"text","text":"old"}]},{"role":"assistant","content":[{"type":"text","text":"answer"}]}]}"""
+
+  @Test
+  fun reopeningASessionReplacesTheReplayedTailWithTheFullHistory() {
+    val tail = ChatState().withHistory(
+      Json.parseToJsonElement("""[{"role":"assistant","content":[{"type":"text","text":"answer"}]}]""").let { it as kotlinx.serialization.json.JsonArray },
+    ).copy(lastSeq = 7)
+    val open = UiState(currentSession = "s1", chat = tail.copy(loadingHistory = true))
+    val after = open.applyServer(reply("history:s1", stored))
+    assertEquals(2, after.chat.items.size)
+    assertEquals(7L, after.chat.lastSeq)
+    assertFalse(after.chat.loadingHistory)
+  }
+
+  @Test
+  fun aRunInProgressIsNotReplacedByTheStoredHistory() {
+    val live = ChatState(running = true, loadingHistory = true, lastSeq = 3)
+    val after = UiState(currentSession = "s1", chat = live).applyServer(reply("history:s1", stored))
+    assertEquals(live.copy(loadingHistory = false), after.chat)
+  }
+
+  @Test
+  fun aFailedHistoryRequestStopsTheLoadingState() {
+    val open = UiState(currentSession = "s1", chat = ChatState(loadingHistory = true))
+    assertFalse(open.applyServer(reply("history:s1", "null", success = false)).chat.loadingHistory)
   }
 
   @Test

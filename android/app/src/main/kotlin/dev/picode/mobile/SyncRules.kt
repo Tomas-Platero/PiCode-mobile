@@ -4,7 +4,7 @@ import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.withGapNotice
-import dev.picode.mobile.chat.withHistory
+import dev.picode.mobile.chat.replaceWithHistory
 import dev.picode.mobile.protocol.ServerMessage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -59,11 +59,12 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       val ok = (message.response["success"] as? JsonPrimitive)?.booleanOrNull != false
       val id = message.id
       // Only answers to requests of the chat that is open; anything else is not ours to show.
-      if (!ok || id == null || message.sessionId != currentSession) this
+      if (id == "history:${message.sessionId}" && !ok && message.sessionId == currentSession) copy(chat = chat.copy(loadingHistory = false))
+      else if (!ok || id == null || message.sessionId != currentSession) this
       else {
         val stored = data?.get("messages") as? JsonArray
         when {
-          id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.withHistory(stored))
+          id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.replaceWithHistory(stored))
           data == null -> this
           id == "state:${message.sessionId}" -> copy(controls = controls.withState(data))
           id == "models:${message.sessionId}" -> copy(controls = controls.withModels(data))

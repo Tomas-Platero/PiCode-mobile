@@ -234,7 +234,7 @@ Verified with the real bridge and real `pi` on the emulator:
 - **Resume**: tapping an entry creates a session with `--session <id>` and rebuilds the past through `get_messages` (`ChatState.withHistory`), so user messages, tool cards and answers appear as if they had just streamed. While it loads the chat says "Loading conversation…" and Pi looks like it is thinking.
 - Tests: bridge 55/55, Android unit tests green, `assembleDebug` OK.
 
-Known limitation: a resumed session reopened later from the session list after the phone restarted only replays the bridge's ring buffer, so the part from before the resume is not shown again.
+Opening any session from the list also asks pi for `get_messages` and replaces the replayed tail with the full history (kept as is while a run is in progress, since a live run cannot be merged). Verified on the emulator: resume, kill the app, reopen from the list shows the whole conversation.
 
 ## Phase C results (partial: model and thinking level)
 

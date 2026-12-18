@@ -72,6 +72,14 @@ fun ChatState.withHistory(messages: JsonArray): ChatState =
     if (obj.str("role") == "system") state else state.onMessageEnd(obj)
   }
 
+/**
+ * Opening a session from the list: pi's stored history is the whole truth, the replayed events are only its tail.
+ * A run in progress cannot be merged with it, so that case keeps the replayed state.
+ */
+fun ChatState.replaceWithHistory(messages: JsonArray): ChatState =
+  if (running) copy(loadingHistory = false)
+  else ChatState().withHistory(messages).copy(lastSeq = lastSeq, approval = approval, ended = ended)
+
 /** The phone was away longer than the bridge keeps history: say so rather than pretend the chat is complete. */
 fun ChatState.withGapNotice(): ChatState = withNotice("You missed some earlier activity while this phone was away.", NoticeLevel.Warning)
 

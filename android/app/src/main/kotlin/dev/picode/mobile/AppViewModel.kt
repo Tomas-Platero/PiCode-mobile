@@ -105,8 +105,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun openSession(id: String) {
-    _ui.update { it.copy(currentSession = id, chat = ChatState(), controls = Controls()) }
+    _ui.update { it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()) }
     client.send(ClientMessages.attach(id, since = 0))
+    // The bridge only replays what it still holds; pi's own history is the complete conversation.
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
     loadControls(id)
   }
 
