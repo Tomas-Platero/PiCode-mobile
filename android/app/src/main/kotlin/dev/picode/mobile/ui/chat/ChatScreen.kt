@@ -1,41 +1,62 @@
 package dev.picode.mobile.ui.chat
 
+import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.chat.Approval
@@ -48,8 +69,12 @@ import dev.picode.mobile.chat.ToolCall
 import dev.picode.mobile.chat.ToolStatus
 import dev.picode.mobile.chat.UserMessage
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.ui.components.PiMark
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
+import kotlinx.coroutines.launch
+
+private val SUGGESTIONS = listOf("Summarise this project", "Find bugs in this folder", "Explain the folder structure")
 
 @Composable
 fun ChatScreen(
@@ -69,28 +94,51 @@ fun ChatScreen(
   BackHandler(onBack = onBack)
   var draft by rememberSaveable { mutableStateOf("") }
   val listState = rememberLazyListState()
+  val scope = rememberCoroutineScope()
 
-  // Follow the stream: scroll to the newest row whenever the list or the streaming text grows.
+  // Follow the stream only while the reader is at the bottom; scrolling up to read stops the auto-scroll.
+  var follow by remember { mutableStateOf(true) }
+  LaunchedEffect(listState) {
+    snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+      if (!scrolling) follow = !listState.canScrollForward
+    }
+  }
   val tail = (state.items.lastOrNull() as? AssistantMessage)?.text?.length ?: 0
-  LaunchedEffect(state.items.size, tail) { if (state.items.isNotEmpty()) listState.scrollToItem(state.items.lastIndex) }
+  LaunchedEffect(state.items.size, tail) {
+    if (follow && state.items.isNotEmpty()) {
+      listState.scrollToItem(state.items.lastIndex)
+      listState.scrollBy(1_000_000f) // bring the end of a tall last row into view
+    }
+  }
+  val showJump by remember { derivedStateOf { !follow && listState.canScrollForward } }
 
   Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
       TextButton(onClick = onBack) { Text("‹", color = PiCodeColors.Muted, style = MaterialTheme.typography.titleLarge) }
       Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-      if (state.running) Box(Modifier.padding(end = 12.dp).size(8.dp).clip(CircleShape).background(PiCodeColors.Accent))
+      if (state.running) CircularProgressIndicator(Modifier.padding(end = 12.dp).size(16.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
     }
 
-    LazyColumn(
-      state = listState,
-      modifier = Modifier.weight(1f).fillMaxWidth(),
-      contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty()) {
-        item { Text("Ask the agent something about this folder.", color = PiCodeColors.Muted, modifier = Modifier.padding(top = 24.dp)) }
+        EmptyState(enabled = authed && !state.ended, onPick = onSend)
+      } else {
+        LazyColumn(
+          state = listState,
+          modifier = Modifier.fillMaxSize(),
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+          verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          items(state.items, key = { it.key }) { Item(it) }
+        }
       }
-      items(state.items, key = { it.key }) { Item(it) }
+      if (showJump) {
+        OutlinedButton(
+          onClick = { follow = true; scope.launch { listState.scrollToItem(state.items.lastIndex); listState.scrollBy(1_000_000f) } },
+          shape = RoundedCornerShape(20.dp),
+          modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+        ) { Text("Jump to latest ↓", color = PiCodeColors.Foreground) }
+      }
     }
 
     if (error != null) Text(error, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
@@ -107,30 +155,83 @@ fun ChatScreen(
         Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text("New session") }
       }
     } else {
-      Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
-      ) {
-        OutlinedTextField(
-          value = draft,
-          onValueChange = { draft = it },
-          placeholder = { Text("Message pi") },
-          maxLines = 6,
-          modifier = Modifier.weight(1f),
-          shape = RoundedCornerShape(12.dp),
-        )
-        if (state.running) {
-          Button(onClick = onAbort, shape = RoundedCornerShape(10.dp)) { Text("Stop") }
-        } else {
-          Button(onClick = { onSend(draft); draft = "" }, enabled = draft.isNotBlank(), shape = RoundedCornerShape(10.dp)) { Text("Send") }
-        }
-      }
+      Composer(
+        draft = draft,
+        onDraft = { draft = it },
+        running = state.running,
+        enabled = authed,
+        onSend = { onSend(draft); draft = ""; follow = true },
+        onAbort = onAbort,
+      )
     }
   }
 
   state.approval?.let { ApprovalDialog(it, onApproval) }
 }
+
+// ---- composer ----
+
+@Composable
+private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean, enabled: Boolean, onSend: () -> Unit, onAbort: () -> Unit) {
+  val canSend = draft.isNotBlank() && enabled
+  Row(
+    verticalAlignment = Alignment.Bottom,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+  ) {
+    Box(
+      Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(PiCodeColors.Surface)
+        .border(1.dp, PiCodeColors.Border, RoundedCornerShape(24.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+      BasicTextField(
+        value = draft,
+        onValueChange = onDraft,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = PiCodeColors.Foreground),
+        cursorBrush = SolidColor(PiCodeColors.Accent),
+        maxLines = 6,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp),
+        decorationBox = { inner ->
+          if (draft.isEmpty()) Text("Message pi", color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge)
+          inner()
+        },
+      )
+    }
+    // One circular action: stop while the agent works, send otherwise (like the Claude app).
+    Box(
+      Modifier.size(48.dp).clip(CircleShape)
+        .background(if (running || canSend) PiCodeColors.Primary else PiCodeColors.Selection)
+        .clickable(enabled = running || canSend) { if (running) onAbort() else onSend() },
+      contentAlignment = Alignment.Center,
+    ) {
+      if (running) Box(Modifier.size(14.dp).background(PiCodeColors.Foreground, RoundedCornerShape(3.dp)))
+      else Text("↑", color = if (canSend) PiCodeColors.Foreground else PiCodeColors.Disabled, style = MaterialTheme.typography.titleLarge)
+    }
+  }
+}
+
+@Composable
+private fun EmptyState(enabled: Boolean, onPick: (String) -> Unit) {
+  Column(
+    Modifier.fillMaxSize().padding(24.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    PiMark(size = 96.dp)
+    Spacer(Modifier.size(16.dp))
+    Text("What should we work on?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Spacer(Modifier.size(16.dp))
+    SUGGESTIONS.forEach { suggestion ->
+      OutlinedButton(
+        onClick = { onPick(suggestion) },
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.padding(vertical = 4.dp).widthIn(min = 260.dp),
+      ) { Text(suggestion, color = PiCodeColors.Foreground) }
+    }
+  }
+}
+
+// ---- rows ----
 
 @Composable
 private fun Item(item: ChatItem) {
@@ -141,7 +242,7 @@ private fun Item(item: ChatItem) {
     is Notice -> Text(
       item.text,
       style = MaterialTheme.typography.bodySmall,
-      color = if (item.level == NoticeLevel.Info) PiCodeColors.Muted else PiCodeColors.Danger,
+      color = if (item.level == NoticeLevel.Info) PiCodeColors.Muted else if (item.level == NoticeLevel.Warning) PiCodeColors.Accent else PiCodeColors.Danger,
     )
   }
 }
@@ -151,7 +252,8 @@ private fun UserBubble(message: UserMessage) {
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
     Text(
       message.text,
-      modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(PiCodeColors.Selection).padding(horizontal = 14.dp, vertical = 10.dp),
+      modifier = Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).background(PiCodeColors.Selection)
+        .padding(horizontal = 14.dp, vertical = 10.dp),
       style = MaterialTheme.typography.bodyLarge,
     )
   }
@@ -159,40 +261,106 @@ private fun UserBubble(message: UserMessage) {
 
 @Composable
 private fun AssistantBlock(message: AssistantMessage) {
-  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    if (message.thinking.isNotBlank()) {
-      Text(message.thinking, color = PiCodeColors.Disabled, fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
+  var menu by remember { mutableStateOf(false) }
+  val clipboard = LocalClipboard.current
+  val scope = rememberCoroutineScope()
+  Box {
+    Column(
+      Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (message.text.isNotBlank()) menu = true }),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      if (message.thinking.isNotBlank()) Thinking(message)
+      if (message.text.isNotEmpty()) MarkdownText(message.text + if (message.streaming) " ▍" else "")
+      else if (message.streaming && message.thinking.isBlank()) Text("▍", color = PiCodeColors.Accent)
     }
-    if (message.text.isNotEmpty() || message.streaming) {
-      Text(message.text + if (message.streaming) " ▍" else "", style = MaterialTheme.typography.bodyLarge)
+    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+      DropdownMenuItem(
+        text = { Text("Copy message") },
+        onClick = {
+          scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
+          menu = false
+        },
+      )
     }
   }
 }
 
 @Composable
+private fun Thinking(message: AssistantMessage) {
+  var open by remember { mutableStateOf(false) }
+  Column(Modifier.clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(
+      (if (message.streaming && message.text.isEmpty()) "Thinking…" else "Thought") + if (open) "  ▾" else "  ▸",
+      color = PiCodeColors.Muted,
+      style = MaterialTheme.typography.labelLarge,
+    )
+    if (open) Text(message.thinking, color = PiCodeColors.Disabled, fontStyle = FontStyle.Italic, style = MaterialTheme.typography.bodySmall)
+  }
+}
+
+/** What a tool call is called on screen and what its argument means. */
+private fun describe(tool: ToolCall): Pair<String, String> =
+  when (tool.name) {
+    "bash" -> "Ran command" to "$ ${tool.args}"
+    "read" -> "Read" to tool.args
+    "write" -> "Wrote" to tool.args
+    "edit" -> "Edited" to tool.args
+    "grep", "find", "ls" -> tool.name.replaceFirstChar { it.uppercase() } to tool.args
+    else -> tool.name to tool.args
+  }
+
+@Composable
 private fun ToolCard(tool: ToolCall) {
   var expanded by remember { mutableStateOf(false) }
-  val shape = RoundedCornerShape(10.dp)
-  val statusColor = when (tool.status) {
-    ToolStatus.Running -> PiCodeColors.Accent
-    ToolStatus.Done -> PiCodeColors.Added
-    ToolStatus.Failed -> PiCodeColors.Danger
-  }
+  val shape = RoundedCornerShape(12.dp)
+  val (verb, target) = describe(tool)
+  val statusColor = if (tool.status == ToolStatus.Failed) PiCodeColors.Danger else PiCodeColors.Added
+  val output = tool.output.orEmpty().trimEnd()
+
   Column(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
-      .clickable { expanded = !expanded }.padding(12.dp),
+      .clickable(enabled = output.isNotEmpty()) { expanded = !expanded }.padding(12.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-      Text(tool.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
-      tool.durationMs?.let { Text("  ${it} ms", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall) }
+      if (tool.status == ToolStatus.Running) CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
+      else Box(Modifier.size(8.dp).clip(CircleShape).background(statusColor))
+      Text(verb, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
+      Spacer(Modifier.weight(1f))
+      tool.durationMs?.let { Text("$it ms", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall) }
     }
-    if (tool.args.isNotBlank()) Text(tool.args, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
-    if (expanded && !tool.output.isNullOrEmpty()) {
-      Text(tool.output, style = CodeTextStyle, color = PiCodeColors.Foreground)
+    if (target.isNotBlank()) {
+      Text(target, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+    }
+    if (output.isNotEmpty()) {
+      if (expanded) {
+        Box(Modifier.heightIn(max = 320.dp).verticalScrollIfTall()) { Text(output, style = CodeTextStyle, color = PiCodeColors.Foreground) }
+      } else {
+        Text(output.lines().take(3).joinToString("\n"), style = CodeTextStyle, color = PiCodeColors.Disabled, maxLines = 3, overflow = TextOverflow.Ellipsis)
+      }
     }
   }
+}
+
+@Composable
+private fun Modifier.verticalScrollIfTall(): Modifier = this.verticalScroll(rememberScrollState())
+
+@Composable
+private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
+  val text =
+    when {
+      bridgeStopped -> "The bridge on your PC was stopped. Reconnecting when it is back…"
+      link is LinkState.Connected && authed -> return
+      link is LinkState.Failed && link.authRejected -> link.reason
+      link is LinkState.Failed -> "Offline. Reconnecting…"
+      else -> "Connecting…"
+    }
+  Text(
+    text,
+    color = PiCodeColors.Foreground,
+    style = MaterialTheme.typography.bodySmall,
+    modifier = Modifier.fillMaxWidth().background(PiCodeColors.Selection).padding(horizontal = 16.dp, vertical = 8.dp),
+  )
 }
 
 @Composable
@@ -227,23 +395,5 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
         Text(if (approval.method == "confirm") "Deny" else "Cancel")
       }
     },
-  )
-}
-
-@Composable
-private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
-  val text =
-    when {
-      bridgeStopped -> "The bridge on your PC was stopped. Reconnecting when it is back…"
-      link is LinkState.Connected && authed -> return
-      link is LinkState.Failed && link.authRejected -> link.reason
-      link is LinkState.Failed -> "Offline. Reconnecting…"
-      else -> "Connecting…"
-    }
-  Text(
-    text,
-    color = PiCodeColors.Foreground,
-    style = MaterialTheme.typography.bodySmall,
-    modifier = Modifier.fillMaxWidth().background(PiCodeColors.Selection).padding(horizontal = 16.dp, vertical = 8.dp),
   )
 }
