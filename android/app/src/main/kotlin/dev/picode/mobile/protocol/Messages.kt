@@ -22,6 +22,10 @@ data class SessionInfo(
   val createdAt: Long,
   val lastSeq: Long,
   val exited: Boolean,
+  /** True while the agent is working (agent_start..agent_settled). Older bridges omit it. */
+  val running: Boolean = false,
+  /** Epoch ms of the last pi event; 0 when unknown. */
+  val lastActivity: Long = 0,
 )
 
 sealed interface ServerMessage {
@@ -39,6 +43,10 @@ sealed interface ServerMessage {
   data class Event(val sessionId: String, val seq: Long, val event: JsonObject) : ServerMessage
   data class Response(val sessionId: String, val id: String?, val response: JsonObject) : ServerMessage
   data class SessionClosed(val sessionId: String) : ServerMessage
+  data class SessionUpdated(val session: SessionInfo) : ServerMessage
+
+  /** The bridge is stopping on purpose; the socket closes right after. */
+  data object ServerClosing : ServerMessage
   data class Error(val id: String?, val message: String) : ServerMessage
 
   /** A well-formed message of a type this app version does not know. */
@@ -59,6 +67,8 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     createdAt = long("createdAt") ?: 0L,
     lastSeq = long("lastSeq") ?: 0L,
     exited = bool("exited") ?: false,
+    running = bool("running") ?: false,
+    lastActivity = long("lastActivity") ?: 0L,
   )
 
 /** Parse one text frame from the bridge. Returns null when it is not a valid protocol message. */
@@ -101,6 +111,8 @@ fun parseServerMessage(text: String): ServerMessage? {
         root["response"] as? JsonObject ?: return null,
       )
     "session_closed" -> ServerMessage.SessionClosed(root.string("sessionId") ?: return null)
+    "session_updated" -> ServerMessage.SessionUpdated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
+    "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
     else -> ServerMessage.Unknown(type)
   }

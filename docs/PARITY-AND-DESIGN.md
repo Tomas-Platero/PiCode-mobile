@@ -4,7 +4,7 @@ Goal: the PiCode Mobile app should feel like the Claude mobile app (and its Clau
 surface), while looking like PiCode. This document is the plan; nothing here is built yet.
 Status of what exists today is in `PLAN.md` (phases 0-3b).
 
-## 0. Sync and lifecycle review (do this first)
+## 0. Sync and lifecycle review (phase S: done except items 5-bis and 7-bis below)
 
 Question asked: if one side closes, does the other side know? Checked in `bridge/src/{server,session,session-manager,main}.ts`
 and `android/.../AppViewModel.kt`. Gaps found, in order of impact:
@@ -188,3 +188,18 @@ Honest caveats:
 - Push without Google services (FCM) conflicts with the "outbound-only, no third party" stance; may need a
   self-hosted option.
 - Scope: this is months of Claude's work; phases A-C already deliver the experience people notice.
+
+## Phase S results (verified)
+
+- Bridge: `session_updated` and `session_closed` go to every authenticated device; `running` / `lastActivity` in the
+  session info; `bridge_approval_resolved` logged and replayed; server heartbeat; graceful shutdown (`server_closing`
+  + close 1001). 44 bridge tests pass (6 new, written first and seen failing).
+- App: sync rules are pure and unit-tested (`SyncRules.kt`); pi exit shows "Session ended" and disables the
+  composer; unknown session after a bridge restart leaves the chat with an explanation; replay gaps are admitted;
+  chat shows a connection banner; the sessions list shows Working / Idle / Ended and relative time. 51 app tests pass.
+- Emulator, real bridge + real pi: killing `pi` ended the chat on the phone within 3 s; killing the bridge showed
+  "Offline. Reconnecting..." and, after restarting it, the phone reconnected on its own and left the dead chat.
+- Not covered by a real run: the graceful `server_closing` path (Windows cannot deliver SIGINT to a background node
+  process from this harness; it is covered by an automated test), and two phones at once.
+- Remaining from section 0: item 4 rebuilds nothing on a gap (it only warns; a rebuild from `get_messages` waits for
+  phase B), and the pending-approval re-send on reattach needs the bridge to remember open questions (phase C).

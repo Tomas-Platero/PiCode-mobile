@@ -83,4 +83,27 @@ class MessagesTest {
     assertEquals(JsonPrimitive(true), response["confirmed"])
     assertFalse(response.containsKey("value"))
   }
+
+  @Test
+  fun parsesSessionUpdatesWithRunningStateAndActivity() {
+    val update = parseServerMessage(
+      """{"type":"session_updated","session":{"sessionId":"a","cwd":"C:\\p","name":"n","createdAt":1,"lastSeq":4,"exited":false,"running":true,"lastActivity":99}}""",
+    ) as ServerMessage.SessionUpdated
+    assertTrue(update.session.running)
+    assertEquals(99L, update.session.lastActivity)
+  }
+
+  @Test
+  fun sessionsFromAnOlderBridgeDefaultToIdle() {
+    val sessions = parseServerMessage(
+      """{"type":"sessions","sessions":[{"sessionId":"a","cwd":"/p","createdAt":1,"lastSeq":0,"exited":false}]}""",
+    ) as ServerMessage.Sessions
+    assertFalse(sessions.sessions.single().running)
+    assertEquals(0L, sessions.sessions.single().lastActivity)
+  }
+
+  @Test
+  fun parsesServerClosing() {
+    assertEquals(ServerMessage.ServerClosing, parseServerMessage("""{"type":"server_closing"}"""))
+  }
 }

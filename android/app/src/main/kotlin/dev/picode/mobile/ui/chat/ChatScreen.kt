@@ -47,6 +47,7 @@ import dev.picode.mobile.chat.NoticeLevel
 import dev.picode.mobile.chat.ToolCall
 import dev.picode.mobile.chat.ToolStatus
 import dev.picode.mobile.chat.UserMessage
+import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 
@@ -55,6 +56,10 @@ fun ChatScreen(
   title: String,
   state: ChatState,
   error: String?,
+  link: LinkState,
+  authed: Boolean,
+  bridgeStopped: Boolean,
+  onNewSession: () -> Unit,
   onSend: (String) -> Unit,
   onAbort: () -> Unit,
   onApproval: (id: String, confirmed: Boolean?, value: String?, cancelled: Boolean?) -> Unit,
@@ -90,23 +95,36 @@ fun ChatScreen(
 
     if (error != null) Text(error, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
 
-    Row(
-      verticalAlignment = Alignment.Bottom,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.fillMaxWidth().padding(12.dp),
-    ) {
-      OutlinedTextField(
-        value = draft,
-        onValueChange = { draft = it },
-        placeholder = { Text("Message pi") },
-        maxLines = 6,
-        modifier = Modifier.weight(1f),
-        shape = RoundedCornerShape(12.dp),
-      )
-      if (state.running) {
-        Button(onClick = onAbort, shape = RoundedCornerShape(10.dp)) { Text("Stop") }
-      } else {
-        Button(onClick = { onSend(draft); draft = "" }, enabled = draft.isNotBlank(), shape = RoundedCornerShape(10.dp)) { Text("Send") }
+    ConnectionBanner(link, authed, bridgeStopped)
+
+    if (state.ended) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
+      ) {
+        Text("This session has ended.", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text("New session") }
+      }
+    } else {
+      Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
+      ) {
+        OutlinedTextField(
+          value = draft,
+          onValueChange = { draft = it },
+          placeholder = { Text("Message pi") },
+          maxLines = 6,
+          modifier = Modifier.weight(1f),
+          shape = RoundedCornerShape(12.dp),
+        )
+        if (state.running) {
+          Button(onClick = onAbort, shape = RoundedCornerShape(10.dp)) { Text("Stop") }
+        } else {
+          Button(onClick = { onSend(draft); draft = "" }, enabled = draft.isNotBlank(), shape = RoundedCornerShape(10.dp)) { Text("Send") }
+        }
       }
     }
   }
@@ -209,5 +227,23 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
         Text(if (approval.method == "confirm") "Deny" else "Cancel")
       }
     },
+  )
+}
+
+@Composable
+private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
+  val text =
+    when {
+      bridgeStopped -> "The bridge on your PC was stopped. Reconnecting when it is back…"
+      link is LinkState.Connected && authed -> return
+      link is LinkState.Failed && link.authRejected -> link.reason
+      link is LinkState.Failed -> "Offline. Reconnecting…"
+      else -> "Connecting…"
+    }
+  Text(
+    text,
+    color = PiCodeColors.Foreground,
+    style = MaterialTheme.typography.bodySmall,
+    modifier = Modifier.fillMaxWidth().background(PiCodeColors.Selection).padding(horizontal = 16.dp, vertical = 8.dp),
   )
 }

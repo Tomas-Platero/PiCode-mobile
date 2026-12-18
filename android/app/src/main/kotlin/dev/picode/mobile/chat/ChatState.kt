@@ -49,6 +49,8 @@ data class ChatState(
   /** True from `agent_start` until `agent_settled`. */
   val running: Boolean = false,
   val approval: Approval? = null,
+  /** pi exited: nothing more will happen in this session. */
+  val ended: Boolean = false,
   /** Highest bridge `seq` applied; replays at or below it are ignored. */
   val lastSeq: Long = 0,
   internal val nextKey: Int = 0,

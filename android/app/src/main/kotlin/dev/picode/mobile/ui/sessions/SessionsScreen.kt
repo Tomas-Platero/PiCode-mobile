@@ -37,6 +37,7 @@ fun SessionsScreen(
   host: String,
   link: LinkState,
   authed: Boolean,
+  bridgeStopped: Boolean,
   sessions: List<SessionInfo>,
   error: String?,
   onOpen: (String) -> Unit,
@@ -48,7 +49,7 @@ fun SessionsScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
         Text("Sessions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-        ConnectionLine(host, link, authed)
+        ConnectionLine(host, link, authed, bridgeStopped)
       }
       TextButton(onClick = onUnpair) { Text("Unpair", color = PiCodeColors.Muted) }
     }
@@ -77,9 +78,10 @@ fun SessionsScreen(
 }
 
 @Composable
-private fun ConnectionLine(host: String, link: LinkState, authed: Boolean) {
+private fun ConnectionLine(host: String, link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
   val (color, label) =
     when {
+      bridgeStopped -> PiCodeColors.Danger to "Bridge stopped on your PC"
       link is LinkState.Connected && authed -> PiCodeColors.Added to "Connected to $host"
       link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to "Connecting to $host…"
       link is LinkState.Failed -> PiCodeColors.Danger to "Offline · retrying"
@@ -106,8 +108,34 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
       overflow = TextOverflow.Ellipsis,
     )
     Text(session.cwd, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    if (session.exited) Text("Ended", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelMedium)
+    val (dot, status) =
+      when {
+        session.exited -> PiCodeColors.Disabled to "Ended"
+        session.running -> PiCodeColors.Accent to "Working…"
+        else -> PiCodeColors.Added to "Idle"
+      }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+      Text(
+        listOfNotNull(status, relativeTime(session.lastActivity)).joinToString(" · "),
+        color = PiCodeColors.Muted,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(start = 6.dp),
+      )
+    }
   }
 }
 
 private fun folderName(cwd: String) = cwd.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/').ifEmpty { cwd }
+
+/** "just now", "5 min ago", "2 h ago"; null when the bridge did not report activity. */
+internal fun relativeTime(epochMs: Long, now: Long = System.currentTimeMillis()): String? {
+  if (epochMs <= 0) return null
+  val minutes = ((now - epochMs) / 60_000).coerceAtLeast(0)
+  return when {
+    minutes < 1 -> "just now"
+    minutes < 60 -> "$minutes min ago"
+    minutes < 24 * 60 -> "${minutes / 60} h ago"
+    else -> "${minutes / (24 * 60)} d ago"
+  }
+}

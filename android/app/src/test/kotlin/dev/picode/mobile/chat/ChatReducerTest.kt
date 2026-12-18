@@ -145,4 +145,48 @@ class ChatReducerTest {
     assertEquals(5L, state.lastSeq)
     assertTrue(state.items.isEmpty())
   }
+
+  @Test
+  fun whenPiExitsTheSessionIsMarkedEndedAndStopsRunning() {
+    val state = replay(
+      listOf(
+        event("""{"type":"agent_start"}"""),
+        event("""{"type":"extension_ui_request","id":"u","method":"confirm","title":"Allow?"}"""),
+        event("""{"type":"bridge_session_exit","code":3}"""),
+      ),
+    )
+    assertTrue(state.ended)
+    assertFalse(state.running)
+    assertNull("nobody can answer a question to a dead process", state.approval)
+    val notice = state.items.last() as Notice
+    assertEquals(NoticeLevel.Error, notice.level)
+    assertTrue(notice.text.contains("3"))
+  }
+
+  @Test
+  fun aCleanExitIsNotPresentedAsAnError() {
+    val notice = replay(listOf(event("""{"type":"bridge_session_exit","code":0}"""))).items.last() as Notice
+    assertEquals(NoticeLevel.Info, notice.level)
+  }
+
+  @Test
+  fun anApprovalAnsweredOnAnotherPhoneDismissesTheDialogHere() {
+    val asked = ChatState().apply(1, event("""{"type":"extension_ui_request","id":"u1","method":"confirm","title":"Allow?"}"""))
+    assertNotNull(asked.approval)
+    assertNull(asked.apply(2, event("""{"type":"bridge_approval_resolved","id":"u1"}""")).approval)
+    // a resolution for a different question must not close this one
+    assertNotNull(asked.apply(2, event("""{"type":"bridge_approval_resolved","id":"other"}""")).approval)
+  }
+
+  @Test
+  fun aReplayGapIsAdmittedInsteadOfHidden() {
+    val state = ChatState().withGapNotice()
+    assertTrue((state.items.last() as Notice).text.contains("missed", ignoreCase = true))
+  }
+
+  @Test
+  fun windowsUnsignedExitCodesAreShownSigned() {
+    val notice = replay(listOf(event("""{"type":"bridge_session_exit","code":4294967295}"""))).items.last() as Notice
+    assertTrue(notice.text, notice.text.contains("-1"))
+  }
 }

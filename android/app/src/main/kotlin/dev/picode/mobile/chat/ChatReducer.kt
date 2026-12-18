@@ -30,6 +30,8 @@ private fun ChatState.reduce(event: JsonObject): ChatState =
   when (event.str("type")) {
     "agent_start" -> copy(running = true)
     "agent_settled" -> copy(running = false, approval = null, items = items.map(::stopStreaming))
+    "bridge_session_exit" -> onExit(event["code"]?.let { (it as? JsonPrimitive)?.longOrNull })
+    "bridge_approval_resolved" -> if (approval?.id == event.str("id")) copy(approval = null) else this
 
     "message_start" -> onMessageStart(event.obj("message"))
     "message_update" -> onMessageUpdate(event.obj("assistantMessageEvent"))
@@ -44,6 +46,23 @@ private fun ChatState.reduce(event: JsonObject): ChatState =
     "auto_retry_start" -> withNotice("Retrying…", NoticeLevel.Warning)
     else -> this
   }
+
+private fun ChatState.onExit(code: Long?): ChatState {
+  val clean = code == 0L
+  // Windows reports -1 as 4294967295; show the signed value people recognise.
+  val shown = code?.let { if (it > Int.MAX_VALUE) it - (1L shl 32) else it }
+  val text = if (clean) "Session ended." else "Session ended unexpectedly (exit code ${shown ?: "unknown"})."
+  val (key, state) = allocate("n")
+  return state.copy(
+    running = false,
+    approval = null,
+    ended = true,
+    items = state.items.map(::stopStreaming) + Notice(key, text, if (clean) NoticeLevel.Info else NoticeLevel.Error),
+  )
+}
+
+/** The phone was away longer than the bridge keeps history: say so rather than pretend the chat is complete. */
+fun ChatState.withGapNotice(): ChatState = withNotice("You missed some earlier activity while this phone was away.", NoticeLevel.Warning)
 
 private fun ChatState.onMessageStart(message: JsonObject?): ChatState {
   return when (message?.str("role")) {

@@ -25,20 +25,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 
-data class UiState(
-  val bridge: PairedBridge? = null,
-  val showPair: Boolean = false,
-  /** True while a pairing attempt is in flight. */
-  val pairing: Boolean = false,
-  val link: LinkState = LinkState.Disconnected,
-  val authed: Boolean = false,
-  val sessions: List<SessionInfo> = emptyList(),
-  val currentSession: String? = null,
-  val chat: ChatState = ChatState(),
-  /** A message for the user; cleared by [AppViewModel.dismissError]. */
-  val error: String? = null,
-)
-
 /** Owns the bridge connection and everything the screens show. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val store = CredentialStore(app)
@@ -148,12 +134,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     reconnect?.cancel()
     attempt++
     reconnect = viewModelScope.launch {
-      delay((attempt * 2000L).coerceAtMost(15_000L))
+      val step = if (_ui.value.bridgeStopped) 30_000L else (attempt * 2000L).coerceAtMost(15_000L)
+      delay(step)
       client.connect(saved.host, saved.port, saved.fingerprint)
     }
   }
 
   private fun onMessage(message: ServerMessage) {
+    _ui.update { it.applyServer(message) } // every state change a message causes lives in SyncRules
     when (message) {
       is ServerMessage.Hello -> {
         val pending = pendingPair
@@ -170,27 +158,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         client.send(ClientMessages.listSessions())
       }
       is ServerMessage.Authed -> {
-        _ui.update { it.copy(authed = true) }
         client.send(ClientMessages.listSessions())
         // After a dropped link, resume the open chat from the last event we applied.
         _ui.value.currentSession?.let { client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq)) }
       }
-      is ServerMessage.Sessions -> _ui.update { it.copy(sessions = message.sessions) }
-      is ServerMessage.SessionCreated ->
-        _ui.update { it.copy(sessions = it.sessions + message.session, currentSession = message.session.sessionId, chat = ChatState()) }
-      is ServerMessage.Event ->
-        _ui.update {
-          if (message.sessionId == it.currentSession) it.copy(chat = it.chat.apply(message.seq, message.event)) else it
-        }
-      is ServerMessage.SessionClosed ->
-        _ui.update {
-          it.copy(
-            sessions = it.sessions.filterNot { s -> s.sessionId == message.sessionId },
-            currentSession = it.currentSession?.takeIf { id -> id != message.sessionId },
-          )
-        }
-      is ServerMessage.Error -> _ui.update { it.copy(error = message.message, pairing = false) }
-      is ServerMessage.Attached, is ServerMessage.Response, is ServerMessage.Unknown -> Unit
+      is ServerMessage.ServerClosing -> reconnect?.cancel() // the socket closes next; onLink schedules a slow retry
+      else -> Unit
     }
   }
 
