@@ -6,7 +6,7 @@ Android app to drive the [Pi](https://docs.pi.dev) coding agent running on your 
 Android app (Kotlin/Compose) <--WSS--> bridge (Node/TS, on the PC) <--JSONL stdio--> pi --mode rpc
 ```
 
-Status: **phase 0 done** (RPC spike). See [PLAN.md](PLAN.md) for the roadmap, architecture and security model.
+Status: **phase 1 done** (bridge MVP over WebSocket, loopback only, no auth yet). See [PLAN.md](PLAN.md) for the roadmap, architecture and security model.
 
 ## Layout
 
@@ -29,4 +29,5 @@ npm install
 npm test            # unit tests
 npm run typecheck   # tsc --noEmit
 npm run spike       # talks to a real `pi --mode rpc` (sends one cheap prompt)
+node src/main.ts --root D:\some\project   # start the bridge on ws://127.0.0.1:8787
 ```

@@ -35,6 +35,16 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - `pi` prints extension/agent-file parse warnings to stderr; keep stderr separate from the protocol.
 - Spike code: `bridge/spike/rpc-spike.ts`; framing: `bridge/src/jsonl.ts` (7 tests passing).
 
+### Phase 1 results (verified)
+- `bridge/` now serves protocol v1 over WebSocket (`src/server.ts`): `create_session` (auto-attach), `attach {since}`, `command`, `ui_response`, `close_session`, `list_sessions`.
+- Every pi record gets a per-session `seq`; a bounded ring buffer (5000) replays what a reconnecting client missed and flags a `gap` if events were evicted.
+- Commands are an allowlist (`ALLOWED_PI_COMMANDS`); `bash`, `switch_session`, `export_html` are rejected. Session folders are checked against an allowlist with symlinks resolved. Client text never reaches argv (session names go through `set_session_name`).
+- Binds loopback only; `main.ts` refuses other hosts until phase 2 adds auth.
+- Tests: 20 passing (framing, session log/replay/gap/exit, WebSocket approval flow, denial, allowlists, resume). A fake pi (`src/testing/fake-pi.ts`) makes them deterministic.
+- Real pi check: create session -> prompt -> streamed `pong` -> `agent_settled` through the bridge (35 events, 10 event types).
+- Run: `node src/main.ts --root <folder> [--port 8787]`.
+- Not done yet: backpressure on slow clients, the "approvals depend on an installed extension" risk (still unverified), per-session cwd persistence across bridge restarts.
+
 ## 2. Architecture
 
 ```
