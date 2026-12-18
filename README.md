@@ -13,7 +13,7 @@ Status: **phase 2 done** (bridge over WSS with QR pairing and per-device tokens)
 | Path | Purpose |
 |---|---|
 | `bridge/` | Node/TypeScript bridge that wraps `pi --mode rpc` |
-| `app/` | Android app (Kotlin + Jetpack Compose) — not created yet |
+| `android/` | Android app (Kotlin + Jetpack Compose, Material 3, Navigation 3); module `app`, package `dev.picode.mobile` |
 | `PLAN.md` | Research, architecture, phases, risks |
 
 ## Requirements
@@ -21,7 +21,20 @@ Status: **phase 2 done** (bridge over WSS with QR pairing and per-device tokens)
 - Node >= 22.18 (runs `.ts` files directly; developed on Node 26)
 - `pi` on PATH (developed against pi 1.10.0)
 
-## Develop
+## Android app
+
+Requires Android Studio (its bundled JDK) and an SDK with platform 37. From `android/`:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew assembleDebug testDebugUnitTest
+```
+
+`android/local.properties` (`sdk.dir=...`) is machine-specific and git-ignored; Android Studio creates it, or write it by hand.
+
+Design follows the PiCode editor: the "PiCode Dark" palette (`ui/theme/Color.kt`), the editor's animated mark (`ui/components/PiMark.kt`: float, blink, antenna glow, wave) and the same mark as launcher icon.
+
+## Develop (bridge)
 
 ```powershell
 cd bridge

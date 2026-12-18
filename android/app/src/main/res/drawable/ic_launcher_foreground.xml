@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PiCode mark (editor media/picode.svg geometry). The 1300 viewport centres the 788-unit
+     mark at ~60% of the icon, inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1300"
+    android:viewportHeight="1300">
+    <group android:translateX="138" android:translateY="140">
+        <group android:translateY="92">
+            <path
+                android:pathData="M512,200 V152"
+                android:strokeColor="#C5C5C5"
+                android:strokeWidth="60"
+                android:strokeLineCap="round" />
+            <path
+                android:fillColor="#3B9BFF"
+                android:pathData="M464,112 A48,48 0 1,1 560,112 A48,48 0 1,1 464,112 Z" />
+            <path
+                android:pathData="M360,640 V262 Q360,200 422,200 H602 Q664,200 664,262 V640"
+                android:strokeColor="#C5C5C5"
+                android:strokeWidth="84"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M268,432 H756"
+                android:strokeColor="#C5C5C5"
+                android:strokeWidth="84"
+                android:strokeLineCap="round" />
+            <path
+                android:fillColor="#3B9BFF"
+                android:pathData="M418,316 A34,34 0 1,1 486,316 A34,34 0 1,1 418,316 Z" />
+            <path
+                android:fillColor="#3B9BFF"
+                android:pathData="M538,316 A34,34 0 1,1 606,316 A34,34 0 1,1 538,316 Z" />
+            <path
+                android:pathData="M424,590 L360,660 L424,730"
+                android:strokeColor="#3B9BFF"
+                android:strokeWidth="84"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <path
+                android:pathData="M600,590 L664,660 L600,730"
+                android:strokeColor="#3B9BFF"
+                android:strokeWidth="84"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>

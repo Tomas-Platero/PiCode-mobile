@@ -54,6 +54,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - **Deviation from the original plan:** no separate short-lived access token. The device token is presented once per connection over a pinned-TLS channel, and revocation is checked continuously, which gives the same practical protection with less machinery. Revisit if a relay (phase 7) is added.
 - Tests: 37 passing. Real run: pinned fingerprint matched the QR, paired, streamed `pong` from real pi, and a reused code was refused.
 
+### Phase 3a results: Android project + PiCode design (verified)
+- Project generated from Android Studio's own "Empty Activity (Compose)" template (`android-project-templates.zip` in the Studio install) so versions are compatible: AGP 9.0.1, Kotlin 2.3.20, Compose BOM 2026.03.01, Gradle 9.1.0, Navigation 3. minSdk 26, targetSdk/compileSdk 37. Builds on the Studio JBR (JDK 25) with Kotlin targeting JVM 17 (no JDK download).
+- Design taken from the installed editor: palette from `picode-dark.json`; mark geometry from `onboarding.js`; animations from `onboarding.css` (float 4 s, blink 5 s, antenna glow 2.4 s, 1.9 s wave on appear/tap, `rise-in`). Launcher icon is the same mark. Motion is skipped when the system animation scale is 0.
+- Verified in the emulator (Android 37): app launches dark from the first frame, mark and wave animation render as in the editor. Light theme (PiCode Light) is not done.
+- Template sample code and tests were removed; the app currently shows the landing screen only.
+
 ## 2. Architecture
 
 ```

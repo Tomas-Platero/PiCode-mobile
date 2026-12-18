@@ -8,6 +8,12 @@ Android client + Node bridge for the Pi coding agent. Read `PLAN.md` first: it h
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run spike` — live round trip against `pi --mode rpc` (costs a few tokens)
 
+## Android (in `android/`)
+
+- Build: `$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"; .\gradlew assembleDebug testDebugUnitTest`. The Gradle wrapper pins Gradle 9.1.0; do not bump AGP/Kotlin/Compose versions individually, they come from Android Studio's own project template and are mutually compatible.
+- Design must match the PiCode editor: colours live only in `ui/theme/Color.kt` (from `picode-dark.json`), the mark is `ui/components/PiMark.kt` (geometry from the editor's `onboarding.js` `ROBOT_SVG`, motion from `onboarding.css`). Do not introduce Material default purple/dynamic colour.
+- Emulator: AVD `Medium_Phone_API_37.0`; `adb exec-out screencap -p` for screenshots. Stop an emulator you started (`adb emu kill`).
+
 ## Conventions
 
 - Code, comments, docs, commit messages: English. Conventional Commits. No AI attribution lines.
