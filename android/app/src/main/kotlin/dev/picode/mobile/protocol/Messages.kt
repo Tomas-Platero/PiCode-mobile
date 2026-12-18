@@ -1,0 +1,164 @@
+package dev.picode.mobile.protocol
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+/** Bridge protocol v1 (see bridge/src/protocol.ts). pi records travel unmodified inside `event`/`response`. */
+const val PROTOCOL_VERSION = 1
+
+data class SessionInfo(
+  val sessionId: String,
+  val cwd: String,
+  val name: String?,
+  val createdAt: Long,
+  val lastSeq: Long,
+  val exited: Boolean,
+)
+
+sealed interface ServerMessage {
+  data class Hello(val protocol: Int) : ServerMessage
+
+  data class Paired(val deviceId: String, val token: String) : ServerMessage {
+    // The device token is the credential: never let it reach a log line.
+    override fun toString() = "Paired(deviceId=$deviceId, token=<redacted>)"
+  }
+
+  data class Authed(val deviceId: String) : ServerMessage
+  data class Sessions(val sessions: List<SessionInfo>) : ServerMessage
+  data class SessionCreated(val session: SessionInfo) : ServerMessage
+  data class Attached(val sessionId: String, val lastSeq: Long, val oldestSeq: Long, val gap: Boolean) : ServerMessage
+  data class Event(val sessionId: String, val seq: Long, val event: JsonObject) : ServerMessage
+  data class Response(val sessionId: String, val id: String?, val response: JsonObject) : ServerMessage
+  data class SessionClosed(val sessionId: String) : ServerMessage
+  data class Error(val id: String?, val message: String) : ServerMessage
+
+  /** A well-formed message of a type this app version does not know. */
+  data class Unknown(val type: String) : ServerMessage
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
+private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
+
+private fun JsonObject.toSessionInfo(): SessionInfo? =
+  SessionInfo(
+    sessionId = string("sessionId") ?: return null,
+    cwd = string("cwd") ?: return null,
+    name = string("name"),
+    createdAt = long("createdAt") ?: 0L,
+    lastSeq = long("lastSeq") ?: 0L,
+    exited = bool("exited") ?: false,
+  )
+
+/** Parse one text frame from the bridge. Returns null when it is not a valid protocol message. */
+fun parseServerMessage(text: String): ServerMessage? {
+  val root: JsonObject =
+    try {
+      json.parseToJsonElement(text).jsonObject
+    } catch (_: Exception) {
+      return null
+    }
+  val type = root.string("type") ?: return null
+  return when (type) {
+    "hello" -> ServerMessage.Hello(root.long("protocol")?.toInt() ?: return null)
+    "paired" -> ServerMessage.Paired(root.string("deviceId") ?: return null, root.string("token") ?: return null)
+    "authed" -> ServerMessage.Authed(root.string("deviceId") ?: return null)
+    "sessions" ->
+      ServerMessage.Sessions(
+        (root["sessions"] as? kotlinx.serialization.json.JsonArray)
+          ?.mapNotNull { (it as? JsonObject)?.toSessionInfo() }
+          ?: return null,
+      )
+    "session_created" -> ServerMessage.SessionCreated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
+    "attached" ->
+      ServerMessage.Attached(
+        root.string("sessionId") ?: return null,
+        root.long("lastSeq") ?: return null,
+        root.long("oldestSeq") ?: return null,
+        root.bool("gap") ?: false,
+      )
+    "event" ->
+      ServerMessage.Event(
+        root.string("sessionId") ?: return null,
+        root.long("seq") ?: return null,
+        root["event"] as? JsonObject ?: return null,
+      )
+    "response" ->
+      ServerMessage.Response(
+        root.string("sessionId") ?: return null,
+        root.string("id"),
+        root["response"] as? JsonObject ?: return null,
+      )
+    "session_closed" -> ServerMessage.SessionClosed(root.string("sessionId") ?: return null)
+    "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
+    else -> ServerMessage.Unknown(type)
+  }
+}
+
+/** Builders for the frames the app sends. */
+object ClientMessages {
+  private fun frame(block: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String =
+    buildJsonObject(block).toString()
+
+  fun pair(code: String, deviceName: String) = frame {
+    put("type", "pair"); put("code", code); put("deviceName", deviceName)
+  }
+
+  fun auth(deviceId: String, token: String) = frame {
+    put("type", "auth"); put("deviceId", deviceId); put("token", token)
+  }
+
+  fun listSessions() = frame { put("type", "list_sessions") }
+
+  fun createSession(cwd: String? = null, name: String? = null) = frame {
+    put("type", "create_session")
+    if (cwd != null) put("cwd", cwd)
+    if (name != null) put("name", name)
+  }
+
+  fun attach(sessionId: String, since: Long = 0) = frame {
+    put("type", "attach"); put("sessionId", sessionId); put("since", since)
+  }
+
+  fun detach(sessionId: String) = frame { put("type", "detach"); put("sessionId", sessionId) }
+
+  fun closeSession(sessionId: String) = frame { put("type", "close_session"); put("sessionId", sessionId) }
+
+  fun command(sessionId: String, command: JsonObject, id: String? = null) = frame {
+    put("type", "command"); put("sessionId", sessionId)
+    if (id != null) put("id", id)
+    put("command", command)
+  }
+
+  fun prompt(sessionId: String, message: String, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "prompt"); put("message", message) }, id)
+
+  fun abort(sessionId: String, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "abort") }, id)
+
+  fun uiResponse(sessionId: String, requestId: String, confirmed: Boolean? = null, value: JsonElement? = null, cancelled: Boolean? = null) =
+    frame {
+      put("type", "ui_response"); put("sessionId", sessionId)
+      put("response", buildJsonObject {
+        put("id", requestId)
+        if (confirmed != null) put("confirmed", confirmed)
+        if (value != null) put("value", value)
+        if (cancelled != null) put("cancelled", cancelled)
+      })
+    }
+}
+
+/** Strings of a JSON array, ignoring non-string entries; empty when the element is not an array. */
+internal fun JsonElement?.stringList(): List<String> =
+  (this as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()

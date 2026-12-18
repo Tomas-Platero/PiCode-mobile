@@ -1,0 +1,86 @@
+package dev.picode.mobile.protocol
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MessagesTest {
+  @Test
+  fun parsesHello() {
+    assertEquals(ServerMessage.Hello(1), parseServerMessage("""{"type":"hello","protocol":1}"""))
+  }
+
+  @Test
+  fun parsesAnEventAndKeepsThePiRecordIntact() {
+    val message = parseServerMessage(
+      """{"type":"event","sessionId":"s1","seq":7,"event":{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"hi"}}}""",
+    ) as ServerMessage.Event
+    assertEquals("s1", message.sessionId)
+    assertEquals(7L, message.seq)
+    assertEquals("message_update", message.event["type"]?.jsonPrimitive?.content)
+  }
+
+  @Test
+  fun parsesSessionsAndAttached() {
+    val sessions = parseServerMessage(
+      """{"type":"sessions","sessions":[{"sessionId":"a","cwd":"C:\\p","name":null,"createdAt":5,"lastSeq":3,"exited":false}]}""",
+    ) as ServerMessage.Sessions
+    assertEquals(SessionInfo("a", "C:\\p", null, 5, 3, false), sessions.sessions.single())
+
+    val attached = parseServerMessage("""{"type":"attached","sessionId":"a","lastSeq":9,"oldestSeq":2,"gap":true}""")
+    assertEquals(ServerMessage.Attached("a", 9, 2, true), attached)
+  }
+
+  @Test
+  fun parsesErrorsWithAndWithoutId() {
+    assertEquals(ServerMessage.Error("c1", "nope"), parseServerMessage("""{"type":"error","id":"c1","message":"nope"}"""))
+    assertEquals(ServerMessage.Error(null, "nope"), parseServerMessage("""{"type":"error","message":"nope"}"""))
+  }
+
+  @Test
+  fun unknownTypesAreSurfacedNotDropped() {
+    assertEquals(ServerMessage.Unknown("from_the_future"), parseServerMessage("""{"type":"from_the_future"}"""))
+  }
+
+  @Test
+  fun invalidOrIncompleteFramesReturnNull() {
+    assertNull(parseServerMessage("not json"))
+    assertNull(parseServerMessage("[]"))
+    assertNull(parseServerMessage("""{"nope":1}"""))
+    assertNull(parseServerMessage("""{"type":"event","sessionId":"s1"}"""))
+    assertNull(parseServerMessage("""{"type":"paired","deviceId":"d"}"""))
+  }
+
+  @Test
+  fun theDeviceTokenNeverAppearsInToString() {
+    val paired = parseServerMessage("""{"type":"paired","deviceId":"d1","token":"SECRETTOKEN"}""")
+    assertTrue(paired is ServerMessage.Paired)
+    assertFalse(paired.toString().contains("SECRETTOKEN"))
+  }
+
+  @Test
+  fun buildsFramesTheBridgeAccepts() {
+    val pair = Json.parseToJsonElement(ClientMessages.pair("CODE", "Pixel")).jsonObject
+    assertEquals("pair", pair["type"]?.jsonPrimitive?.content)
+    assertEquals("Pixel", pair["deviceName"]?.jsonPrimitive?.content)
+
+    val prompt = Json.parseToJsonElement(ClientMessages.prompt("s1", "hello \"world\"\n", id = "c1")).jsonObject
+    assertEquals("command", prompt["type"]?.jsonPrimitive?.content)
+    assertEquals("c1", prompt["id"]?.jsonPrimitive?.content)
+    val command = prompt["command"]!!.jsonObject
+    assertEquals("prompt", command["type"]?.jsonPrimitive?.content)
+    assertEquals("hello \"world\"\n", command["message"]?.jsonPrimitive?.content) // escaping survives the round trip
+
+    val ui = Json.parseToJsonElement(ClientMessages.uiResponse("s1", "ui1", confirmed = true)).jsonObject
+    val response = ui["response"]!!.jsonObject
+    assertEquals("ui1", response["id"]?.jsonPrimitive?.content)
+    assertEquals(JsonPrimitive(true), response["confirmed"])
+    assertFalse(response.containsKey("value"))
+  }
+}
