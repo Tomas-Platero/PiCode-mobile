@@ -82,7 +82,7 @@ async function serve(): Promise<void> {
   const roots = values.root && values.root.length > 0 ? values.root : [process.cwd()];
   const manager = new SessionManager({
     allowedRoots: roots,
-    launch: () => defaultLaunchSpec(),
+    launch: (context) => defaultLaunchSpec(context),
     onStderr: (sessionId, text) => process.stderr.write(`[pi ${sessionId.slice(0, 8)}] ${text}`),
   });
   const auth = new AuthService({ store });

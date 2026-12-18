@@ -137,8 +137,14 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
         case "list_sessions":
           send({ type: "sessions", sessions: manager.list() });
           break;
+        case "list_folders":
+          send({ type: "folders", ...manager.browse(message.path) });
+          break;
+        case "list_history":
+          send({ type: "history", items: manager.history() });
+          break;
         case "create_session": {
-          const session = await manager.create({ cwd: message.cwd, name: message.name });
+          const session = await manager.create({ cwd: message.cwd, name: message.name, resumeId: message.resumeId });
           send({ type: "session_created", session: session.info() });
           attach(session, 0);
           break;

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { realpathSync, statSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { readdirSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { defaultSessionsDir, isSessionId, listHistory, type HistoryItem } from "./history.ts";
 import type { PiLaunchSpec } from "./pi-process.ts";
 import type { SessionInfo } from "./protocol.ts";
 import { Session } from "./session.ts";
@@ -10,11 +11,16 @@ export type SessionUpdate = { type: "updated"; session: SessionInfo } | { type: 
 export interface SessionManagerOptions {
   /** Folders a phone may start sessions in (the folder allowlist). The first one is the default. */
   allowedRoots: string[];
-  launch(context: { cwd: string }): PiLaunchSpec;
+  /** `resumeId` is set when reopening a stored conversation; it has already been validated as a plain id. */
+  launch(context: { cwd: string; resumeId?: string }): PiLaunchSpec;
+  /** Where pi keeps its transcripts (for the history list). */
+  sessionsDir?: string;
   maxSessions?: number;
   logLimit?: number;
   onStderr?(sessionId: string, text: string): void;
 }
+
+const MAX_RESUME_LOOKUP = 400;
 
 export class SessionManager {
   private readonly roots: string[];
@@ -57,16 +63,56 @@ export class SessionManager {
     return real;
   }
 
-  async create(request: { cwd?: string; name?: string }): Promise<Session> {
+  /** Is this folder inside the allowlist? (Folders that no longer exist are not.) */
+  isAllowedCwd(cwd: string): boolean {
+    try {
+      this.resolveCwd(cwd);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Stored conversations of allowed folders, newest first. */
+  history(limit?: number): HistoryItem[] {
+    return listHistory({
+      sessionsDir: this.options.sessionsDir ?? defaultSessionsDir(),
+      isAllowedCwd: (cwd) => this.isAllowedCwd(cwd),
+      limit,
+    });
+  }
+
+  /** Allowed roots (no path) or the sub-folders of an allowed folder. `parent: null` means "back to the roots". */
+  browse(requested?: string): { path: string | null; parent: string | null; folders: { path: string; name: string }[] } {
+    if (requested === undefined) {
+      return { path: null, parent: null, folders: this.roots.map((path) => ({ path, name: basename(path) || path })) };
+    }
+    const real = this.resolveCwd(requested);
+    const folders = readdirSync(real, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && entry.name !== "node_modules")
+      .map((entry) => ({ path: join(real, entry.name), name: entry.name }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 300);
+    return { path: real, parent: this.roots.includes(real) ? null : dirname(real), folders };
+  }
+
+  async create(request: { cwd?: string; name?: string; resumeId?: string }): Promise<Session> {
     const live = [...this.sessions.values()].filter((s) => !s.exited).length;
     if (live >= (this.options.maxSessions ?? 8)) throw new Error("too many active sessions");
 
-    const cwd = this.resolveCwd(request.cwd);
+    let requestedCwd = request.cwd;
+    if (request.resumeId !== undefined) {
+      // Only ids the bridge itself lists are accepted, and the session keeps the folder it was recorded in.
+      const stored = isSessionId(request.resumeId) ? this.history(MAX_RESUME_LOOKUP).find((item) => item.id === request.resumeId) : undefined;
+      if (!stored) throw new Error("that conversation is not available");
+      requestedCwd = stored.cwd;
+    }
+    const cwd = this.resolveCwd(requestedCwd);
     const id = randomUUID();
     const session = new Session({
       id,
       cwd,
-      spec: { ...this.options.launch({ cwd }), cwd },
+      spec: { ...this.options.launch({ cwd, resumeId: request.resumeId }), cwd },
       logLimit: this.options.logLimit,
       onStderr: (text) => this.options.onStderr?.(id, text),
       onInfoChange: (changed) => {

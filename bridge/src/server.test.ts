@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,11 @@ let manager: SessionManager;
 let auth: AuthService;
 let server: BridgeServer;
 
-const launch = () => ({ command: process.execPath, args: [fakePi] });
+let lastLaunch: { cwd: string; resumeId?: string } | undefined;
+const launch = (context: { cwd: string; resumeId?: string }) => {
+  lastLaunch = context;
+  return { command: process.execPath, args: [fakePi] };
+};
 
 before(async () => {
   base = mkdtempSync(join(tmpdir(), "bridge-test-"));
@@ -27,7 +31,16 @@ before(async () => {
   outside = join(base, "outside");
   mkdirSync(join(root, "proj"), { recursive: true });
   mkdirSync(outside);
-  manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100 });
+  const sessionsDir = join(base, "pi-sessions");
+  mkdirSync(join(sessionsDir, "x"), { recursive: true });
+  const seed = (file: string, id: string, cwd: string, ask: string) =>
+    writeFileSync(
+      join(sessionsDir, "x", file),
+      [{ type: "session", id, timestamp: "2026-01-01T00:00:00Z", cwd }, { type: "message", message: { role: "user", content: ask } }].map((r) => JSON.stringify(r)).join("\n") + "\n",
+    );
+  seed("a.jsonl", "11111111-aaaa", join(root, "proj"), "old question");
+  seed("b.jsonl", "22222222-bbbb", outside, "secret question");
+  manager = new SessionManager({ allowedRoots: [root], launch, logLimit: 100, sessionsDir });
   auth = new AuthService({
     store: new DeviceStore(join(base, "devices.json")),
     // generous: every test client connects from 127.0.0.1
@@ -435,5 +448,57 @@ test("a device that does answer pings stays connected", async () => {
   } finally {
     await hb.close();
     local.closeAll();
+  }
+});
+
+test("list_folders starts at the allowed roots and never leaves them", async () => {
+  const c = await connect();
+  c.send({ type: "list_folders" });
+  const top = await c.waitFor((m) => m.type === "folders");
+  assert.equal(top.path, null);
+  assert.equal(top.folders.length, 1);
+  assert.equal(top.folders[0].name, "allowed");
+
+  c.messages.length = 0;
+  c.send({ type: "list_folders", path: top.folders[0].path });
+  const inside = await c.waitFor((m) => m.type === "folders");
+  assert.deepEqual(inside.folders.map((f: Msg) => f.name), ["proj"]);
+  assert.equal(inside.parent, null, "the root's parent is the list of roots");
+
+  c.messages.length = 0;
+  c.send({ type: "list_folders", path: outside });
+  assert.match((await c.waitFor((m) => m.type === "error")).message, /allowlist/);
+  c.messages.length = 0;
+  c.send({ type: "list_folders", path: join(root, "..") });
+  assert.match((await c.waitFor((m) => m.type === "error")).message, /allowlist/);
+  c.ws.close();
+});
+
+test("list_history returns stored sessions of allowed folders only", async () => {
+  const c = await connect();
+  c.send({ type: "list_history" });
+  const history = await c.waitFor((m) => m.type === "history");
+  assert.deepEqual(history.items.map((i: Msg) => i.id), ["11111111-aaaa"]);
+  assert.equal(history.items[0].title, "old question");
+  c.ws.close();
+});
+
+test("create_session can resume a stored session, in the folder it belongs to", async () => {
+  const c = await connect();
+  c.send({ type: "create_session", resumeId: "11111111-aaaa", cwd: root });
+  await c.waitFor((m) => m.type === "session_created");
+  assert.equal(lastLaunch?.resumeId, "11111111-aaaa");
+  assert.equal(lastLaunch?.cwd, (await import("node:fs")).realpathSync(join(root, "proj")));
+  c.ws.close();
+});
+
+test("resuming refuses unknown ids, ids of other folders and anything that is not a plain id", async () => {
+  for (const resumeId of ["22222222-bbbb", "99999999-zzzz", "../../etc/passwd", "a;b"]) {
+    const c = await connect();
+    lastLaunch = undefined;
+    c.send({ type: "create_session", resumeId });
+    await c.waitFor((m) => m.type === "error");
+    assert.equal(lastLaunch, undefined, `must not launch pi for ${resumeId}`);
+    c.ws.close();
   }
 });
