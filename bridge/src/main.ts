@@ -122,8 +122,8 @@ async function serve(): Promise<void> {
   }
 
   const shutdown = async () => {
+    await server.close(); // tells the phones first
     manager.closeAll();
-    await server.close();
     process.exit(0);
   };
   process.on("SIGINT", shutdown);

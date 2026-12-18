@@ -322,3 +322,118 @@ test("WSS: a client pinning the bridge certificate connects; a different pin is 
     await tlsServer.close();
   }
 });
+
+// ---- lifecycle: the phone must always be able to learn what happened to a session ----
+
+test("session info tracks running state and every device hears about changes", async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ type: "create_session" });
+  const { session } = await a.waitFor((m) => m.type === "session_created");
+  assert.equal(session.running, false);
+  assert.equal(typeof session.lastActivity, "number");
+
+  a.send({ type: "command", sessionId: session.sessionId, command: { type: "prompt", message: "x" } });
+  // b never attached, yet is told the session started running...
+  await b.waitFor((m) => m.type === "session_updated" && m.session.sessionId === session.sessionId && m.session.running === true);
+  const ui = await a.waitFor((m) => m.type === "event" && m.event.method === "confirm");
+  a.send({ type: "ui_response", sessionId: session.sessionId, response: { id: ui.event.id, confirmed: true } });
+  // ...and that it settled.
+  await b.waitFor((m) => m.type === "session_updated" && m.session.sessionId === session.sessionId && m.session.running === false);
+
+  b.send({ type: "list_sessions" });
+  const list = await b.waitFor((m) => m.type === "sessions");
+  assert.equal(list.sessions.find((s: Msg) => s.sessionId === session.sessionId).running, false);
+  a.ws.close();
+  b.ws.close();
+});
+
+test("when pi dies, attached and unattached devices both learn the session ended", async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ type: "create_session" });
+  const { session } = await a.waitFor((m) => m.type === "session_created");
+
+  manager.get(session.sessionId)!.proc.write({ type: "crash" }); // fake pi exits with code 3
+
+  const exitEvent = await a.waitFor((m) => m.type === "event" && m.event.type === "bridge_session_exit");
+  assert.equal(exitEvent.event.code, 3);
+  const update = await b.waitFor((m) => m.type === "session_updated" && m.session.exited === true);
+  assert.equal(update.session.sessionId, session.sessionId);
+  assert.equal(update.session.running, false);
+  a.ws.close();
+  b.ws.close();
+});
+
+test("closing a session tells every device, not only the one that asked", async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ type: "create_session" });
+  const { session } = await a.waitFor((m) => m.type === "session_created");
+  a.send({ type: "close_session", sessionId: session.sessionId });
+  await a.waitFor((m) => m.type === "session_closed" && m.sessionId === session.sessionId);
+  await b.waitFor((m) => m.type === "session_closed" && m.sessionId === session.sessionId);
+  a.ws.close();
+  b.ws.close();
+});
+
+test("an answered approval is announced so other phones dismiss their dialog", async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ type: "create_session" });
+  const { session } = await a.waitFor((m) => m.type === "session_created");
+  b.send({ type: "attach", sessionId: session.sessionId });
+  await b.waitFor((m) => m.type === "attached");
+
+  a.send({ type: "command", sessionId: session.sessionId, command: { type: "prompt", message: "x" } });
+  const ui = await b.waitFor((m) => m.type === "event" && m.event.method === "confirm");
+  a.send({ type: "ui_response", sessionId: session.sessionId, response: { id: ui.event.id, confirmed: false } });
+
+  const resolved = await b.waitFor((m) => m.type === "event" && m.event.type === "bridge_approval_resolved");
+  assert.equal(resolved.event.id, ui.event.id);
+  a.ws.close();
+  b.ws.close();
+});
+
+test("a graceful shutdown announces itself and closes with 1001", async () => {
+  const local = new SessionManager({ allowedRoots: [root], launch });
+  const localAuth = new AuthService({ store: new DeviceStore(join(base, "closing-devices.json")) });
+  const closing = await startBridgeServer({ host: "127.0.0.1", port: 0, manager: local, auth: localAuth });
+  const c = await connect({ port: closing.port, authService: localAuth });
+  await closing.close();
+  assert.ok(c.messages.some((m) => m.type === "server_closing"), "the phone is told before the socket drops");
+  assert.equal((await c.closed).code, 1001);
+  local.closeAll();
+});
+
+test("a device that stops answering pings is dropped by the server", async () => {
+  const local = new SessionManager({ allowedRoots: [root], launch });
+  const localAuth = new AuthService({ store: new DeviceStore(join(base, "heartbeat-devices.json")) });
+  const hb = await startBridgeServer({ host: "127.0.0.1", port: 0, manager: local, auth: localAuth, heartbeatMs: 40 });
+  try {
+    const c = await connect({ port: hb.port, authService: localAuth, wsOptions: { autoPong: false } });
+    const { code } = await Promise.race([
+      c.closed,
+      new Promise<{ code: number }>((_, reject) => setTimeout(() => reject(new Error("never dropped")), 3000)),
+    ]);
+    assert.ok(code === 1006 || code === 1005 || code === 1000, `closed with ${code}`);
+  } finally {
+    await hb.close();
+    local.closeAll();
+  }
+});
+
+test("a device that does answer pings stays connected", async () => {
+  const local = new SessionManager({ allowedRoots: [root], launch });
+  const localAuth = new AuthService({ store: new DeviceStore(join(base, "heartbeat2-devices.json")) });
+  const hb = await startBridgeServer({ host: "127.0.0.1", port: 0, manager: local, auth: localAuth, heartbeatMs: 40 });
+  try {
+    const c = await connect({ port: hb.port, authService: localAuth });
+    await new Promise((r) => setTimeout(r, 300)); // several heartbeat rounds
+    assert.equal(c.ws.readyState, WebSocket.OPEN);
+    c.ws.close();
+  } finally {
+    await hb.close();
+    local.closeAll();
+  }
+});

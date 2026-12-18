@@ -26,6 +26,8 @@ export interface BridgeServerOptions {
   authDeadlineMs?: number;
   /** How often live connections are re-checked against the device store (revocation). */
   revalidateMs?: number;
+  /** Ping interval; a device that misses a whole round without answering is dropped. */
+  heartbeatMs?: number;
 }
 
 export interface BridgeServer {
@@ -38,6 +40,7 @@ const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
 // WebSocket close codes in the application range.
 const CLOSE_UNAUTHENTICATED = 4401;
 const CLOSE_REVOKED = 4403;
+const CLOSE_GOING_AWAY = 1001;
 
 export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
   const { manager, auth } = options;
@@ -52,6 +55,34 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
 
   // Authenticated device per live socket, for revocation sweeps.
   const authenticated = new Map<WebSocket, string>();
+
+  const broadcast = (message: ServerMessage) => {
+    const frame = JSON.stringify(message);
+    for (const ws of authenticated.keys()) if (ws.readyState === ws.OPEN) ws.send(frame);
+  };
+  // Every authenticated device hears about sessions changing, attached or not.
+  const stopWatching = manager.watch((update) => {
+    if (update.type === "updated") broadcast({ type: "session_updated", session: update.session });
+    else broadcast({ type: "session_closed", sessionId: update.sessionId });
+  });
+
+  // Heartbeat: a phone that vanished (app killed, wifi lost) would otherwise stay "connected" for minutes.
+  const alive = new WeakSet<WebSocket>();
+  wss.on("connection", (ws) => {
+    alive.add(ws);
+    ws.on("pong", () => alive.add(ws));
+  });
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.has(ws)) {
+        ws.terminate();
+        continue;
+      }
+      alive.delete(ws);
+      ws.ping();
+    }
+  }, options.heartbeatMs ?? 20_000);
+  heartbeat.unref();
 
   wss.on("connection", (ws, request) => {
     const ip = request.socket.remoteAddress ?? "unknown";
@@ -137,12 +168,12 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
             ...(confirmed !== undefined ? { confirmed } : {}),
             ...(cancelled !== undefined ? { cancelled } : {}),
           });
+          session.announceApprovalResolved(id);
           break;
         }
         case "close_session":
           requireSession(message.sessionId);
-          manager.close(message.sessionId);
-          send({ type: "session_closed", sessionId: message.sessionId });
+          manager.close(message.sessionId); // announces session_closed to every device
           break;
       }
     };
@@ -217,9 +248,25 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
         close: () =>
           new Promise<void>((done) => {
             clearInterval(sweep);
-            for (const client of wss.clients) client.terminate();
-            wss.close(() => httpServer.close(() => done()));
-            httpServer.closeAllConnections();
+            clearInterval(heartbeat);
+            stopWatching();
+            // Tell the phones this is deliberate (not a network drop), then close with 1001.
+            const goodbye = JSON.stringify({ type: "server_closing" } satisfies ServerMessage);
+            for (const client of wss.clients) {
+              if (client.readyState === client.OPEN) {
+                client.send(goodbye);
+                client.close(CLOSE_GOING_AWAY, "server shutting down");
+              }
+            }
+            const force = setTimeout(() => {
+              for (const client of wss.clients) client.terminate();
+              httpServer.closeAllConnections();
+            }, 500);
+            wss.close(() => {
+              clearTimeout(force);
+              httpServer.close(() => done());
+              httpServer.closeAllConnections();
+            });
           }),
       });
     });

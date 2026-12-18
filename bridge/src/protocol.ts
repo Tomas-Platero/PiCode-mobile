@@ -54,6 +54,10 @@ export interface SessionInfo {
   createdAt: number;
   lastSeq: number;
   exited: boolean;
+  /** True between `agent_start` and `agent_settled`. */
+  running: boolean;
+  /** Epoch ms of the last event from pi. */
+  lastActivity: number;
 }
 
 /** Messages accepted before the connection is authenticated. Everything else is refused. */
@@ -84,6 +88,10 @@ export type ServerMessage =
   | { type: "event"; sessionId: string; seq: number; event: JsonObject }
   | { type: "response"; sessionId: string; id?: string; response: JsonObject }
   | { type: "session_closed"; sessionId: string }
+  /** Pushed to every authenticated device when a session starts/stops running or exits. */
+  | { type: "session_updated"; session: SessionInfo }
+  /** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
+  | { type: "server_closing" }
   | { type: "error"; id?: string; message: string };
 
 export function isObject(value: unknown): value is JsonObject {

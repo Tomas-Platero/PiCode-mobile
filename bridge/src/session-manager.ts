@@ -5,6 +5,8 @@ import type { PiLaunchSpec } from "./pi-process.ts";
 import type { SessionInfo } from "./protocol.ts";
 import { Session } from "./session.ts";
 
+export type SessionUpdate = { type: "updated"; session: SessionInfo } | { type: "closed"; sessionId: string };
+
 export interface SessionManagerOptions {
   /** Folders a phone may start sessions in (the folder allowlist). The first one is the default. */
   allowedRoots: string[];
@@ -18,11 +20,24 @@ export class SessionManager {
   private readonly roots: string[];
   private readonly sessions = new Map<string, Session>();
   private readonly options: SessionManagerOptions;
+  private readonly watchers = new Set<(update: SessionUpdate) => void>();
 
   constructor(options: SessionManagerOptions) {
     if (options.allowedRoots.length === 0) throw new Error("at least one allowed root is required");
     this.options = options;
     this.roots = options.allowedRoots.map((root) => realpathSync(resolve(root)));
+  }
+
+  /** Be told when any session changes state or is closed. Returns an unsubscribe function. */
+  watch(listener: (update: SessionUpdate) => void): () => void {
+    this.watchers.add(listener);
+    return () => {
+      this.watchers.delete(listener);
+    };
+  }
+
+  private notify(update: SessionUpdate): void {
+    for (const watcher of this.watchers) watcher(update);
   }
 
   /** Resolve a requested cwd against the allowlist (symlinks resolved). Throws if not allowed. */
@@ -54,6 +69,9 @@ export class SessionManager {
       spec: { ...this.options.launch({ cwd }), cwd },
       logLimit: this.options.logLimit,
       onStderr: (text) => this.options.onStderr?.(id, text),
+      onInfoChange: (changed) => {
+        if (this.sessions.get(id) === changed) this.notify({ type: "updated", session: changed.info() });
+      },
     });
     session.start();
     this.sessions.set(id, session);
@@ -83,6 +101,7 @@ export class SessionManager {
     if (!session) return false;
     session.proc.stop();
     this.sessions.delete(id);
+    this.notify({ type: "closed", sessionId: id });
     return true;
   }
 

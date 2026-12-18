@@ -23,6 +23,8 @@ export interface SessionOptions {
   /** Max events retained for replay (ring buffer). */
   logLimit?: number;
   onStderr?(text: string): void;
+  /** Called when running / exited / name changes, so devices that are not attached still hear about it. */
+  onInfoChange?(session: Session): void;
 }
 
 /**
@@ -35,8 +37,20 @@ export class Session {
   readonly cwd: string;
   readonly createdAt = Date.now();
   readonly proc: PiProcess;
-  name: string | null = null;
+  running = false;
+  lastActivity = Date.now();
   exited = false;
+  private _name: string | null = null;
+  private readonly onInfoChange?: (session: Session) => void;
+
+  get name(): string | null {
+    return this._name;
+  }
+
+  set name(value: string | null) {
+    this._name = value;
+    this.onInfoChange?.(this);
+  }
 
   private readonly log: LoggedEvent[] = [];
   private readonly logLimit: number;
@@ -47,10 +61,12 @@ export class Session {
     this.id = options.id;
     this.cwd = options.cwd;
     this.logLimit = options.logLimit ?? 5_000;
+    this.onInfoChange = options.onInfoChange;
     this.proc = new PiProcess(options.spec, {
       onRecord: (record) => this.append(record),
       onExit: (code) => {
         this.exited = true;
+        this.running = false;
         this.append({ type: "bridge_session_exit", code });
       },
       onStderr: options.onStderr,
@@ -77,6 +93,8 @@ export class Session {
       createdAt: this.createdAt,
       lastSeq: this.lastSeq,
       exited: this.exited,
+      running: this.running,
+      lastActivity: this.lastActivity,
     };
   }
 
@@ -99,10 +117,20 @@ export class Session {
     };
   }
 
+  /** Record that a phone answered an approval, so other attached phones can dismiss the dialog. */
+  announceApprovalResolved(id: string): void {
+    this.append({ type: "bridge_approval_resolved", id });
+  }
+
   private append(event: JsonObject): void {
+    this.lastActivity = Date.now();
+    const wasRunning = this.running;
+    if (event.type === "agent_start") this.running = true;
+    else if (event.type === "agent_settled") this.running = false;
     const entry: LoggedEvent = { seq: this.nextSeq++, event };
     this.log.push(entry);
     if (this.log.length > this.logLimit) this.log.shift();
     for (const listener of this.listeners) listener(entry);
+    if (this.running !== wasRunning || event.type === "bridge_session_exit") this.onInfoChange?.(this);
   }
 }
