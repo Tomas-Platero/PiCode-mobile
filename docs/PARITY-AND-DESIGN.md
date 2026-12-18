@@ -94,7 +94,7 @@ Deliberately **not** copied, with reasons: Claude's connectors, memory, web sear
 |---|---|---|
 | S | Section 0: sync and lifecycle fixes (bridge + app) | Kill `pi`, stop the bridge, kill the app: each side shows the right state and recovers |
 | A | Chat quality: markdown + code blocks, scroll behaviour, thinking collapse, message actions (copy), composer redesign, tool-card redesign, QR scanning | A real multi-tool run reads like Claude's chat; a QR scan pairs |
-| O | Pi mascot system (section 6) and interactive onboarding with demo mode (section 7) | A new install reaches a real prompt result guided by Pi; demo mode works with no PC |
+| O | Pi mascot system (section 5) and interactive onboarding with demo mode (section 6) | A new install reaches a real prompt result guided by Pi; demo mode works with no PC |
 | B | Sessions: folder picker, history of stored sessions, status dots, relative times, retry / fork | Reopening an old session shows its history |
 | C | Control: model picker, thinking level, modes, slash commands, compact/clear, approval bottom sheet | Switch model and approve a command from the phone |
 | D | Attachments + voice | Send a photo and a dictated prompt |
@@ -102,12 +102,12 @@ Deliberately **not** copied, with reasons: Claude's connectors, memory, web sear
 | F | Settings, light theme, offline cache, search, share, accessibility pass | Works offline for history; light and dark both pass contrast |
 | G | Push notifications | Phone buzzes when an approval is pending |
 | H | Multi-PC, shortcuts, tablet layout | Two PCs paired |
-| P | Free/Pro: `Entitlements`, Play Billing, paywall, server-side token check for relay features (section 8) | A free build locks Pro keys gracefully; a test purchase unlocks them |
+| P | Free/Pro: `Entitlements`, Play Billing, paywall, server-side token check for relay features (section 7) | A free build locks Pro keys gracefully; a test purchase unlocks them |
 
 Bridge work needed along the way (each with tests against recorded streams): list allowed folders, list stored
 sessions and their history, `git diff` and file read (read-only, allowlisted), push hook.
 
-## 6. Pi, the mascot, as a system (not just a logo)
+## 5. Pi, the mascot, as a system (not just a logo)
 
 Today the mark only appears on the landing screen. It becomes the app's character, driven by real state, so the
 app feels alive and tells the user what the agent is doing without reading.
@@ -130,7 +130,7 @@ existing geometry in `PiMark.kt`; the `mark-chat` / `mark-mouth` animations from
 (not yet ported) are ported here. Respects the system animation scale and a "reduce motion" setting; moods are also
 exposed as text for accessibility. A mood is a pure function of state, so it is unit-testable.
 
-## 7. Interactive onboarding
+## 6. Interactive onboarding
 
 Goal: a first-time user goes from install to "my phone just ran a prompt on my PC" in under two minutes, and learns
 by doing. Pi guides every step and reacts to what the user does.
@@ -143,13 +143,13 @@ by doing. Pi guides every step and reacts to what the user does.
 | 4 | Pair | Live camera QR scanner (CameraX + ML Kit) with a rationale before the permission prompt; paste-link fallback; Pi reacts: searching, found, connected; certificate fingerprint shown in short form for the security-minded |
 | 5 | First task | Pick a folder from the allowlist and send a real starter prompt ("Summarise this project"); the user watches Pi work and sees a real result |
 | 6 | Make it yours | Theme (dark/light/system), notifications opt-in with an honest explanation, approvals explained once ("Pi asks before running commands") |
-| 7 | Done | Free plan summary and a non-blocking Pro mention (see section 8) |
+| 7 | Done | Free plan summary and a non-blocking Pro mention (see section 7) |
 
 Rules: every step is skippable and resumable (progress kept in DataStore); "demo mode" is also reachable later from
 Settings; no account is required; nothing is requested (camera, notifications) before the user reaches the step that
 needs it. Functional checks for the emulator: a test hook feeds a fake pairing link and the recorded stream.
 
-## 8. Free and Pro
+## 7. Free and Pro
 
 Principle: **security and the ability to drive your own PC are never paywalled**. Pairing, certificate pinning,
 approvals, revoking devices, and a normal chat with one PC stay free. Pro sells convenience and things that cost
@@ -181,7 +181,7 @@ Honest caveats:
 - Store listing needs a privacy policy, the Play data-safety form, and a clear statement that the app talks only to
   the user's own PC unless the relay is enabled.
 
-## 9. Risks
+## 8. Risks
 
 - Pi's stored-session layout and image/prompt fields may differ from what is assumed above: verify first, adjust.
 - Streaming markdown re-parses on every delta; needs incremental parsing or throttling to stay smooth on long answers.
