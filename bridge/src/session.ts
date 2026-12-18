@@ -1,6 +1,9 @@
 import { PiProcess, type PiLaunchSpec } from "./pi-process.ts";
 import type { JsonObject, SessionInfo } from "./protocol.ts";
 
+/** extension_ui_request methods that block pi until a phone answers. */
+const DIALOG_METHODS = new Set(["confirm", "select", "input", "editor"]);
+
 export interface LoggedEvent {
   seq: number;
   event: JsonObject;
@@ -56,6 +59,8 @@ export class Session {
   private readonly logLimit: number;
   private nextSeq = 1;
   private readonly listeners = new Set<(entry: LoggedEvent) => void>();
+  /** Dialog requests still waiting for an answer, kept even after the ring buffer evicts them. */
+  private readonly pendingDialogs = new Map<string, LoggedEvent>();
 
   constructor(options: SessionOptions) {
     this.id = options.id;
@@ -105,6 +110,11 @@ export class Session {
   subscribe(listener: (entry: LoggedEvent) => void, since = 0): Subscription {
     const gap = this.log.length > 0 && since + 1 < this.oldestSeq;
     const replay = this.log.filter((entry) => entry.seq > since);
+    const inReplay = new Set(replay.map((entry) => entry.seq));
+    for (const entry of this.pendingDialogs.values()) {
+      if (entry.seq > since && !inReplay.has(entry.seq)) replay.push(entry);
+    }
+    replay.sort((a, b) => a.seq - b.seq);
     this.listeners.add(listener);
     return {
       replay,
@@ -119,6 +129,7 @@ export class Session {
 
   /** Record that a phone answered an approval, so other attached phones can dismiss the dialog. */
   announceApprovalResolved(id: string): void {
+    this.pendingDialogs.delete(id);
     this.append({ type: "bridge_approval_resolved", id });
   }
 
@@ -128,6 +139,11 @@ export class Session {
     if (event.type === "agent_start") this.running = true;
     else if (event.type === "agent_settled") this.running = false;
     const entry: LoggedEvent = { seq: this.nextSeq++, event };
+    if (event.type === "extension_ui_request" && typeof event.id === "string" && DIALOG_METHODS.has(String(event.method))) {
+      this.pendingDialogs.set(event.id, entry);
+    } else if (event.type === "agent_settled" || event.type === "bridge_session_exit") {
+      this.pendingDialogs.clear();
+    }
     this.log.push(entry);
     if (this.log.length > this.logLimit) this.log.shift();
     for (const listener of this.listeners) listener(entry);

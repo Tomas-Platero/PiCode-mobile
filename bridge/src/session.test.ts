@@ -85,3 +85,28 @@ test("logs an exit event, rejects pending requests and refuses later ones", asyn
   assert.equal(last.event.code, 3);
   await assert.rejects(session.proc.request({ type: "get_state" }), /not running/);
 });
+
+test("an open approval survives eviction from the ring buffer and is redelivered on attach", async () => {
+  const session = makeSession(3);
+  await waitFor(() => session.lastSeq >= 1);
+  await session.proc.request({ type: "prompt", message: "x" });
+  await waitFor(() => session.lastSeq >= 3); // boot, agent_start, confirm request
+  // Push the request out of the 3-event log with unrelated events.
+  for (let i = 0; i < 5; i++) (session as unknown as { append(e: object): void }).append({ type: "noise", i });
+  const sub = session.subscribe(() => {}, 0);
+  const ids = sub.replay.filter((e) => e.event.type === "extension_ui_request").map((e) => e.event.id);
+  assert.deepEqual(ids, ["ui1"], "pending confirm must be redelivered even if evicted");
+  session.proc.stop();
+});
+
+test("a resolved approval is no longer redelivered", async () => {
+  const session = makeSession(2);
+  await waitFor(() => session.lastSeq >= 1);
+  await session.proc.request({ type: "prompt", message: "x" });
+  await waitFor(() => session.lastSeq >= 3);
+  session.announceApprovalResolved("ui1");
+  for (let i = 0; i < 5; i++) (session as unknown as { append(e: object): void }).append({ type: "noise", i });
+  const sub = session.subscribe(() => {}, 0);
+  assert.equal(sub.replay.some((e) => e.event.type === "extension_ui_request"), false);
+  session.proc.stop();
+});
