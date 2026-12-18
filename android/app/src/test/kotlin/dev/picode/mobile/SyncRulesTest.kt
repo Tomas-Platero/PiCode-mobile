@@ -186,4 +186,10 @@ class SyncRulesTest {
     val before = UiState(controls = Controls(model = ModelOption("p", "m", "M", false), thinkingLevel = "low"))
     assertNull(before.applyServer(ServerMessage.SessionCreated(session("s2"))).controls.model)
   }
+
+  @Test
+  fun theCommandListOfTheOpenSessionIsKept() {
+    val after = UiState(currentSession = "s1").applyServer(reply("commands:s1", """{"commands":[{"name":"nan","description":"Credits"}]}"""))
+    assertEquals(listOf("nan"), after.controls.commands.map { it.name })
+  }
 }

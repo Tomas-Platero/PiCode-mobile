@@ -9,12 +9,16 @@ import kotlinx.serialization.json.contentOrNull
 /** A model pi can run. [provider] + [id] identify it; [name] is only a label. */
 data class ModelOption(val provider: String, val id: String, val name: String, val reasoning: Boolean)
 
+/** A slash command pi offers (extensions, skills, prompt templates). [name] has no leading slash. */
+data class SlashCommand(val name: String, val description: String)
+
 /** What the phone knows about the open session's model and reasoning effort, as reported by pi. */
 data class Controls(
   val model: ModelOption? = null,
   val thinkingLevel: String? = null,
   val models: List<ModelOption> = emptyList(),
   val levels: List<String> = emptyList(),
+  val commands: List<SlashCommand> = emptyList(),
 ) {
   fun isCurrent(option: ModelOption) = model?.provider == option.provider && model.id == option.id
 
@@ -32,8 +36,23 @@ data class Controls(
   fun withLevels(data: JsonObject): Controls =
     copy(levels = (data["levels"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: levels)
 
+  fun withCommands(data: JsonObject): Controls =
+    copy(
+      commands = (data["commands"] as? JsonArray)?.mapNotNull {
+        val obj = it as? JsonObject ?: return@mapNotNull null
+        SlashCommand(obj.text("name") ?: return@mapNotNull null, obj.text("description") ?: "")
+      } ?: commands,
+    )
+
   /** `set_model` answers with the model that is now active. */
   fun withModelSet(data: JsonObject): Controls = copy(model = data.toModel() ?: model)
+}
+
+/** Commands to offer while the draft is still just "/prefix"; once there is a space it is an argument. */
+fun slashSuggestions(draft: String, commands: List<SlashCommand>, limit: Int = 6): List<SlashCommand> {
+  if (!draft.startsWith("/") || draft.any { it.isWhitespace() }) return emptyList()
+  val prefix = draft.drop(1)
+  return commands.filter { it.name.startsWith(prefix, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(limit)
 }
 
 private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull

@@ -245,3 +245,11 @@ Verified on the emulator against the real bridge and real `pi`:
 - Answers are matched by request id and only applied for the open session and when `success` is true (unit tested in `SyncRulesTest` and `ControlsTest`).
 
 Still pending in phase C: modes, slash commands (`get_commands`), compact / clear, approval bottom sheet, and re-sending open approvals when the phone re-attaches (needs the bridge to remember them).
+
+Phase C, second slice (verified on an emulator with a Galaxy S25 Ultra screen, 1440x3120 at 505 dpi):
+
+- **Slash commands**: the chat fetches `get_commands` and, while the draft is just `/prefix`, lists up to 6 matching commands with their description; tapping one fills `/name ` so an argument can follow. They run as ordinary prompts.
+- **Compact**: a button in the model sheet sends `compact` (not yet exercised on a device).
+- **Keyboard layout bug fixed**: `windowSoftInputMode` was set on `<application>`, where Android ignores it, so the window panned and the chat slid under the status bar. It now lives on the activity as `adjustResize`.
+
+Still pending in phase C: modes, approval bottom sheet, re-sending open approvals on re-attach.

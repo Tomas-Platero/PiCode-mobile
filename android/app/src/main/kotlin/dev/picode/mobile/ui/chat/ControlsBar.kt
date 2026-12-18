@@ -38,6 +38,7 @@ fun ControlsBar(
   onOpenModels: () -> Unit,
   onSetModel: (ModelOption) -> Unit,
   onSetThinking: (String) -> Unit,
+  onCompact: () -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
   Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,6 +55,7 @@ fun ControlsBar(
             controls.levels.forEach { level -> Chip(level, true, selected = level == controls.thinkingLevel) { onSetThinking(level) } }
           }
         }
+        Chip("Compact conversation", true) { onCompact(); open = false }
         Text("Model", style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 6.dp))
         if (controls.models.isEmpty()) {
           Text("Loading models…", color = PiCodeColors.Muted)

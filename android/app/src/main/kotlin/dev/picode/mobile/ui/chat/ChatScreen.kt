@@ -61,6 +61,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.chat.SlashCommand
+import dev.picode.mobile.chat.slashSuggestions
 import dev.picode.mobile.chat.Approval
 import dev.picode.mobile.chat.AssistantMessage
 import dev.picode.mobile.chat.ChatItem
@@ -99,6 +101,7 @@ fun ChatScreen(
   onOpenModels: () -> Unit = {},
   onSetModel: (ModelOption) -> Unit = {},
   onSetThinking: (String) -> Unit = {},
+  onCompact: () -> Unit = {},
   /** False when a parent already owns the back gesture (onboarding). */
   handlesBack: Boolean = true,
   /** Replaces the composer; used by the onboarding demo, where nothing can be sent. */
@@ -140,7 +143,7 @@ fun ChatScreen(
       PiMark(Modifier.padding(end = 8.dp), size = 40.dp, mood = mood, waveOnStart = false)
     }
 
-    if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking)
+    if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking, onCompact)
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty() && state.loadingHistory) {
@@ -182,6 +185,8 @@ fun ChatScreen(
         Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text("New session") }
       }
     } else {
+      val suggestions = slashSuggestions(draft, controls?.commands.orEmpty())
+      if (suggestions.isNotEmpty()) SlashSuggestions(suggestions, onPick = { draft = "/" + it.name + " " })
       Composer(
         draft = draft,
         onDraft = { draft = it },
@@ -197,6 +202,25 @@ fun ChatScreen(
 }
 
 // ---- composer ----
+
+/** Commands matching what was typed after "/"; tapping one fills it in so an argument can follow. */
+@Composable
+private fun SlashSuggestions(items: List<SlashCommand>, onPick: (SlashCommand) -> Unit) {
+  val shape = RoundedCornerShape(12.dp)
+  Column(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape),
+  ) {
+    items.forEach { command ->
+      Column(Modifier.fillMaxWidth().clickable { onPick(command) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text("/" + command.name, style = MaterialTheme.typography.bodyLarge)
+        if (command.description.isNotBlank()) {
+          Text(command.description, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+      }
+    }
+  }
+}
+
 
 @Composable
 private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean, enabled: Boolean, onSend: () -> Unit, onAbort: () -> Unit) {

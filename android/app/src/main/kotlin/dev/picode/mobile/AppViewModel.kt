@@ -114,7 +114,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Ask pi what model and reasoning effort the session runs; the answers are routed by [applyServer]. */
   private fun loadControls(sessionId: String) {
-    for ((tag, type) in listOf("state" to "get_state", "levels" to "get_available_thinking_levels")) {
+    for ((tag, type) in listOf("state" to "get_state", "levels" to "get_available_thinking_levels", "commands" to "get_commands")) {
       client.send(ClientMessages.command(sessionId, buildJsonObject { put("type", type) }, id = "$tag:$sessionId"))
     }
   }
@@ -129,6 +129,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setModel(option: ModelOption) {
     val id = _ui.value.currentSession ?: return
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "set_model"); put("provider", option.provider); put("modelId", option.id) }, id = "model:$id"))
+  }
+
+  /** Ask pi to summarise the conversation so far and free context. */
+  fun compact() {
+    val id = _ui.value.currentSession ?: return
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "compact") }, id = "compact:$id"))
   }
 
   fun setThinking(level: String) {

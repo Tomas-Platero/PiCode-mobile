@@ -39,6 +39,7 @@ fun App(vm: AppViewModel = viewModel()) {
         onOpenModels = vm::loadModels,
         onSetModel = vm::setModel,
         onSetThinking = vm::setThinking,
+        onCompact = vm::compact,
         onNewSession = vm::newSession,
         onSend = vm::sendPrompt,
         onAbort = vm::abort,

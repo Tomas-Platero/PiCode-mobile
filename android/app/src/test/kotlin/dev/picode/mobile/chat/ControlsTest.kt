@@ -62,4 +62,35 @@ class ControlsTest {
     assertEquals(false, controls.isCurrent(ModelOption("p2", "a", "A", false)))
     assertNull(Controls().model)
   }
+
+  @Test
+  fun slashCommandsAreListedWithoutTheLeadingSlash() {
+    val controls = Controls().withCommands(
+      obj("""{"commands":[{"name":"nan","description":"Credits","source":"extension"},{"description":"no name"},{"name":"review"}]}"""),
+    )
+    assertEquals(listOf(SlashCommand("nan", "Credits"), SlashCommand("review", "")), controls.commands)
+  }
+
+  private val commands = listOf(SlashCommand("review", "Review"), SlashCommand("nan", "Credits"), SlashCommand("Name-it", ""))
+
+  @Test
+  fun typingASlashSuggestsCommandsByPrefixIgnoringCase() {
+    assertEquals(listOf("Name-it", "nan", "review"), slashSuggestions("/", commands).map { it.name })
+    assertEquals(listOf("Name-it", "nan"), slashSuggestions("/N", commands).map { it.name })
+    assertEquals(listOf("review"), slashSuggestions("/rev", commands).map { it.name })
+  }
+
+  @Test
+  fun suggestionsStopOnceThereIsAnArgumentOrNoSlash() {
+    assertEquals(emptyList<SlashCommand>(), slashSuggestions("/review now", commands))
+    assertEquals(emptyList<SlashCommand>(), slashSuggestions("review", commands))
+    assertEquals(emptyList<SlashCommand>(), slashSuggestions("", commands))
+    assertEquals(emptyList<SlashCommand>(), slashSuggestions("/zzz", commands))
+  }
+
+  @Test
+  fun suggestionsAreCapped() {
+    val many = (1..20).map { SlashCommand("c$it", "") }
+    assertEquals(6, slashSuggestions("/c", many).size)
+  }
 }

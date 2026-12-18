@@ -69,6 +69,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           id == "state:${message.sessionId}" -> copy(controls = controls.withState(data))
           id == "models:${message.sessionId}" -> copy(controls = controls.withModels(data))
           id == "levels:${message.sessionId}" -> copy(controls = controls.withLevels(data))
+          id == "commands:${message.sessionId}" -> copy(controls = controls.withCommands(data))
           id == "model:${message.sessionId}" -> copy(controls = controls.withModelSet(data))
           else -> this
         }
