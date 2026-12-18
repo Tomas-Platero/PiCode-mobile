@@ -1,0 +1,47 @@
+package dev.picode.mobile
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.picode.mobile.ui.chat.ChatScreen
+import dev.picode.mobile.ui.home.HomeScreen
+import dev.picode.mobile.ui.pair.PairScreen
+import dev.picode.mobile.ui.sessions.SessionsScreen
+
+/** Which screen shows is a function of state: no back stack to get out of sync with the connection. */
+@Composable
+fun App(vm: AppViewModel = viewModel()) {
+  val ui by vm.ui.collectAsStateWithLifecycle()
+
+  val session = ui.currentSession?.let { id -> ui.sessions.firstOrNull { it.sessionId == id } }
+  when {
+    ui.currentSession != null ->
+      ChatScreen(
+        title = session?.name?.takeIf { it.isNotBlank() } ?: session?.cwd?.trimEnd('\\', '/')?.substringAfterLast('\\')?.substringAfterLast('/') ?: "Session",
+        state = ui.chat,
+        error = ui.error,
+        onSend = vm::sendPrompt,
+        onAbort = vm::abort,
+        onApproval = { id, confirmed, value, cancelled -> vm.answerApproval(id, confirmed, value, cancelled) },
+        onBack = vm::closeChat,
+      )
+    ui.bridge != null ->
+      SessionsScreen(
+        host = ui.bridge!!.host,
+        link = ui.link,
+        authed = ui.authed,
+        sessions = ui.sessions,
+        error = ui.error,
+        onOpen = vm::openSession,
+        onNew = vm::newSession,
+        onUnpair = vm::unpair,
+      )
+    ui.showPair -> {
+      BackHandler { vm.showPair(false) }
+      PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
+    }
+    else -> HomeScreen(onPairClick = { vm.showPair(true) })
+  }
+}

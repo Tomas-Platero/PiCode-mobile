@@ -60,6 +60,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Verified in the emulator (Android 37): app launches dark from the first frame, mark and wave animation render as in the editor. Light theme (PiCode Light) is not done.
 - Template sample code and tests were removed; the app currently shows the landing screen only.
 
+### Phase 3b results: pairing, connection and chat (verified on the emulator)
+- Network: OkHttp WSS with a trust manager that accepts only the certificate whose SHA-256 matches the QR fingerprint (no CA, hostname check skipped because the pin is stricter). Device token encrypted with an AES-GCM key in the Android Keystore.
+- Flow verified end to end against a real bridge and real `pi` (emulator reaches the loopback bridge through `adb reverse`): paste link -> pair -> token stored -> session list; relaunch the app -> reconnects with the stored token; new session -> prompt -> `read` tool card -> streamed answer.
+- Reconnect with backoff (2 s steps up to 15 s) and resume of the open chat from the last applied `seq`; credentials rejected by the bridge (close 4401/4403) clear the pairing instead of retrying. The reconnect path itself was not exercised by killing the bridge.
+- Not done yet: QR scanning (link is pasted), approval dialogs are implemented but not exercised against a real `extension_ui_request`, markdown/diff rendering, light theme.
+
 ## 2. Architecture
 
 ```

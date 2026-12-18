@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     )
     setContent {
       PiCodeTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
       }
     }
   }
