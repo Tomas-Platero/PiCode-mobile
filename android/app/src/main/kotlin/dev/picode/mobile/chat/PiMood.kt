@@ -2,14 +2,14 @@ package dev.picode.mobile.chat
 
 /** What Pi, the mascot, is doing. Always a pure function of app state, so it is testable and never out of sync. */
 enum class PiMood(val label: String) {
-  Idle("Pi is ready"),
-  Greeting("Pi says hello"),
-  Thinking("Pi is thinking"),
-  Working("Pi is working"),
-  NeedsYou("Pi needs your answer"),
-  Success("Pi finished"),
-  Error("Pi hit a problem"),
-  Sleeping("Pi is waiting for your PC"),
+  Idle("PiCode is ready"),
+  Greeting("PiCode says hello"),
+  Thinking("PiCode is thinking"),
+  Working("PiCode is working"),
+  NeedsYou("PiCode needs your answer"),
+  Success("PiCode finished"),
+  Error("PiCode hit a problem"),
+  Sleeping("PiCode is waiting for your PC"),
   Ended("This session has ended"),
 }
 

@@ -191,7 +191,7 @@ private fun ChatState.onUiRequest(event: JsonObject): ChatState {
           Approval(
             id = event.str("id") ?: return this,
             method = method,
-            title = event.str("title") ?: "pi needs your input",
+            title = event.str("title") ?: "PiCode needs your input",
             message = event.str("message"),
             options = event["options"].stringList(),
             timeoutMs = event.long("timeout"),

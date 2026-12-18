@@ -218,7 +218,7 @@ private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean,
         maxLines = 6,
         modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp),
         decorationBox = { inner ->
-          if (draft.isEmpty()) Text("Message pi", color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge)
+          if (draft.isEmpty()) Text("Message PiCode", color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge)
           inner()
         },
       )

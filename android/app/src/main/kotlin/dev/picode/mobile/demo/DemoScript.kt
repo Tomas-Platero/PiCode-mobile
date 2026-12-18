@@ -30,8 +30,8 @@ fun demoScript(events: List<JsonObject>): List<DemoStep> {
           put("type", "extension_ui_request")
           put("id", "demo-approval")
           put("method", "confirm")
-          put("title", "Let Pi read notes.txt?")
-          put("message", "This is a demo: nothing on your PC is touched. On a real session, Pi asks before it acts.")
+          put("title", "Let PiCode read notes.txt?")
+          put("message", "This is a demo: nothing on your PC is touched. On a real session, PiCode asks before it acts.")
         },
       )
     }

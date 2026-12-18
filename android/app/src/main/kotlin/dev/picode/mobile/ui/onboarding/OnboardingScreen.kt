@@ -96,12 +96,12 @@ private fun MeetPi(onShow: () -> Unit, onHavePc: () -> Unit) {
   Centered {
     PiMark(size = 180.dp, mood = PiMood.Greeting)
     Spacer(Modifier.height(8.dp))
-    Text("Tap Pi to say hi", style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Disabled)
+    Text("Tap the robot to say hi", style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Disabled)
     Spacer(Modifier.height(24.dp))
-    Text("Meet Pi", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+    Text("Meet PiCode", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-      "Pi is the coding agent that runs on your PC. This app lets you steer it from anywhere, and Pi tells you what it is doing.",
+      "PiCode is the coding agent that runs on your PC. This app lets you steer it from anywhere, and PiCode tells you what it is doing.",
       style = MaterialTheme.typography.bodyLarge,
       color = PiCodeColors.Muted,
       textAlign = TextAlign.Center,
