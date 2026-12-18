@@ -1,0 +1,85 @@
+# PiCode Mobile — Plan
+
+Android app to drive the Pi coding agent running on your PC, modeled after Claude Code Remote Control + the Claude mobile "Code" tab.
+
+## 1. Research findings
+
+### Local environment (verified)
+- `pi` 1.10.0 (`~/.pi/agent/bin/pi`) is the **agent CLI**. It supports `--mode rpc` (headless, JSONL over stdin/stdout), `--session`, `--continue`, `--fork`, `--model`, `--thinking`, `--tools`.
+- `picode` (`%LOCALAPPDATA%\Programs\PiCode`) is an **editor** (VS Code fork, 1.149.14, has an `--agents` window). It is a different thing from the `pi` CLI.
+- **Assumption:** "PiCode" in the request means the Pi agent. If the target is the editor's agents window, the bridge layer changes (see Open Questions).
+
+### Pi RPC protocol (docs.pi.dev/latest/rpc)
+- Launch: `pi --mode rpc [--session-dir ...] [--model ...]`. Strict JSONL, LF-delimited. Do NOT use Node `readline` (splits on U+2028/2029). stdout = protocol only, stderr = diagnostics.
+- Commands (stdin, optional `id` echoed in `response`): `prompt` (`streamingBehavior: steer|followUp`), `steer`, `follow_up`, `abort`, `get_state`, `get_messages`, `get_entries`, `get_tree`, `set_model`, `cycle_model`, `get_available_models`, `set_thinking_level`, `new_session`, `switch_session`, `fork`, `clone`, `set_session_name`, `compact`, `bash`/`abort_bash`, `get_commands`, `export_html`.
+- Events (stdout): `agent_start/end`, `agent_settled`, `turn_*`, `message_start/update/end` (`text_delta`, `thinking_delta`, `toolcall_*`), `tool_execution_start/update/end`, `queue_update`, `entry_appended`, `session_info_changed`, `compaction_*`, `auto_retry_*`, `bash_execution_update`, `extension_error`.
+- **Approvals** are not a core command: they arrive as `extension_ui_request` (`select|confirm|input|editor`, with optional `timeout`) and are answered with `extension_ui_response` (same `id`). Fire-and-forget: `notify`, `setStatus`, `setWidget`, `setTitle`.
+- A typed `RpcClient` exists in `@earendil-works/pi-coding-agent` (needs a runnable pi CLI path).
+
+### Claude Remote Control / mobile UX to replicate (code.claude.com/docs/en/remote-control, /mobile)
+- Session list with online/offline status; sessions started on the PC, resumable from the phone; phone can start a new session in an allowed folder.
+- QR pairing from the terminal; app opens the session.
+- Live streaming conversation incl. sub-agent progress; stop a run from the phone.
+- Permission prompts and questions that stay open until answered; permission modes (Manual / Accept edits / Plan / Auto; bypass NOT selectable from phone).
+- Diff pane for uncommitted changes; model/effort switch; `/compact`, `/clear` equivalents.
+- Push notifications for "action required" and "run finished"; suppressed while the user is active at the PC.
+- Photo/file attachments forwarded to the agent.
+- Auto-reconnect after sleep/network loss; PC must stay awake.
+- Security: outbound-only connection, TLS, short-lived scoped credentials, optional device trust.
+- Not documented (we design ourselves): token-render UI, tool-call cards, QR handshake, voice.
+
+### Phase 0 spike results (verified, pi 1.10.0, Windows)
+- `pi --mode rpc --no-session` + `get_state`, `get_available_models` (90 models), `prompt` -> streamed `text_delta`, then `agent_end` and `agent_settled`. Full round trip ~13 s.
+- On startup pi emits many fire-and-forget `extension_ui_request` records (`setStatus`, `setWidget`, `notify`) from installed extensions. The bridge must forward or filter them; they are not errors.
+- Spawning `pi` needs `shell: true` on Windows (`pi.cmd`), which triggers Node's DEP0190 warning. Phase 1 should resolve `pi-launcher.js` and spawn `node` directly.
+- `pi` prints extension/agent-file parse warnings to stderr; keep stderr separate from the protocol.
+- Spike code: `bridge/spike/rpc-spike.ts`; framing: `bridge/src/jsonl.ts` (7 tests passing).
+
+## 2. Architecture
+
+```
+Android app (Kotlin/Compose)  <--WSS/JSON-->  Bridge (Node/TS, on PC)  <--JSONL stdio-->  pi --mode rpc
+                                                   |
+                                                   +-- git (diff), fs (folder allowlist), session index
+```
+
+- **Bridge** (`bridge/`, TypeScript): one `pi --mode rpc` child process per session; owns process lifecycle, event fan-out to N clients, replay buffer (so a reconnecting phone catches up using `get_entries since`), pairing, auth, folder allowlist, git diff endpoint.
+- **App** (`app/`, Kotlin + Jetpack Compose, MVVM/clean layers; OkHttp WebSocket; Room for cached sessions; DataStore for pairing).
+- **Protocol** (`protocol/`): app<->bridge messages are a thin envelope over Pi's RPC (`{sessionId, seq, kind: command|event|ui_request|ui_response}`) so the bridge stays mostly a transparent proxy and new Pi features need no app/bridge change. `seq` enables resume.
+- **Connectivity:** Phase 1 = Tailscale or same LAN (zero infra). Phase 3 = optional outbound-only relay (Claude-style) for no-VPN use.
+
+## 3. Security
+- Pairing: bridge prints QR with `{host, port, one-time code, cert fingerprint}`; code is single-use, expires in ~2 min; app exchanges it for a device token (stored in Android Keystore).
+- Transport: WSS with a self-signed cert pinned via the QR fingerprint (works on LAN); on Tailscale also WireGuard-encrypted.
+- Short-lived access tokens refreshed with the device token; per-device revoke (`bridge devices revoke`).
+- Folder allowlist; no "bypass permissions" mode selectable from the phone; shell tool approvals always forwarded.
+- Bridge binds to Tailscale/LAN interface only, never 0.0.0.0 by default.
+
+## 4. Phases
+
+| Phase | Scope | Done when |
+|---|---|---|
+| 0 | Repo scaffold, protocol types, Pi RPC spike (spawn pi, prompt, read events) | Script streams a reply from `pi --mode rpc` |
+| 1 | Bridge MVP: spawn/attach sessions, WS server, event fan-out, replay by `seq`, `extension_ui` forwarding | `wscat` can drive a full session incl. an approval |
+| 2 | Pairing + auth (QR, cert pin, device tokens) | Unpaired client rejected; paired client works |
+| 3 | App MVP: pair via QR, session list, streaming chat (markdown), tool cards, abort | Prompt from phone, see live output |
+| 4 | Approvals + modes, model/thinking picker, new session in allowed folder, compact | Approve/deny a command from phone |
+| 5 | Diff viewer (git), attachments (images), reconnect UX, offline cache | Survives sleep/wifi change without losing state |
+| 6 | Push notifications (FCM or ntfy-style local), "action required" + "run finished" | Notification when approval needed |
+| 7 | Optional: outbound relay, voice input, multi-PC | Works off-LAN without VPN |
+
+## 5. Testing
+- Bridge: unit tests for JSONL framing (incl. U+2028 in payloads), replay/seq, auth; integration test against a fake `pi` stub emitting recorded events.
+- App: ViewModel/reducer tests over recorded event streams; Compose UI tests for approval flow.
+- E2E: bridge + real `pi` on a scratch repo.
+
+## 6. Risks
+- Pi RPC surface changes between releases (docs say `pi --help` is authoritative) -> pin a tested range, expose `pi` version in handshake.
+- No native permission model in Pi: approvals depend on an extension that calls `ctx.ui.confirm/select`. Need to verify installed extensions actually gate tools, or ship a small gating extension.
+- Windows process handling (stdio, signals, sleep) -> keep-awake guidance + reconnect logic.
+- Push without Google services needs a design choice (FCM vs. self-hosted).
+
+## 7. Open questions
+1. Target = `pi` agent CLI (assumed) or the PiCode editor's agents window?
+2. Connectivity for v1: Tailscale/LAN (recommended) vs. relay.
+3. App stack: native Kotlin/Compose (recommended) vs. React Native/Expo (shares TS types with bridge).

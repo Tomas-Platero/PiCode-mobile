@@ -1,0 +1,19 @@
+{
+  "name": "picode-mobile-bridge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bridge between the PiCode Mobile Android app and a local pi agent (RPC mode).",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test src/",
+    "spike": "node spike/rpc-spike.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
