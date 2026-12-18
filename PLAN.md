@@ -45,6 +45,15 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Run: `node src/main.ts --root <folder> [--port 8787]`.
 - Not done yet: backpressure on slow clients, the "approvals depend on an installed extension" risk (still unverified), per-session cwd persistence across bridge restarts.
 
+### Phase 2 results (verified)
+- Always WSS with a self-signed EC P-256 certificate (10 years) stored in `~/.picode-mobile` (`$PICODE_MOBILE_HOME`). The app trusts only the SHA-256 fingerprint carried in the QR.
+- QR payload: `picode://pair?host=&port=&code=&fp=` (`src/pairing-uri.ts`). Pairing code: 10 chars, single use, 2 min, memory only.
+- Connection flow: `hello` -> `pair {code, deviceName}` -> `paired {deviceId, token}` (first time) or `auth {deviceId, token}` -> `authed`. Anything else before auth is refused and the socket closed (4401); 10 s auth deadline; 5 failures per address per minute are throttled.
+- Device tokens are 256-bit random, stored only as sha256; verified in constant time. `devices list|revoke <id>` CLI; a running bridge closes revoked sockets within ~15 s (4403).
+- `--host 0.0.0.0`/`::` refused unless `--allow-all-interfaces`; default bind is loopback. `--pair` prints the QR; typing `pair` + Enter prints another.
+- **Deviation from the original plan:** no separate short-lived access token. The device token is presented once per connection over a pinned-TLS channel, and revocation is checked continuously, which gives the same practical protection with less machinery. Revisit if a relay (phase 7) is added.
+- Tests: 37 passing. Real run: pinned fingerprint matched the QR, paired, streamed `pong` from real pi, and a reused code was refused.
+
 ## 2. Architecture
 
 ```

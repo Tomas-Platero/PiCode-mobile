@@ -6,7 +6,7 @@ Android app to drive the [Pi](https://docs.pi.dev) coding agent running on your 
 Android app (Kotlin/Compose) <--WSS--> bridge (Node/TS, on the PC) <--JSONL stdio--> pi --mode rpc
 ```
 
-Status: **phase 1 done** (bridge MVP over WebSocket, loopback only, no auth yet). See [PLAN.md](PLAN.md) for the roadmap, architecture and security model.
+Status: **phase 2 done** (bridge over WSS with QR pairing and per-device tokens). Next: the Android app (needs Android Studio). See [PLAN.md](PLAN.md) for the roadmap, architecture and security model.
 
 ## Layout
 
@@ -29,5 +29,9 @@ npm install
 npm test            # unit tests
 npm run typecheck   # tsc --noEmit
 npm run spike       # talks to a real `pi --mode rpc` (sends one cheap prompt)
-node src/main.ts --root D:\some\project   # start the bridge on ws://127.0.0.1:8787
+node src/main.ts --root D:\some\project --host <tailscale-or-lan-ip> --pair   # serve over WSS and print a pairing QR
+node src/main.ts devices list             # paired phones
+node src/main.ts devices revoke <id>      # cut a phone off
 ```
+
+The bridge is always WSS + authenticated. The phone pins the certificate fingerprint from the QR; there is no unauthenticated mode.

@@ -1,7 +1,11 @@
+import { createServer as createHttpServer, type Server as HttpServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
+import type { AuthService } from "./auth.ts";
 import {
   ALLOWED_PI_COMMANDS,
+  PRE_AUTH_MESSAGE_TYPES,
   PROTOCOL_VERSION,
   parseClientMessage,
   type ClientMessage,
@@ -14,6 +18,14 @@ export interface BridgeServerOptions {
   host: string;
   port: number;
   manager: SessionManager;
+  /** Required: there is no unauthenticated mode. */
+  auth: AuthService;
+  /** When set the server speaks WSS; the app pins this certificate's fingerprint. */
+  tls?: { key: string; cert: string };
+  /** A connection that has not paired/authenticated within this time is closed. */
+  authDeadlineMs?: number;
+  /** How often live connections are re-checked against the device store (revocation). */
+  revalidateMs?: number;
 }
 
 export interface BridgeServer {
@@ -23,15 +35,34 @@ export interface BridgeServer {
 
 const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
 
-export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
-  const { manager } = options;
-  const wss = new WebSocketServer({ host: options.host, port: options.port, maxPayload: MAX_PAYLOAD_BYTES });
+// WebSocket close codes in the application range.
+const CLOSE_UNAUTHENTICATED = 4401;
+const CLOSE_REVOKED = 4403;
 
-  wss.on("connection", (ws) => {
+export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeServer> {
+  const { manager, auth } = options;
+
+  const onHttpRequest: Parameters<typeof createHttpServer>[1] = (_req, res) => {
+    res.writeHead(426, { "content-type": "text/plain" }).end("WebSocket upgrade required\n");
+  };
+  const httpServer: HttpServer = options.tls
+    ? createHttpsServer({ key: options.tls.key, cert: options.tls.cert }, onHttpRequest)
+    : createHttpServer(onHttpRequest);
+  const wss = new WebSocketServer({ server: httpServer, maxPayload: MAX_PAYLOAD_BYTES });
+
+  // Authenticated device per live socket, for revocation sweeps.
+  const authenticated = new Map<WebSocket, string>();
+
+  wss.on("connection", (ws, request) => {
+    const ip = request.socket.remoteAddress ?? "unknown";
     const unsubscribers = new Map<string, () => void>();
     const send = (message: ServerMessage) => {
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
     };
+
+    const deadline = setTimeout(() => {
+      if (!authenticated.has(ws)) ws.close(CLOSE_UNAUTHENTICATED, "authentication timeout");
+    }, options.authDeadlineMs ?? 10_000);
 
     const attach = (session: Session, since: number) => {
       unsubscribers.get(session.id)?.();
@@ -58,8 +89,20 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
       return session;
     };
 
+    const rejectAuth = (reason: "throttled" | "invalid") => {
+      send({
+        type: "error",
+        message: reason === "throttled" ? "too many failed attempts; try again later" : "invalid credentials",
+      });
+      ws.close(CLOSE_UNAUTHENTICATED, reason);
+    };
+
     const handle = async (message: ClientMessage) => {
       switch (message.type) {
+        case "pair":
+        case "auth":
+          send({ type: "error", message: "already authenticated" });
+          break;
         case "list_sessions":
           send({ type: "sessions", sessions: manager.list() });
           break;
@@ -119,6 +162,29 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
         const id = typeof (raw as { id?: unknown })?.id === "string" ? (raw as { id: string }).id : undefined;
         return send({ type: "error", id, message: parsed });
       }
+
+      if (!authenticated.has(ws)) {
+        if (!PRE_AUTH_MESSAGE_TYPES.has(parsed.type)) {
+          send({ type: "error", message: "authentication required" });
+          return void ws.close(CLOSE_UNAUTHENTICATED, "authentication required");
+        }
+        if (parsed.type === "pair") {
+          const result = auth.pair(parsed.code, parsed.deviceName, ip);
+          if (!result.ok) return rejectAuth(result.reason);
+          authenticated.set(ws, result.value.deviceId);
+          clearTimeout(deadline);
+          return send({ type: "paired", deviceId: result.value.deviceId, token: result.value.token });
+        }
+        if (parsed.type === "auth") {
+          const result = auth.authenticate(parsed.deviceId, parsed.token, ip);
+          if (!result.ok) return rejectAuth(result.reason);
+          authenticated.set(ws, result.value.deviceId);
+          clearTimeout(deadline);
+          return send({ type: "authed", deviceId: result.value.deviceId });
+        }
+        return;
+      }
+
       handle(parsed).catch((error: unknown) => {
         const id = parsed.type === "command" ? parsed.id : undefined;
         send({ type: "error", id, message: error instanceof Error ? error.message : String(error) });
@@ -126,6 +192,8 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
     });
 
     const cleanup = () => {
+      clearTimeout(deadline);
+      authenticated.delete(ws);
       for (const unsubscribe of unsubscribers.values()) unsubscribe();
       unsubscribers.clear();
     };
@@ -133,15 +201,25 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
     ws.on("error", cleanup);
   });
 
+  // Revocation: `devices revoke` edits the store; close live sockets of revoked devices.
+  const sweep = setInterval(() => {
+    for (const [ws, deviceId] of authenticated) {
+      if (!auth.isActive(deviceId)) ws.close(CLOSE_REVOKED, "device revoked");
+    }
+  }, options.revalidateMs ?? 15_000);
+  sweep.unref();
+
   return new Promise((resolve, reject) => {
-    wss.once("error", reject);
-    wss.once("listening", () => {
+    httpServer.once("error", reject);
+    httpServer.listen(options.port, options.host, () => {
       resolve({
-        port: (wss.address() as AddressInfo).port,
+        port: (httpServer.address() as AddressInfo).port,
         close: () =>
           new Promise<void>((done) => {
-            for (const client of wss.clients as Set<WebSocket>) client.terminate();
-            wss.close(() => done());
+            clearInterval(sweep);
+            for (const client of wss.clients) client.terminate();
+            wss.close(() => httpServer.close(() => done()));
+            httpServer.closeAllConnections();
           }),
       });
     });

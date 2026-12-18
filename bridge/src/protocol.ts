@@ -56,7 +56,12 @@ export interface SessionInfo {
   exited: boolean;
 }
 
+/** Messages accepted before the connection is authenticated. Everything else is refused. */
+export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(["pair", "auth"]);
+
 export type ClientMessage =
+  | { type: "pair"; code: string; deviceName: string }
+  | { type: "auth"; deviceId: string; token: string }
   | { type: "list_sessions" }
   | { type: "create_session"; cwd?: string; name?: string }
   | { type: "attach"; sessionId: string; since?: number }
@@ -71,6 +76,8 @@ export type ClientMessage =
 
 export type ServerMessage =
   | { type: "hello"; protocol: number }
+  | { type: "paired"; deviceId: string; token: string }
+  | { type: "authed"; deviceId: string }
   | { type: "sessions"; sessions: SessionInfo[] }
   | { type: "session_created"; session: SessionInfo }
   | { type: "attached"; sessionId: string; lastSeq: number; oldestSeq: number; gap: boolean }
@@ -91,6 +98,18 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
     return typeof v === "string" && v.length > 0 && v.length <= 4096 ? v : undefined;
   };
   switch (value.type) {
+    case "pair": {
+      const code = str("code");
+      const deviceName = typeof value.deviceName === "string" ? value.deviceName.trim() : "";
+      if (!code) return "code required";
+      if (deviceName.length === 0 || deviceName.length > 100) return "deviceName must be 1-100 characters";
+      return { type: "pair", code, deviceName };
+    }
+    case "auth": {
+      const deviceId = str("deviceId");
+      const token = str("token");
+      return deviceId && token ? { type: "auth", deviceId, token } : "deviceId and token required";
+    }
     case "list_sessions":
       return { type: "list_sessions" };
     case "create_session": {
