@@ -20,6 +20,9 @@ data class Controls(
   val levels: List<String> = emptyList(),
   val commands: List<SlashCommand> = emptyList(),
 ) {
+  /** pi has no provider logged in: it reports a placeholder model whose provider is "unknown". */
+  val noProvider: Boolean get() = model?.provider == "unknown"
+
   fun isCurrent(option: ModelOption) = model?.provider == option.provider && model.id == option.id
 
   /** `get_state`: keep what we knew when pi leaves a field out. */

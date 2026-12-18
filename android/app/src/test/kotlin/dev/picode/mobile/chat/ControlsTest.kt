@@ -4,7 +4,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ControlsTest {
@@ -92,5 +94,23 @@ class ControlsTest {
   fun suggestionsAreCapped() {
     val many = (1..20).map { SlashCommand("c$it", "") }
     assertEquals(6, slashSuggestions("/c", many).size)
+  }
+
+  @Test
+  fun piWithoutAProviderReportsAnUnknownPlaceholderModel() {
+    val state = obj("""{"model":{"id":"unknown","name":"unknown","api":"unknown","provider":"unknown","reasoning":false},"thinkingLevel":"off"}""")
+    assertTrue(Controls().withState(state).noProvider)
+  }
+
+  @Test
+  fun aRealModelOrNoStateYetIsNotReportedAsMissingProvider() {
+    assertFalse("nothing is known before get_state answers", Controls().noProvider)
+    assertFalse(Controls().withState(obj("""{"model":{"id":"a","provider":"nan"},"thinkingLevel":"low"}""")).noProvider)
+  }
+
+  @Test
+  fun choosingARealModelClearsTheNoProviderNotice() {
+    val state = obj("""{"model":{"id":"unknown","name":"unknown","provider":"unknown"},"thinkingLevel":"off"}""")
+    assertFalse(Controls().withState(state).withModelSet(obj("""{"id":"a","provider":"nan"}""")).noProvider)
   }
 }

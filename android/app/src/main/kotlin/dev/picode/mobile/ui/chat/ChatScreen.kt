@@ -143,13 +143,14 @@ fun ChatScreen(
       PiMark(Modifier.padding(end = 8.dp), size = 40.dp, mood = mood, waveOnStart = false)
     }
 
-    if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking, onCompact)
+    if (controls?.noProvider == true) NoProviderNotice()
+    else if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking, onCompact)
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty() && state.loadingHistory) {
         Text("Loading conversation…", color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
       } else if (state.items.isEmpty()) {
-        EmptyState(enabled = authed && !state.ended, onPick = onSend)
+        EmptyState(enabled = authed && !state.ended && controls?.noProvider != true, onPick = onSend)
       } else {
         LazyColumn(
           state = listState,
@@ -191,7 +192,7 @@ fun ChatScreen(
         draft = draft,
         onDraft = { draft = it },
         running = state.running,
-        enabled = authed,
+        enabled = authed && controls?.noProvider != true,
         onSend = { onSend(draft); draft = ""; follow = true },
         onAbort = onAbort,
       )
@@ -447,4 +448,21 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
       }
     },
   )
+}
+
+/** PiCode on the PC has no AI provider yet, so nothing can be sent. Say so before the person tries. */
+@Composable
+private fun NoProviderNotice() {
+  Column(
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp))
+      .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, RoundedCornerShape(12.dp)).padding(14.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Text("Connect a provider first", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(
+      "PiCode on your PC has no AI provider yet, so it cannot answer. Open PiCode on your PC, choose Connect a provider, then come back to this chat.",
+      style = MaterialTheme.typography.bodyMedium,
+      color = PiCodeColors.Muted,
+    )
+  }
 }
