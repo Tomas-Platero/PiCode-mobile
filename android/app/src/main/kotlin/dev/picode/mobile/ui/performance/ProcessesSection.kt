@@ -7,10 +7,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,7 @@ import dev.picode.mobile.performance.ProcessSort
 import dev.picode.mobile.performance.badgeLetter
 import dev.picode.mobile.performance.formatCpu
 import dev.picode.mobile.performance.formatMemory
+import dev.picode.mobile.performance.lookAlikes
 import dev.picode.mobile.performance.programCpuLevel
 import dev.picode.mobile.performance.programMemoryLevel
 import dev.picode.mobile.performance.totalsOf
@@ -83,7 +83,8 @@ fun ProcessesSection(state: PerformanceState, onFilter: (ProcessFilter) -> Unit,
       style = MaterialTheme.typography.bodyMedium,
       modifier = Modifier.padding(top = 2.dp),
     )
-    Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Wraps instead of scrolling, so no filter is ever hidden past the edge of a narrow screen.
+    FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       ProcessFilter.entries.forEach { Chip(stringResource(it.label), state.filter == it) { onFilter(it) } }
     }
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,11 +96,12 @@ fun ProcessesSection(state: PerformanceState, onFilter: (ProcessFilter) -> Unit,
       Note(stringResource(if (items.isEmpty()) R.string.proc_none else R.string.proc_none_group))
       return@Column
     }
+    val alike = lookAlikes(items)
     val shape = RoundedCornerShape(14.dp)
     Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)) {
       shown.forEachIndexed { index, p ->
         if (index > 0) HorizontalDivider(color = PiCodeColors.Border)
-        ProcessRow(p)
+        ProcessRow(p, numbered = p.pid in alike)
       }
     }
   }
@@ -111,13 +113,16 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun ProcessRow(p: ProcessInfo) {
+private fun ProcessRow(p: ProcessInfo, numbered: Boolean) {
   val cpuLevel = programCpuLevel(p.cpu)
   val cpuColor = levelColor(cpuLevel, PiCodeColors.Accent)
   Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
     Badge(p)
     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-      Text(p.label, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(p.label, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (numbered) Text("#${p.pid}", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+      }
       if (!p.detail.isNullOrBlank()) {
         Text(p.detail, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
       }

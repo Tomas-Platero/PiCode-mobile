@@ -90,6 +90,18 @@ class ProcessesTest {
   }
 
   @Test
+  fun onlyProgramsThatLookAlikeNeedTheirNumber() {
+    val items = listOf(
+      p(1, ProcessKind.Editor, 1.0, 1, label = "Helper"),
+      p(2, ProcessKind.Editor, 1.0, 1, label = "Helper"),
+      p(3, ProcessKind.Editor, 1.0, 1, label = "Language server", detail = "Python"),
+      p(4, ProcessKind.Editor, 1.0, 1, label = "Language server", detail = "Go"),
+      p(5, ProcessKind.Editor, 1.0, 1, label = "Window"),
+    )
+    assertEquals(setOf(1L, 2L), lookAlikes(items))
+  }
+
+  @Test
   fun totalsAddUpTheShownPrograms() {
     val t = totalsOf(sample)
     assertEquals(62.0, t.cpu, 0.0001)

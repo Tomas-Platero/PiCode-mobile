@@ -66,6 +66,10 @@ fun visible(items: List<ProcessInfo>, filter: ProcessFilter, sort: ProcessSort):
   }
 }
 
+/** Programs with the same name and detail as another one: only these show their number on the PC. */
+fun lookAlikes(items: List<ProcessInfo>): Set<Long> =
+  items.groupBy { it.label to it.detail }.values.filter { it.size > 1 }.flatten().map { it.pid }.toSet()
+
 data class Totals(val cpu: Double, val memory: Long, val count: Int)
 
 fun totalsOf(items: List<ProcessInfo>) = Totals(items.sumOf { it.cpu }.coerceAtMost(100.0), items.sumOf { it.memory }, items.size)
