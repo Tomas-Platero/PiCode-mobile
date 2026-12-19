@@ -45,6 +45,7 @@ fun SessionsScreen(
   onOpen: (String) -> Unit,
   onResume: (HistoryItem) -> Unit,
   onNew: () -> Unit,
+  onArtifacts: () -> Unit,
   onUnpair: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -54,6 +55,7 @@ fun SessionsScreen(
         Text("Sessions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         ConnectionLine(host, link, authed, bridgeStopped)
       }
+      TextButton(onClick = onArtifacts, enabled = authed) { Text("Artifacts", color = PiCodeColors.Accent) }
       TextButton(onClick = onUnpair) { Text("Unpair", color = PiCodeColors.Muted) }
     }
 

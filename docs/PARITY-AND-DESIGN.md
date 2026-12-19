@@ -65,6 +65,7 @@ launch (no white flash), state-driven navigation.
 | `/compact`, `/clear` | Menu actions | `compact`, `new_session` | C |
 | Diff / changes view | Per-turn "changes" card and a full diff screen from `git diff` | New bridge command, read-only, inside allowed folders | E |
 | File viewer (Claude's artifacts analogue) | Open a file the agent touched; syntax highlight, copy | New bridge read command with the same allowlist | E |
+| Artifacts (files PiCode makes in sessions) | List by project, open by id, view images / PDF / Markdown / text in the app, hand everything else to the system | PC side done (`list_artifacts`, `get_artifact`, 4 MiB cap, ids only); app side done, verified on a Galaxy against a stand-in PC: list, project filter, zoomable image, 2-page PDF, Markdown, CSV, HTML and DOCX via Open with / Share, "too large" error. HTML is never rendered inside the app. Not yet run against the real PC build | E |
 | Search | Search sessions by name and content | Local index over cached messages | F |
 | Push notifications | "Needs approval" and "run finished", muted while the PC is in use | Bridge hook + FCM or a self-hosted push; decide in phase G | G |
 | Offline cache | Last N messages per session readable offline | Room / DataStore | F |

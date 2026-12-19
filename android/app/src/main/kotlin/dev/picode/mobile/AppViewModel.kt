@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.picode.mobile.artifacts.ArtifactsState
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.approvalResolved
@@ -19,11 +20,13 @@ import dev.picode.mobile.net.Target
 import dev.picode.mobile.protocol.ClientMessages
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.protocol.ArtifactItem
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.PairingPayload
 import dev.picode.mobile.protocol.PairingUri
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.ui.artifacts.ArtifactFiles
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,6 +99,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.close()
     store.clear()
     pendingPair = null
+    ArtifactFiles.clear(getApplication())
     _ui.value = UiState(onboarded = true)
   }
 
@@ -201,6 +205,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update { it.copy(chat = it.chat.approvalResolved(requestId)) }
   }
 
+  // ---- artifacts ----
+
+  fun showArtifacts() {
+    _ui.update { it.copy(showArtifacts = true, artifacts = ArtifactsState(loading = true)) }
+    requestArtifacts()
+  }
+
+  fun refreshArtifacts() {
+    _ui.update { it.copy(artifacts = it.artifacts.copy(loading = true, error = null)) }
+    requestArtifacts()
+  }
+
+  private fun requestArtifacts() {
+    if (!client.send(ClientMessages.listArtifacts())) {
+      _ui.update { it.copy(artifacts = it.artifacts.copy(loading = false, error = "You're not connected to your PC right now.")) }
+    }
+  }
+
+  fun hideArtifacts() {
+    ArtifactFiles.clear(getApplication())
+    _ui.update { it.copy(showArtifacts = false, artifacts = ArtifactsState()) }
+  }
+
+  fun filterArtifacts(project: String?) = _ui.update { it.copy(artifacts = it.artifacts.copy(project = project, error = null)) }
+
+  fun openArtifact(item: ArtifactItem) {
+    _ui.update { it.copy(artifacts = it.artifacts.copy(opening = item.id, opened = null, error = null)) }
+    if (!client.send(ClientMessages.getArtifact(item.id))) {
+      _ui.update { it.copy(artifacts = it.artifacts.copy(opening = null, error = "You're not connected to your PC right now.")) }
+    }
+  }
+
+  fun closeArtifact() = _ui.update { it.copy(artifacts = it.artifacts.copy(opening = null, opened = null, error = null)) }
+
   fun dismissError() = _ui.update { it.copy(error = null) }
 
   // ---- connection ----
@@ -265,6 +303,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
       }
       is ServerMessage.Authed -> {
+        if (_ui.value.showArtifacts) client.send(ClientMessages.listArtifacts())
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
         // After a dropped link, resume the open chat from the last event we applied.

@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.picode.mobile.ui.artifacts.ArtifactsScreen
 import dev.picode.mobile.ui.chat.ChatScreen
 import dev.picode.mobile.ui.folders.FolderPickerScreen
 import dev.picode.mobile.ui.home.HomeScreen
@@ -71,6 +72,16 @@ fun App(vm: AppViewModel = viewModel()) {
         onApproval = { id, confirmed, value, cancelled -> vm.answerApproval(id, confirmed, value, cancelled) },
         onBack = vm::closeChat,
       )
+    ui.bridge != null && ui.showArtifacts ->
+      ArtifactsScreen(
+        state = ui.artifacts,
+        authed = ui.authed,
+        onBack = vm::hideArtifacts,
+        onFilter = vm::filterArtifacts,
+        onOpen = vm::openArtifact,
+        onRetry = vm::refreshArtifacts,
+        onCloseViewer = vm::closeArtifact,
+      )
     ui.bridge != null ->
       SessionsScreen(
         host = ui.bridge!!.host,
@@ -83,6 +94,7 @@ fun App(vm: AppViewModel = viewModel()) {
         onOpen = vm::openSession,
         onResume = vm::resume,
         onNew = vm::newSession,
+        onArtifacts = vm::showArtifacts,
         onUnpair = vm::unpair,
       )
     !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)
