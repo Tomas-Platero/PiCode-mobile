@@ -79,6 +79,7 @@ sealed interface ServerMessage {
 
   data class Artifacts(val project: String?, val items: List<ArtifactItem>) : ServerMessage
   data class ArtifactOpened(val file: ArtifactFile) : ServerMessage
+  data class Performance(val reading: dev.picode.mobile.performance.Reading) : ServerMessage
 
   /** The bridge is stopping on purpose; the socket closes right after. */
   data object ServerClosing : ServerMessage
@@ -105,6 +106,25 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     running = bool("running") ?: false,
     lastActivity = long("lastActivity") ?: 0L,
   )
+
+private fun JsonObject.toReading(): dev.picode.mobile.performance.Reading? {
+  val memory = this["memory"] as? JsonObject ?: return null
+  val total = memory.long("total") ?: return null
+  val used = memory.long("used") ?: return null
+  if (total <= 0 || used < 0 || used > total) return null
+  val cpu = (this["cpuPercent"] as? JsonPrimitive)?.doubleOrNull ?: return null
+  val picode = this["picode"] as? JsonObject
+  return dev.picode.mobile.performance.Reading(
+    at = long("at") ?: return null,
+    cpuPercent = cpu.coerceIn(0.0, 100.0),
+    cores = (long("cores") ?: return null).toInt().coerceAtLeast(1),
+    memoryTotal = total,
+    memoryUsed = used,
+    picodeMemory = picode?.long("memory"),
+    picodeProcesses = picode?.long("processes")?.toInt(),
+    uptimeSec = long("uptimeSec") ?: 0L,
+  )
+}
 
 private fun JsonObject.toArtifactItem(): ArtifactItem? =
   ArtifactItem(
@@ -188,6 +208,7 @@ fun parseServerMessage(text: String): ServerMessage? {
       if (data == null || id == null) ServerMessage.Error(null, "that file could not be read")
       else ServerMessage.ArtifactOpened(ArtifactFile(id, root.string("name") ?: "file", root.string("mime") ?: "application/octet-stream", data.size.toLong(), data))
     }
+    "performance" -> ServerMessage.Performance(root.toReading() ?: return null)
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
     else -> ServerMessage.Unknown(type)
@@ -224,6 +245,9 @@ object ClientMessages {
     put("type", "list_artifacts")
     if (project != null) put("project", project)
   }
+
+  /** One reading of the PC's load and memory; no fields. */
+  fun getPerformance() = frame { put("type", "get_performance") }
 
   /** The phone never sends a path, only the id the list gave it. */
   fun getArtifact(id: String) = frame { put("type", "get_artifact"); put("id", id) }

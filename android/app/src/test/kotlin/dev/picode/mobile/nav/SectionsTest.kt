@@ -23,6 +23,12 @@ class SectionsTest {
   }
 
   @Test
+  fun thePerformanceFlagSelectsThePerformanceSection() {
+    assertEquals(Section.Performance, paired.copy(showPerformance = true).section)
+    assertTrue(paired.copy(showPerformance = true).showsBottomBar)
+  }
+
+  @Test
   fun theBarShowsOnTheMainScreens() {
     assertTrue(paired.showsBottomBar)
     assertTrue(paired.copy(showArtifacts = true).showsBottomBar)
@@ -57,6 +63,6 @@ class SectionsTest {
 
   @Test
   fun everySectionHasAPlainLabel() {
-    assertEquals(listOf("Sessions", "Artifacts"), Section.entries.map { it.label })
+    assertEquals(listOf("Sessions", "Artifacts", "Performance"), Section.entries.map { it.label })
   }
 }

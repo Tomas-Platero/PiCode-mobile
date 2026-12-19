@@ -37,7 +37,14 @@ import dev.picode.mobile.ui.theme.PiCodeColors
 /** One destination of the bar: any number of them fit, each is an icon over a short label. */
 data class BarItem(val label: String, val icon: DrawScope.(Color) -> Unit)
 
-fun Section.barItem() = BarItem(label, if (this == Section.Sessions) ({ c -> chatIcon(c) }) else ({ c -> fileIcon(c) }))
+fun Section.barItem() = BarItem(
+  label,
+  when (this) {
+    Section.Sessions -> ({ c -> chatIcon(c) })
+    Section.Artifacts -> ({ c -> fileIcon(c) })
+    Section.Performance -> ({ c -> gaugeIcon(c) })
+  },
+)
 
 @Composable
 fun PiBottomBar(items: List<BarItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -81,6 +88,15 @@ private fun DrawScope.chatIcon(c: Color) {
     lineTo(11 * u, 16 * u); lineTo(6 * u, 20.5f * u); lineTo(6 * u, 16 * u)
     lineTo(5 * u, 16 * u); quadraticTo(3 * u, 16 * u, 3 * u, 14 * u)
     lineTo(3 * u, 6 * u); quadraticTo(3 * u, 4 * u, 5 * u, 4 * u); close()
+  }
+  drawPath(p, c, style = stroke(1.8f * u))
+}
+
+/** A rising line over a baseline: how busy the PC is. */
+private fun DrawScope.gaugeIcon(c: Color) {
+  val u = size.minDimension / 24f
+  val p = Path().apply {
+    moveTo(3 * u, 15 * u); lineTo(8 * u, 15 * u); lineTo(11 * u, 6 * u); lineTo(14 * u, 19 * u); lineTo(16.5f * u, 12 * u); lineTo(21 * u, 12 * u)
   }
   drawPath(p, c, style = stroke(1.8f * u))
 }

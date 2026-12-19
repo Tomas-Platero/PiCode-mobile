@@ -101,6 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun unpair() {
     reconnect?.cancel()
+    performancePolling?.cancel()
     client.close()
     store.clear()
     pendingPair = null
@@ -214,10 +215,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Bottom bar: switch section without losing the connection. */
   fun goTo(section: dev.picode.mobile.nav.Section) {
+    // Leave whatever section is open first, so only one is ever on screen.
+    if (section != dev.picode.mobile.nav.Section.Artifacts && _ui.value.showArtifacts) hideArtifacts()
+    if (section != dev.picode.mobile.nav.Section.Performance && _ui.value.showPerformance) hidePerformance()
     when (section) {
       dev.picode.mobile.nav.Section.Artifacts -> if (!_ui.value.showArtifacts) showArtifacts()
-      dev.picode.mobile.nav.Section.Sessions -> if (_ui.value.showArtifacts) hideArtifacts()
+      dev.picode.mobile.nav.Section.Performance -> if (!_ui.value.showPerformance) showPerformance()
+      dev.picode.mobile.nav.Section.Sessions -> Unit
     }
+  }
+
+  // ---- performance ----
+
+  private var performancePolling: Job? = null
+
+  /** Asks the PC for a reading every few seconds, only while the Performance screen is open. */
+  fun showPerformance() {
+    _ui.update { it.copy(showPerformance = true, performance = dev.picode.mobile.performance.PerformanceState()) }
+    performancePolling?.cancel()
+    performancePolling = viewModelScope.launch {
+      while (_ui.value.showPerformance) {
+        if (!client.send(ClientMessages.getPerformance())) {
+          _ui.update { it.copy(performance = it.performance.copy(error = "You're not connected to your PC right now.")) }
+        }
+        delay(PERFORMANCE_POLL_MS)
+      }
+    }
+  }
+
+  fun hidePerformance() {
+    performancePolling?.cancel()
+    performancePolling = null
+    _ui.update { it.copy(showPerformance = false, performance = it.performance.cleared()) }
   }
 
   fun showArtifacts() {
@@ -341,3 +370,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.close()
   }
 }
+
+/** How often the Performance screen asks the PC for a new reading. */
+private const val PERFORMANCE_POLL_MS = 3_000L

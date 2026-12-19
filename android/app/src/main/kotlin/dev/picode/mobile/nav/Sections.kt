@@ -6,9 +6,15 @@ import dev.picode.mobile.UiState
 enum class Section(val label: String) {
   Sessions("Sessions"),
   Artifacts("Artifacts"),
+  Performance("Performance"),
 }
 
-val UiState.section: Section get() = if (showArtifacts) Section.Artifacts else Section.Sessions
+val UiState.section: Section
+  get() = when {
+    showPerformance -> Section.Performance
+    showArtifacts -> Section.Artifacts
+    else -> Section.Sessions
+  }
 
 /** The bar belongs to the main screens: it steps aside inside a chat, the folder picker and full-screen file views. */
 val UiState.showsBottomBar: Boolean

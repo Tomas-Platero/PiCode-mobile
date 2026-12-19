@@ -35,6 +35,9 @@ data class UiState(
   /** The artifacts list/viewer is on screen instead of the sessions list. */
   val showArtifacts: Boolean = false,
   val artifacts: ArtifactsState = ArtifactsState(),
+  /** The Performance section is on screen. */
+  val showPerformance: Boolean = false,
+  val performance: dev.picode.mobile.performance.PerformanceState = dev.picode.mobile.performance.PerformanceState(),
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),
   /** A message for the user; cleared by [AppViewModel.dismissError]. */

@@ -28,5 +28,6 @@ object PiCodeColors {
   val MarkAccent = Color(0xFF3B9BFF)
 
   val Added = Color(0xFF73C991) // gitDecoration.addedResourceForeground
+  val Warning = Color(0xFFFBBF24) // usage above 80 %; amber reads on the dark surfaces
   val Danger = Color(0xFFF87171) // not defined by the PiCode theme; chosen to read on its dark surfaces
 }

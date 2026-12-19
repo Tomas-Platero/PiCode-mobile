@@ -47,6 +47,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
     is ServerMessage.Artifacts -> copy(artifacts = artifacts.copy(items = message.items, loading = false, error = null))
+    is ServerMessage.Performance -> copy(performance = performance.plus(message.reading))
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->
