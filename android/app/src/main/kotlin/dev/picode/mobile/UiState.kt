@@ -1,5 +1,6 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.artifacts.ArtifactsState
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.LinkState
@@ -31,6 +32,9 @@ data class UiState(
   val providerHint: ProviderHint? = null,
   /** What the folder picker is showing; null until the bridge answers. */
   val folders: FolderListing? = null,
+  /** The artifacts list/viewer is on screen instead of the sessions list. */
+  val showArtifacts: Boolean = false,
+  val artifacts: ArtifactsState = ArtifactsState(),
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),
   /** A message for the user; cleared by [AppViewModel.dismissError]. */

@@ -1,5 +1,6 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.artifacts.friendlyError
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
@@ -45,8 +46,14 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.Event ->
       if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
+    is ServerMessage.Artifacts -> copy(artifacts = artifacts.copy(items = message.items, loading = false, error = null))
+    is ServerMessage.ArtifactOpened ->
+      if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->
-      if (message.message == "unknown session" && currentSession != null) {
+      if (artifacts.opening != null || artifacts.loading) {
+        // A failed open or list belongs to the artifacts screens, which are the only ones waiting for it.
+        copy(artifacts = artifacts.copy(opening = null, loading = false, error = friendlyError(message.message)))
+      } else if (message.message == "unknown session" && currentSession != null) {
         // The bridge restarted (sessions live in its memory) or the session was closed elsewhere.
         copy(
           sessions = sessions.filterNot { it.sessionId == currentSession },

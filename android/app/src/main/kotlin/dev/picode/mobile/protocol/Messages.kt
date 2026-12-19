@@ -1,5 +1,7 @@
 package dev.picode.mobile.protocol
 
+import dev.picode.mobile.artifacts.ArtifactKind
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -37,6 +39,22 @@ data class FolderEntry(val path: String, val name: String)
 /** [path] null = the allowed roots; [parent] null = go back to the roots. */
 data class FolderListing(val path: String?, val parent: String?, val folders: List<FolderEntry>)
 
+/** A file PiCode made in a session on the PC. The phone only ever refers to it by [id]. */
+data class ArtifactItem(
+  val id: String,
+  val name: String,
+  val kind: ArtifactKind,
+  val size: Long,
+  val createdAt: Long,
+  val sessionTitle: String,
+  val project: String,
+)
+
+/** An opened file. Never prints its bytes. */
+class ArtifactFile(val id: String, val name: String, val mime: String, val size: Long, val data: ByteArray) {
+  override fun toString() = "ArtifactFile(id=$id, name=$name, mime=$mime, size=$size)"
+}
+
 sealed interface ServerMessage {
   data class Hello(val protocol: Int) : ServerMessage
 
@@ -58,6 +76,9 @@ sealed interface ServerMessage {
   /** Answer to a host action: [handled] false means no PiCode window on the PC acted on it. */
   data class HostActionResult(val action: String, val handled: Boolean) : ServerMessage
   data class SessionUpdated(val session: SessionInfo) : ServerMessage
+
+  data class Artifacts(val project: String?, val items: List<ArtifactItem>) : ServerMessage
+  data class ArtifactOpened(val file: ArtifactFile) : ServerMessage
 
   /** The bridge is stopping on purpose; the socket closes right after. */
   data object ServerClosing : ServerMessage
@@ -83,6 +104,17 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     exited = bool("exited") ?: false,
     running = bool("running") ?: false,
     lastActivity = long("lastActivity") ?: 0L,
+  )
+
+private fun JsonObject.toArtifactItem(): ArtifactItem? =
+  ArtifactItem(
+    id = string("id")?.takeIf { it.length == 24 } ?: return null,
+    name = string("name") ?: return null,
+    kind = ArtifactKind.fromWire(string("kind")),
+    size = long("size") ?: 0L,
+    createdAt = long("createdAt") ?: 0L,
+    sessionTitle = string("sessionTitle") ?: "",
+    project = string("project") ?: "",
   )
 
 /** Parse one text frame from the bridge. Returns null when it is not a valid protocol message. */
@@ -145,6 +177,17 @@ fun parseServerMessage(text: String): ServerMessage? {
     "host_action_result" -> ServerMessage.HostActionResult(root.string("action") ?: return null, (root["handled"] as? JsonPrimitive)?.booleanOrNull ?: false)
     "session_closed" -> ServerMessage.SessionClosed(root.string("sessionId") ?: return null)
     "session_updated" -> ServerMessage.SessionUpdated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
+    "artifacts" ->
+      ServerMessage.Artifacts(
+        root.string("project"),
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toArtifactItem() } ?: return null,
+      )
+    "artifact" -> {
+      val data = try { java.util.Base64.getDecoder().decode((root.string("data") ?: return null).filterNot { it.isWhitespace() }) } catch (_: IllegalArgumentException) { null }
+      val id = root.string("id")
+      if (data == null || id == null) ServerMessage.Error(null, "that file could not be read")
+      else ServerMessage.ArtifactOpened(ArtifactFile(id, root.string("name") ?: "file", root.string("mime") ?: "application/octet-stream", data.size.toLong(), data))
+    }
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
     else -> ServerMessage.Unknown(type)
@@ -175,6 +218,15 @@ object ClientMessages {
   fun openProviders() = frame { put("type", "host_action"); put("action", "open_providers") }
 
   fun listHistory() = frame { put("type", "list_history") }
+
+  /** The files PiCode made in sessions, optionally of one allowed folder. */
+  fun listArtifacts(project: String? = null) = frame {
+    put("type", "list_artifacts")
+    if (project != null) put("project", project)
+  }
+
+  /** The phone never sends a path, only the id the list gave it. */
+  fun getArtifact(id: String) = frame { put("type", "get_artifact"); put("id", id) }
 
   fun createSession(cwd: String? = null, name: String? = null, resumeId: String? = null) = frame {
     put("type", "create_session")
