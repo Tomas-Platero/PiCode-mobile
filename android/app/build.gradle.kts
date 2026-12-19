@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -12,11 +15,34 @@ android {
     minSdk = 26
     targetSdk = 37
     versionCode = 1
-    versionName = "1.0"
+    versionName = "1.0.0"
+  }
+
+  val keystoreProperties = Properties()
+  val keystorePropertiesFile = rootProject.file("key.properties")
+  if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+  }
+  fun signingValue(name: String, env: String): String? =
+    keystoreProperties.getProperty(name)?.takeIf { it.isNotBlank() } ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+
+  signingConfigs {
+    create("release") {
+      val store = signingValue("storeFile", "ANDROID_KEYSTORE_FILE")
+      if (store != null) {
+        storeFile = file(store)
+        storePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+        keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
+        keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
+      }
+    }
   }
 
   buildTypes {
     release {
+      if (signingValue("storeFile", "ANDROID_KEYSTORE_FILE") != null) {
+        signingConfig = signingConfigs.getByName("release")
+      }
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
