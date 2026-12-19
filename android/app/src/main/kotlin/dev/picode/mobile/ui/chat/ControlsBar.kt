@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,23 +31,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.chat.modelsForProvider
+import dev.picode.mobile.chat.providerFilters
+import dev.picode.mobile.chat.providerLabel
 import dev.picode.mobile.ui.theme.PiCodeColors
 
-/** Two compact chips just above the composer: the model and the reasoning effort. Both open the same sheet. */
+/** Compact chips just above the composer: model, reasoning effort and plan mode. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ControlsBar(
   controls: Controls,
   enabled: Boolean,
+  planMode: Boolean,
+  onTogglePlan: () -> Unit,
   onOpenModels: () -> Unit,
   onSetModel: (ModelOption) -> Unit,
   onSetThinking: (String) -> Unit,
   onCompact: () -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
+  var provider by remember { mutableStateOf<String?>(null) }
   Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Chip(controls.model?.name ?: stringResource(R.string.controls_model), enabled) { onOpenModels(); open = true }
     controls.thinkingLevel?.let { Chip(stringResource(R.string.controls_thinking_chip, it), enabled) { onOpenModels(); open = true } }
+    Chip(stringResource(R.string.controls_plan), enabled, selected = planMode) { onTogglePlan() }
   }
 
   if (open) {
@@ -62,8 +71,16 @@ fun ControlsBar(
         if (controls.models.isEmpty()) {
           Text(stringResource(R.string.controls_loading_models), color = PiCodeColors.Muted)
         } else {
+          val filters = providerFilters(controls.models, controls.model)
+          val active = provider?.takeIf { it in filters }
+          Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip(stringResource(R.string.filter_all), true, selected = active == null) { provider = null }
+            filters.forEach { id ->
+              Chip(providerLabel(id), true, selected = active == id) { provider = id }
+            }
+          }
           LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
-            items(controls.models, key = { it.provider + "/" + it.id }) { option ->
+            items(modelsForProvider(controls.models, active), key = { it.provider + "/" + it.id }) { option ->
               val current = controls.isCurrent(option)
               Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))

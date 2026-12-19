@@ -4,12 +4,25 @@ enum class ToolStatus { Running, Done, Failed }
 
 enum class NoticeLevel { Info, Warning, Error }
 
+/** One image block of a pi message; [data] is base64. */
+data class ChatImage(val data: String, val mimeType: String) {
+  override fun toString() = "ChatImage(mimeType=$mimeType, bytes=${data.length})"
+}
+
+/** A file attached to a user prompt, recovered from pi's `[File attached: ...]` lines. */
+data class AttachedFile(val name: String, val path: String)
+
 /** One row of the conversation. [key] is stable, for lazy-list item identity. */
 sealed interface ChatItem {
   val key: String
 }
 
-data class UserMessage(override val key: String, val text: String) : ChatItem
+data class UserMessage(
+  override val key: String,
+  val text: String,
+  val images: List<ChatImage> = emptyList(),
+  val files: List<AttachedFile> = emptyList(),
+) : ChatItem
 
 data class AssistantMessage(
   override val key: String,
@@ -17,6 +30,7 @@ data class AssistantMessage(
   val thinking: String,
   /** True while tokens are still arriving (between `message_start` and `message_end`). */
   val streaming: Boolean,
+  val images: List<ChatImage> = emptyList(),
 ) : ChatItem
 
 data class ToolCall(
@@ -28,6 +42,7 @@ data class ToolCall(
   val status: ToolStatus,
   val output: String?,
   val durationMs: Long?,
+  val images: List<ChatImage> = emptyList(),
 ) : ChatItem
 
 data class Notice(override val key: String, val text: String, val level: NoticeLevel) : ChatItem

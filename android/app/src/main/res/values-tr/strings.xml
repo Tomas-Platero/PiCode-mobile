@@ -239,4 +239,32 @@
         <item quantity="one">%1$d gün %2$d sa</item>
         <item quantity="other">%1$d gün %2$d sa</item>
     </plurals>
+    <string name="controls_plan">Plan</string>
+    <string name="chat_attach_image">Görsel ekle</string>
+    <string name="chat_attach_file">Dosya ekle</string>
+    <string name="chat_enhance">Mesajı iyileştir</string>
+    <string name="chat_voice">Sesli giriş</string>
+    <string name="chat_remove_attachment">Eki kaldır</string>
+    <string name="attach_err_images_max">En fazla 8 görsel ekleyebilirsiniz.</string>
+    <string name="attach_err_files_max">En fazla 4 dosya ekleyebilirsiniz.</string>
+    <string name="attach_err_image_size">Bu görsel çok büyük (en fazla 8 MB).</string>
+    <string name="attach_err_file_size">Bu dosya çok büyük (en fazla 12 MB).</string>
+    <string name="attach_err_total">Bu ekler birlikte çok büyük (en fazla 20 MB).</string>
+    <string name="attach_err_image_read">Bu görsel okunamadı.</string>
+    <string name="attach_err_file_read">Bu dosya okunamadı.</string>
+    <string name="voice_unavailable">Sesli giriş bu cihazda kullanılamıyor.</string>
+    <string name="voice_permission_denied">Sesli girişi kullanmak için mikrofona erişime izin verin.</string>
+    <string name="voice_failed">Sesli giriş dinleyemedi. Yeniden deneyin.</string>
+    <string name="schedule_title">Mesajı zamanla</string>
+    <string name="schedule_message">Mesaj</string>
+    <string name="schedule_when">Zaman: %1$s</string>
+    <string name="schedule_quick_10">+10 dk</string>
+    <string name="schedule_quick_hour">+1 saat</string>
+    <string name="schedule_quick_tomorrow">Yarın 9:00</string>
+    <string name="schedule_custom">Tarih ve saat seç</string>
+    <string name="schedule_action">Zamanla</string>
+    <string name="schedule_upcoming">Bu sohbet için zamanlananlar</string>
+    <string name="schedule_loading">Zamanlanmış mesajlar yükleniyor…</string>
+    <string name="schedule_none">Zamanlanmış mesaj yok.</string>
+    <string name="schedule_added">Mesaj zamanlandı.</string>
 </resources>

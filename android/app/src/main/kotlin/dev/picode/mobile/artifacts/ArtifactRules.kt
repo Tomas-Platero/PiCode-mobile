@@ -91,8 +91,8 @@ fun friendlyError(message: String): String {
   return if (sentence.last() in ".!?") sentence else "$sentence."
 }
 
-/** Where a tapped file goes: the phone's default app (the natural thing on Android) or our own viewer. */
-enum class OpenMode { Default, Here }
+/** Where a tapped file goes: the phone's default app, our own viewer, or the system share sheet. */
+enum class OpenMode { Default, Here, Share }
 
 /** Kinds worth offering "View here" for; the rest only make sense in another app. */
 val ArtifactKind.viewableHere: Boolean
@@ -119,8 +119,12 @@ data class ArtifactsState(
 
 fun ArtifactsState.requesting(id: String, mode: OpenMode) = copy(opening = id, opened = null, error = null, notice = null, mode = mode)
 
-/** Another app has the file now: back to the plain list. */
-fun ArtifactsState.launched() = copy(opening = null, opened = null)
+/** Another app has the file now (or the share sheet did): back to the plain list. */
+fun ArtifactsState.launched() = copy(opening = null, opened = null, mode = OpenMode.Default)
+
+/** No app on the phone could take the file: warn on the list and drop the pending open. */
+fun ArtifactsState.shareFailed() =
+  copy(opening = null, opened = null, mode = OpenMode.Default, error = "No app on this phone can take this file.")
 
 /** No installed app could open it: fall back to our viewer, which can still share it or show what it knows. */
 fun ArtifactsState.noAppFound() = copy(mode = OpenMode.Here, notice = "No app on this phone can open this kind of file.")

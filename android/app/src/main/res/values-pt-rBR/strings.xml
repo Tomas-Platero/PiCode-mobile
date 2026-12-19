@@ -244,4 +244,32 @@
         <item quantity="many">%1$d dias %2$d h</item>
         <item quantity="other">%1$d dias %2$d h</item>
     </plurals>
+    <string name="controls_plan">Plano</string>
+    <string name="chat_attach_image">Anexar imagem</string>
+    <string name="chat_attach_file">Anexar arquivo</string>
+    <string name="chat_enhance">Melhorar mensagem</string>
+    <string name="chat_voice">Entrada de voz</string>
+    <string name="chat_remove_attachment">Remover anexo</string>
+    <string name="attach_err_images_max">Você pode anexar até 8 imagens.</string>
+    <string name="attach_err_files_max">Você pode anexar até 4 arquivos.</string>
+    <string name="attach_err_image_size">Essa imagem é grande demais (máx. 8 MB).</string>
+    <string name="attach_err_file_size">Esse arquivo é grande demais (máx. 12 MB).</string>
+    <string name="attach_err_total">Esses anexos são grandes demais juntos (máx. 20 MB).</string>
+    <string name="attach_err_image_read">Não foi possível ler essa imagem.</string>
+    <string name="attach_err_file_read">Não foi possível ler esse arquivo.</string>
+    <string name="voice_unavailable">A entrada de voz não está disponível neste dispositivo.</string>
+    <string name="voice_permission_denied">Permita o acesso ao microfone para usar a entrada de voz.</string>
+    <string name="voice_failed">A entrada de voz não conseguiu ouvir. Tente de novo.</string>
+    <string name="schedule_title">Programar mensagem</string>
+    <string name="schedule_message">Mensagem</string>
+    <string name="schedule_when">Quando: %1$s</string>
+    <string name="schedule_quick_10">+10 min</string>
+    <string name="schedule_quick_hour">+1 hora</string>
+    <string name="schedule_quick_tomorrow">Amanhã às 9:00</string>
+    <string name="schedule_custom">Escolher data e hora</string>
+    <string name="schedule_action">Programar</string>
+    <string name="schedule_upcoming">Programadas neste chat</string>
+    <string name="schedule_loading">Carregando mensagens programadas…</string>
+    <string name="schedule_none">Nenhuma mensagem programada.</string>
+    <string name="schedule_added">Mensagem programada.</string>
 </resources>

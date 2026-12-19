@@ -3,8 +3,15 @@ package dev.picode.mobile.ui.chat
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
 import androidx.compose.ui.res.stringResource
+import android.Manifest
 import android.content.ClipData
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.speech.SpeechRecognizer
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,12 +49,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -57,14 +66,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import dev.picode.mobile.ProviderHint
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.chat.PendingAttachment
+import dev.picode.mobile.chat.ScheduledState
 import dev.picode.mobile.chat.SlashCommand
 import dev.picode.mobile.chat.slashSuggestions
 import dev.picode.mobile.chat.Approval
@@ -102,6 +115,25 @@ fun ChatScreen(
   modifier: Modifier = Modifier,
   /** Model and reasoning controls; null hides them (the onboarding demo has no live session). */
   controls: Controls? = null,
+  planMode: Boolean = false,
+  onTogglePlan: () -> Unit = {},
+  attachments: List<PendingAttachment> = emptyList(),
+  onRemoveAttachment: (String) -> Unit = {},
+  onAddImage: (Uri) -> Unit = {},
+  onAddFile: (Uri) -> Unit = {},
+  enhancePending: Boolean = false,
+  enhancedDraft: String? = null,
+  onEnhance: (String) -> Unit = {},
+  onEnhancedDraftConsumed: () -> Unit = {},
+  scheduled: ScheduledState = ScheduledState(),
+  onRefreshScheduled: () -> Unit = {},
+  onScheduleMessage: (String, Long) -> Unit = { _, _ -> },
+  onCancelScheduled: (String) -> Unit = {},
+  onScheduledAddedConsumed: () -> Unit = {},
+  voiceListening: Boolean = false,
+  voiceNotice: String? = null,
+  onVoiceListening: (Boolean) -> Unit = {},
+  onVoiceNotice: (String?) -> Unit = {},
   onOpenModels: () -> Unit = {},
   onSetModel: (ModelOption) -> Unit = {},
   onSetThinking: (String) -> Unit = {},
@@ -115,9 +147,70 @@ fun ChatScreen(
   demoBar: (@Composable () -> Unit)? = null,
 ) {
   BackHandler(enabled = handlesBack, onBack = onBack)
-  var draft by rememberSaveable { mutableStateOf("") }
+  val draftState = rememberSaveable { mutableStateOf("") }
+  var draft by draftState
+  var showSchedule by rememberSaveable { mutableStateOf(false) }
+  val context = LocalContext.current
   val listState = rememberLazyListState()
   val scope = rememberCoroutineScope()
+
+  val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    if (uri != null) onAddImage(uri)
+  }
+  val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    if (uri != null) onAddFile(uri)
+  }
+
+  val voiceListeningState = rememberUpdatedState(onVoiceListening)
+  val voiceNoticeState = rememberUpdatedState(onVoiceNotice)
+  val voice = remember {
+    VoiceInput(
+      context = context,
+      onText = { text -> draftState.value = text },
+      onListening = { voiceListeningState.value(it) },
+      onNotice = { voiceNoticeState.value(it) },
+    )
+  }
+  DisposableEffect(voice) {
+    onDispose {
+      voice.destroy()
+      voiceListeningState.value(false)
+    }
+  }
+  val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    if (granted) voice.toggle(draftState.value)
+    else {
+      voiceListeningState.value(false)
+      voiceNoticeState.value(VoiceInput.PERMISSION_DENIED)
+    }
+  }
+  val startVoice = {
+    when {
+      !SpeechRecognizer.isRecognitionAvailable(context) -> voiceNoticeState.value(VoiceInput.NOT_AVAILABLE)
+      ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+        voice.toggle(draftState.value)
+      else -> recordPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+  }
+  val toggleVoice = {
+    if (voiceListening) voice.stop() else startVoice()
+  }
+
+  LaunchedEffect(enhancedDraft) {
+    if (enhancedDraft != null) {
+      draftState.value = enhancedDraft
+      onEnhancedDraftConsumed()
+    }
+  }
+  val scheduledAddedText = stringResource(R.string.schedule_added)
+  LaunchedEffect(scheduled.justAdded?.id) {
+    if (scheduled.justAdded != null) {
+      draftState.value = ""
+      showSchedule = false
+      Toast.makeText(context, scheduledAddedText, Toast.LENGTH_SHORT).show()
+      onScheduledAddedConsumed()
+    }
+  }
 
   // Follow the stream only while the reader is at the bottom; scrolling up to read stops the auto-scroll.
   var follow by remember { mutableStateOf(true) }
@@ -176,7 +269,7 @@ fun ChatScreen(
       }
     }
 
-    if (error != null) Text(error, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+    if (error != null) Text(localized(error), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
 
     ConnectionBanner(link, authed, bridgeStopped)
 
@@ -196,19 +289,39 @@ fun ChatScreen(
         ControlsBar(
           controls = controls,
           enabled = authed,
+          planMode = planMode,
+          onTogglePlan = onTogglePlan,
           onOpenModels = onOpenModels,
           onSetModel = onSetModel,
           onSetThinking = onSetThinking,
           onCompact = onCompact,
         )
       }
+      PendingAttachmentsRow(attachments, onRemoveAttachment)
       val suggestions = slashSuggestions(draft, controls?.commands.orEmpty())
       if (suggestions.isNotEmpty()) SlashSuggestions(suggestions, onPick = { draft = "/" + it.name + " " })
+      if (voiceNotice != null) {
+        Text(localized(voiceNotice), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+      }
+      val inputEnabled = authed && controls?.noProvider != true
+      ComposerToolbar(
+        enabled = inputEnabled,
+        draft = draft,
+        hasAttachments = attachments.isNotEmpty(),
+        enhancePending = enhancePending,
+        voiceListening = voiceListening,
+        onPickImage = { imagePicker.launch("image/*") },
+        onPickFile = { filePicker.launch(arrayOf("*/*")) },
+        onEnhance = { onEnhance(draft) },
+        onSchedule = { showSchedule = true; onRefreshScheduled() },
+        onVoice = toggleVoice,
+      )
       Composer(
         draft = draft,
         onDraft = { draft = it },
         running = state.running,
-        enabled = authed && controls?.noProvider != true,
+        enabled = inputEnabled,
+        canSend = inputEnabled && (draft.isNotBlank() || attachments.isNotEmpty()),
         onSend = { onSend(draft); draft = ""; follow = true },
         onAbort = onAbort,
       )
@@ -216,6 +329,15 @@ fun ChatScreen(
   }
 
   state.approval?.let { ApprovalDialog(it, onApproval) }
+  if (showSchedule) {
+    ScheduleSheet(
+      initialMessage = draft,
+      scheduled = scheduled,
+      onDismiss = { showSchedule = false },
+      onSchedule = onScheduleMessage,
+      onCancelScheduled = onCancelScheduled,
+    )
+  }
 }
 
 // ---- composer ----
@@ -239,8 +361,7 @@ private fun SlashSuggestions(items: List<SlashCommand>, onPick: (SlashCommand) -
 }
 
 @Composable
-private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean, enabled: Boolean, onSend: () -> Unit, onAbort: () -> Unit) {
-  val canSend = draft.isNotBlank() && enabled
+private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean, enabled: Boolean, canSend: Boolean, onSend: () -> Unit, onAbort: () -> Unit) {
   Row(
     verticalAlignment = Alignment.Bottom,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -318,12 +439,22 @@ private fun Item(item: ChatItem) {
 @Composable
 private fun UserBubble(message: UserMessage) {
   Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-    Text(
-      message.text,
-      modifier = Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).background(PiCodeColors.Selection)
-        .padding(horizontal = 14.dp, vertical = 10.dp),
-      style = MaterialTheme.typography.bodyLarge,
-    )
+    Column(
+      modifier = Modifier.widthIn(max = 320.dp),
+      horizontalAlignment = Alignment.End,
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      if (message.images.isNotEmpty()) ChatImages(message.images)
+      if (message.files.isNotEmpty()) UserFileCards(message.files)
+      if (message.text.isNotBlank()) {
+        Text(
+          message.text,
+          modifier = Modifier.clip(RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp)).background(PiCodeColors.Selection)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+          style = MaterialTheme.typography.bodyLarge,
+        )
+      }
+    }
   }
 }
 
@@ -339,7 +470,8 @@ private fun AssistantBlock(message: AssistantMessage) {
     ) {
       if (message.thinking.isNotBlank()) Thinking(message)
       if (message.text.isNotEmpty()) MarkdownText(message.text + if (message.streaming) " ▍" else "")
-      else if (message.streaming && message.thinking.isBlank()) Text("▍", color = PiCodeColors.Accent)
+      else if (message.streaming && message.thinking.isBlank() && message.images.isEmpty()) Text("▍", color = PiCodeColors.Accent)
+      if (message.images.isNotEmpty()) ChatImages(message.images)
     }
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
       DropdownMenuItem(
@@ -408,6 +540,7 @@ private fun ToolCard(tool: ToolCall) {
         Text(output.lines().take(3).joinToString("\n"), style = CodeTextStyle, color = PiCodeColors.Disabled, maxLines = 3, overflow = TextOverflow.Ellipsis)
       }
     }
+    if (tool.images.isNotEmpty()) ChatImages(tool.images, size = 120.dp)
   }
 }
 

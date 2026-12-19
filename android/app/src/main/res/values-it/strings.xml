@@ -244,4 +244,32 @@
         <item quantity="many">%1$d giorni %2$d h</item>
         <item quantity="other">%1$d giorni %2$d h</item>
     </plurals>
+    <string name="controls_plan">Piano</string>
+    <string name="chat_attach_image">Allega immagine</string>
+    <string name="chat_attach_file">Allega file</string>
+    <string name="chat_enhance">Migliora messaggio</string>
+    <string name="chat_voice">Dettatura vocale</string>
+    <string name="chat_remove_attachment">Rimuovi allegato</string>
+    <string name="attach_err_images_max">Puoi allegare fino a 8 immagini.</string>
+    <string name="attach_err_files_max">Puoi allegare fino a 4 file.</string>
+    <string name="attach_err_image_size">Questa immagine è troppo grande (max 8 MB).</string>
+    <string name="attach_err_file_size">Questo file è troppo grande (max 12 MB).</string>
+    <string name="attach_err_total">Questi allegati sono troppo grandi insieme (max 20 MB).</string>
+    <string name="attach_err_image_read">Impossibile leggere questa immagine.</string>
+    <string name="attach_err_file_read">Impossibile leggere questo file.</string>
+    <string name="voice_unavailable">La dettatura vocale non è disponibile su questo dispositivo.</string>
+    <string name="voice_permission_denied">Consenti l\'accesso al microfono per usare la dettatura vocale.</string>
+    <string name="voice_failed">La dettatura vocale non ha potuto ascoltare. Riprova.</string>
+    <string name="schedule_title">Pianifica messaggio</string>
+    <string name="schedule_message">Messaggio</string>
+    <string name="schedule_when">Quando: %1$s</string>
+    <string name="schedule_quick_10">+10 min</string>
+    <string name="schedule_quick_hour">+1 ora</string>
+    <string name="schedule_quick_tomorrow">Domani alle 9:00</string>
+    <string name="schedule_custom">Scegli data e ora</string>
+    <string name="schedule_action">Pianifica</string>
+    <string name="schedule_upcoming">Pianificati in questa chat</string>
+    <string name="schedule_loading">Caricamento dei messaggi pianificati…</string>
+    <string name="schedule_none">Nessun messaggio pianificato.</string>
+    <string name="schedule_added">Messaggio pianificato.</string>
 </resources>

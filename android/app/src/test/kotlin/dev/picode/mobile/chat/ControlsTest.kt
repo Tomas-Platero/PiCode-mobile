@@ -113,4 +113,38 @@ class ControlsTest {
     val state = obj("""{"model":{"id":"unknown","name":"unknown","provider":"unknown"},"thinkingLevel":"off"}""")
     assertFalse(Controls().withState(state).withModelSet(obj("""{"id":"a","provider":"nan"}""")).noProvider)
   }
+
+  @Test
+  fun providerFiltersPutTheCurrentProviderFirstThenAlphabetical() {
+    val models = listOf(
+      ModelOption("zeta", "1", "Z", false),
+      ModelOption("beta", "2", "B", false),
+      ModelOption("alpha", "3", "A", false),
+      ModelOption("beta", "4", "B2", false),
+    )
+    assertEquals(listOf("beta", "alpha", "zeta"), providerFilters(models, ModelOption("beta", "2", "B", false)))
+    assertEquals(listOf("alpha", "beta", "zeta"), providerFilters(models, null))
+    assertEquals(listOf("alpha", "beta", "zeta"), providerFilters(models, ModelOption("missing", "x", "X", false)))
+  }
+
+  @Test
+  fun providerLabelsArePresentable() {
+    assertEquals("OpenAI", providerLabel("openai"))
+    assertEquals("DeepSeek", providerLabel("deepseek"))
+    assertEquals("My Provider", providerLabel("my-provider"))
+    assertEquals("Open Router", providerLabel("open_router"))
+    assertEquals("Nan", providerLabel("nan"))
+  }
+
+  @Test
+  fun modelsAreFilteredByProvider() {
+    val models = listOf(
+      ModelOption("alpha", "1", "A", false),
+      ModelOption("beta", "2", "B", false),
+      ModelOption("alpha", "3", "C", false),
+    )
+    assertEquals(listOf("1", "3"), modelsForProvider(models, "alpha").map { it.id })
+    assertEquals(listOf("2"), modelsForProvider(models, "beta").map { it.id })
+    assertEquals(3, modelsForProvider(models, null).size)
+  }
 }

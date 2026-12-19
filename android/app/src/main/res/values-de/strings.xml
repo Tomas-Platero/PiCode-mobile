@@ -239,4 +239,32 @@
         <item quantity="one">%1$d Tag %2$d Std.</item>
         <item quantity="other">%1$d Tage %2$d Std.</item>
     </plurals>
+    <string name="controls_plan">Plan</string>
+    <string name="chat_attach_image">Bild anhängen</string>
+    <string name="chat_attach_file">Datei anhängen</string>
+    <string name="chat_enhance">Nachricht verbessern</string>
+    <string name="chat_voice">Spracheingabe</string>
+    <string name="chat_remove_attachment">Anhang entfernen</string>
+    <string name="attach_err_images_max">Du kannst bis zu 8 Bilder anhängen.</string>
+    <string name="attach_err_files_max">Du kannst bis zu 4 Dateien anhängen.</string>
+    <string name="attach_err_image_size">Dieses Bild ist zu groß (max. 8 MB).</string>
+    <string name="attach_err_file_size">Diese Datei ist zu groß (max. 12 MB).</string>
+    <string name="attach_err_total">Diese Anhänge sind zusammen zu groß (max. 20 MB).</string>
+    <string name="attach_err_image_read">Dieses Bild konnte nicht gelesen werden.</string>
+    <string name="attach_err_file_read">Diese Datei konnte nicht gelesen werden.</string>
+    <string name="voice_unavailable">Spracheingabe ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="voice_permission_denied">Erlaube den Mikrofonzugriff, um Spracheingabe zu nutzen.</string>
+    <string name="voice_failed">Spracheingabe konnte nicht zuhören. Versuch es noch einmal.</string>
+    <string name="schedule_title">Nachricht planen</string>
+    <string name="schedule_message">Nachricht</string>
+    <string name="schedule_when">Wann: %1$s</string>
+    <string name="schedule_quick_10">+10 Min.</string>
+    <string name="schedule_quick_hour">+1 Stunde</string>
+    <string name="schedule_quick_tomorrow">Morgen um 9:00</string>
+    <string name="schedule_custom">Datum und Uhrzeit wählen</string>
+    <string name="schedule_action">Planen</string>
+    <string name="schedule_upcoming">Für diesen Chat geplant</string>
+    <string name="schedule_loading">Geplante Nachrichten werden geladen…</string>
+    <string name="schedule_none">Keine Nachrichten geplant.</string>
+    <string name="schedule_added">Nachricht geplant.</string>
 </resources>

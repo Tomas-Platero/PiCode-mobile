@@ -234,4 +234,32 @@
     <plurals name="uptime_days">
         <item quantity="other">%1$d일 %2$d시간</item>
     </plurals>
+    <string name="controls_plan">플랜</string>
+    <string name="chat_attach_image">이미지 첨부</string>
+    <string name="chat_attach_file">파일 첨부</string>
+    <string name="chat_enhance">메시지 다듬기</string>
+    <string name="chat_voice">음성 입력</string>
+    <string name="chat_remove_attachment">첨부 삭제</string>
+    <string name="attach_err_images_max">이미지는 최대 8장까지 첨부할 수 있어요.</string>
+    <string name="attach_err_files_max">파일은 최대 4개까지 첨부할 수 있어요.</string>
+    <string name="attach_err_image_size">이미지가 너무 커요(최대 8MB).</string>
+    <string name="attach_err_file_size">파일이 너무 커요(최대 12MB).</string>
+    <string name="attach_err_total">첨부 파일 합계가 너무 커요(최대 20MB).</string>
+    <string name="attach_err_image_read">이미지를 읽을 수 없어요.</string>
+    <string name="attach_err_file_read">파일을 읽을 수 없어요.</string>
+    <string name="voice_unavailable">이 기기에서는 음성 입력을 사용할 수 없어요.</string>
+    <string name="voice_permission_denied">음성 입력을 사용하려면 마이크 접근을 허용해 주세요.</string>
+    <string name="voice_failed">음성 입력을 듣지 못했어요. 다시 시도해 주세요.</string>
+    <string name="schedule_title">메시지 예약</string>
+    <string name="schedule_message">메시지</string>
+    <string name="schedule_when">예약 시간: %1$s</string>
+    <string name="schedule_quick_10">+10분</string>
+    <string name="schedule_quick_hour">+1시간</string>
+    <string name="schedule_quick_tomorrow">내일 9:00</string>
+    <string name="schedule_custom">날짜와 시간 선택</string>
+    <string name="schedule_action">예약</string>
+    <string name="schedule_upcoming">이 대화의 예약 메시지</string>
+    <string name="schedule_loading">예약된 메시지를 불러오는 중…</string>
+    <string name="schedule_none">예약된 메시지가 없어요.</string>
+    <string name="schedule_added">메시지를 예약했어요.</string>
 </resources>

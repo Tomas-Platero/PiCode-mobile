@@ -61,18 +61,23 @@ fun ArtifactsScreen(
   onFilter: (String?) -> Unit,
   onOpen: (ArtifactItem) -> Unit,
   onViewHere: (ArtifactItem) -> Unit,
+  onShare: (ArtifactItem) -> Unit,
   onLaunched: () -> Unit,
+  onShared: () -> Unit,
+  onShareFailed: () -> Unit,
   onNoApp: () -> Unit,
   onRetry: () -> Unit,
   onCloseViewer: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
-  // The file arrived and the person wants their default app: hand it over, or fall back to our viewer.
+  // The file arrived: hand it to the app the person asked for, or to the share sheet.
   LaunchedEffect(state.opened, state.mode) {
-    val file = state.opened
-    if (file != null && state.mode == OpenMode.Default) {
-      if (ArtifactFiles.openDefault(context, file)) onLaunched() else onNoApp()
+    val file = state.opened ?: return@LaunchedEffect
+    when (state.mode) {
+      OpenMode.Default -> if (ArtifactFiles.openDefault(context, file)) onLaunched() else onNoApp()
+      OpenMode.Share -> if (ArtifactFiles.share(context, file)) onShared() else onShareFailed()
+      OpenMode.Here -> Unit
     }
   }
   if (state.showViewer) {
@@ -94,7 +99,7 @@ fun ArtifactsScreen(
       color = PiCodeColors.Muted,
       style = MaterialTheme.typography.bodyMedium,
     )
-    if (state.opening != null && state.mode == OpenMode.Default) Text(stringResource(R.string.status_opening), color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (state.opening != null && state.mode != OpenMode.Here) Text(stringResource(R.string.status_opening), color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
     if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val items = state.items
@@ -107,7 +112,9 @@ fun ArtifactsScreen(
         shown == null -> SceneState(Scene.Filing, if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
         shown.isEmpty() -> SceneState(Scene.Filing, stringResource(R.string.art_empty))
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          items(shown, key = { it.id }) { ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }) }
+          items(shown, key = { it.id }) {
+            ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }, onShare = { onShare(it) })
+          }
         }
       }
     }
@@ -123,7 +130,7 @@ private fun ProjectChips(projects: List<String>, selected: String?, onFilter: (S
 }
 
 @Composable
-private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: () -> Unit) {
+private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: () -> Unit, onShare: () -> Unit) {
   val shape = RoundedCornerShape(12.dp)
   Row(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
@@ -151,6 +158,7 @@ private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: ()
     if (item.kind.viewableHere) {
       TextButton(onClick = onViewHere) { Text(stringResource(R.string.action_view_here), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
     }
+    TextButton(onClick = onShare) { Text(stringResource(R.string.action_share), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
   }
 }
 

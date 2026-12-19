@@ -39,6 +39,16 @@ object Messages {
     "This device was revoked on the PC." to R.string.err_revoked,
     "Your PC is not reachable. Open PiCode on it and check Remote Mobile is on." to R.string.err_pc_unreachable,
     "Too many phones are connected to this PC." to R.string.err_too_many_phones,
+    "You can attach up to 8 images." to R.string.attach_err_images_max,
+    "You can attach up to 4 files." to R.string.attach_err_files_max,
+    "That image is too large (max 8 MB)." to R.string.attach_err_image_size,
+    "That file is too large (max 12 MB)." to R.string.attach_err_file_size,
+    "Those attachments are too large together (max 20 MB)." to R.string.attach_err_total,
+    "That image could not be read." to R.string.attach_err_image_read,
+    "That file could not be read." to R.string.attach_err_file_read,
+    "Voice input is not available on this device." to R.string.voice_unavailable,
+    "Allow microphone access to use voice input." to R.string.voice_permission_denied,
+    "Voice input could not listen. Try again." to R.string.voice_failed,
   )
 
   private val unexpectedEnd = Regex("""^Session ended unexpectedly \(exit code (.+)\)\.$""")

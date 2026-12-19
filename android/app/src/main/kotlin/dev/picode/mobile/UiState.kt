@@ -2,6 +2,8 @@ package dev.picode.mobile
 
 import dev.picode.mobile.artifacts.ArtifactsState
 import dev.picode.mobile.chat.ChatState
+import dev.picode.mobile.chat.PendingAttachment
+import dev.picode.mobile.chat.ScheduledState
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.chat.Controls
@@ -47,8 +49,29 @@ data class UiState(
   val performance: dev.picode.mobile.performance.PerformanceState = dev.picode.mobile.performance.PerformanceState(),
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),
+  /** Images and documents waiting to be sent with the next prompt. */
+  val attachments: List<PendingAttachment> = emptyList(),
+  /** True while an enhance request for the current draft is on the way. */
+  val enhancePending: Boolean = false,
+  /** The improved draft the chat should put in the composer; consumed once applied. */
+  val enhancedDraft: String? = null,
+  val scheduled: ScheduledState = ScheduledState(),
+  /** True while the system speech recognizer is listening in the open chat. */
+  val voiceListening: Boolean = false,
+  /** English notice of the last voice problem, shown translated in the chat. */
+  val voiceNotice: String? = null,
   /** A message for the user; cleared by [AppViewModel.dismissError]. */
   val error: String? = null,
+)
+
+/** Chat-only state that must not survive switching sessions. */
+fun UiState.clearSessionExtras(): UiState = copy(
+  attachments = emptyList(),
+  enhancePending = false,
+  enhancedDraft = null,
+  scheduled = ScheduledState(),
+  voiceListening = false,
+  voiceNotice = null,
 )
 
 enum class ProviderHint { OpenedOnPc, DoItOnPc }

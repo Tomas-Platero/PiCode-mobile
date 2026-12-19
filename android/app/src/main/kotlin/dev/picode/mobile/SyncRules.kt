@@ -4,13 +4,15 @@ import dev.picode.mobile.artifacts.friendlyError
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
-import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.chat.replaceWithHistory
+import dev.picode.mobile.chat.scheduledMessageFromJson
+import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.protocol.ServerMessage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * How the screen state follows what the bridge says. Pure, so every "what if the PC side
@@ -21,25 +23,34 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.Authed -> copy(authed = true, bridgeStopped = false)
     is ServerMessage.Sessions -> copy(sessions = message.sessions)
     is ServerMessage.SessionCreated ->
-      copy(sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
-        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), controls = Controls(), providerHint = null, pickingFolder = false,
-        resumeRequested = false)
+      copy(
+        sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
+        currentSession = message.session.sessionId,
+        chat = ChatState(loadingHistory = resumeRequested),
+        controls = Controls(),
+        providerHint = null,
+        pickingFolder = false,
+        resumeRequested = false,
+      ).clearSessionExtras()
     is ServerMessage.HostActionResult ->
       if (message.action == "open_providers") copy(providerHint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc) else this
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
     is ServerMessage.SessionUpdated ->
-      copy(sessions = if (sessions.any { it.sessionId == message.session.sessionId })
+      copy(sessions = if (sessions.any { it.sessionId == message.session.sessionId }) {
         sessions.map { if (it.sessionId == message.session.sessionId) message.session else it }
-      else sessions + message.session)
+      } else {
+        sessions + message.session
+      })
     is ServerMessage.SessionClosed -> {
       val wasOpen = currentSession == message.sessionId
-      copy(
+      val closed = copy(
         sessions = sessions.filterNot { it.sessionId == message.sessionId },
         currentSession = if (wasOpen) null else currentSession,
         chat = if (wasOpen) ChatState() else chat,
         error = if (wasOpen) "This session was closed." else error,
       )
+      if (wasOpen) closed.clearSessionExtras() else closed
     }
     is ServerMessage.Attached -> {
       val updated = if (message.owner == null) sessions else sessions.map {
@@ -76,16 +87,27 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           chat = ChatState(),
           error = "That session no longer exists on your PC. Start a new one.",
           pairing = false,
-        )
+        ).clearSessionExtras()
       } else copy(error = message.message, pairing = false)
     is ServerMessage.Response -> {
-      val data = message.response["data"] as? JsonObject
-      val ok = (message.response["success"] as? JsonPrimitive)?.booleanOrNull != false
+      val response = message.response
+      val data = response["data"] as? JsonObject
+      val ok = (response["success"] as? JsonPrimitive)?.booleanOrNull != false
       val id = message.id
-      // Only answers to requests of the chat that is open; anything else is not ours to show.
-      if (id == "history:${message.sessionId}" && !ok && message.sessionId == currentSession) copy(chat = chat.copy(loadingHistory = false))
-      else if (!ok || id == null || message.sessionId != currentSession) this
-      else {
+      if (id == null || message.sessionId != currentSession) {
+        this
+      } else if (!ok) {
+        val error = responseError(response)
+        when (id) {
+          "history:${message.sessionId}" -> copy(chat = chat.copy(loadingHistory = false))
+          "enhance:${message.sessionId}" -> copy(enhancePending = false, error = error)
+          "plan:${message.sessionId}" -> copy(error = error)
+          "schedule:list:${message.sessionId}" -> copy(scheduled = scheduled.copy(loading = false, error = error))
+          "schedule:add:${message.sessionId}" -> copy(scheduled = scheduled.copy(adding = false, error = error))
+          "schedule:cancel:${message.sessionId}" -> copy(scheduled = scheduled.copy(cancelling = null, error = error))
+          else -> this
+        }
+      } else {
         val stored = data?.get("messages") as? JsonArray
         when {
           id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.replaceWithHistory(stored))
@@ -99,9 +121,49 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           id == "levels:${message.sessionId}" -> copy(controls = controls.withLevels(data))
           id == "commands:${message.sessionId}" -> copy(controls = controls.withCommands(data))
           id == "model:${message.sessionId}" -> copy(controls = controls.withModelSet(data))
+          id == "plan:${message.sessionId}" -> {
+            val on = (data["on"] as? JsonPrimitive)?.booleanOrNull
+            if (on == null) this else copy(sessions = sessions.map {
+              if (it.sessionId == message.sessionId) it.copy(planMode = on) else it
+            })
+          }
+          id == "enhance:${message.sessionId}" -> {
+            val text = data.str("text")
+            if (text.isNullOrEmpty()) copy(enhancePending = false) else copy(enhancePending = false, enhancedDraft = text)
+          }
+          id == "schedule:list:${message.sessionId}" -> {
+            val items = (data["items"] as? JsonArray)
+              ?.mapNotNull { (it as? JsonObject)?.let(::scheduledMessageFromJson) }
+              ?: emptyList()
+            copy(scheduled = scheduled.copy(items = items.sortedBy { it.at }, loading = false, error = null))
+          }
+          id == "schedule:add:${message.sessionId}" -> {
+            val item = (data["item"] as? JsonObject)?.let(::scheduledMessageFromJson)
+            if (item == null) copy(scheduled = scheduled.copy(adding = false))
+            else copy(
+              scheduled = scheduled.copy(
+                items = (scheduled.items.filterNot { it.id == item.id } + item).sortedBy { it.at },
+                adding = false,
+                error = null,
+                justAdded = item,
+              ),
+            )
+          }
+          id == "schedule:cancel:${message.sessionId}" -> {
+            val cancelled = (data["cancelled"] as? JsonPrimitive)?.booleanOrNull == true
+            val target = scheduled.cancelling
+            if (cancelled) copy(scheduled = scheduled.copy(items = scheduled.items.filterNot { it.id == target }, cancelling = null, error = null))
+            else copy(scheduled = scheduled.copy(cancelling = null, error = "Something went wrong."))
+          }
           else -> this
         }
       }
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }
+
+private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+private fun responseError(response: JsonObject): String =
+  (response["error"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let(::friendlyError)
+    ?: "Something went wrong."

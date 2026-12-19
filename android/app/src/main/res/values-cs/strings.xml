@@ -249,4 +249,32 @@
         <item quantity="many">%1$d dne %2$d h</item>
         <item quantity="other">%1$d dní %2$d h</item>
     </plurals>
+    <string name="controls_plan">Plán</string>
+    <string name="chat_attach_image">Připojit obrázek</string>
+    <string name="chat_attach_file">Připojit soubor</string>
+    <string name="chat_enhance">Vylepšit zprávu</string>
+    <string name="chat_voice">Hlasový vstup</string>
+    <string name="chat_remove_attachment">Odebrat přílohu</string>
+    <string name="attach_err_images_max">Můžete připojit až 8 obrázků.</string>
+    <string name="attach_err_files_max">Můžete připojit až 4 soubory.</string>
+    <string name="attach_err_image_size">Obrázek je příliš velký (max. 8 MB).</string>
+    <string name="attach_err_file_size">Soubor je příliš velký (max. 12 MB).</string>
+    <string name="attach_err_total">Přílohy jsou dohromady příliš velké (max. 20 MB).</string>
+    <string name="attach_err_image_read">Obrázek se nepodařilo načíst.</string>
+    <string name="attach_err_file_read">Soubor se nepodařilo načíst.</string>
+    <string name="voice_unavailable">Hlasový vstup není na tomto zařízení dostupný.</string>
+    <string name="voice_permission_denied">Pro hlasový vstup povolte přístup k mikrofonu.</string>
+    <string name="voice_failed">Hlasový vstup se nepodařilo spustit. Zkuste to znovu.</string>
+    <string name="schedule_title">Naplánovat zprávu</string>
+    <string name="schedule_message">Zpráva</string>
+    <string name="schedule_when">Kdy: %1$s</string>
+    <string name="schedule_quick_10">+10 min</string>
+    <string name="schedule_quick_hour">+1 hodina</string>
+    <string name="schedule_quick_tomorrow">Zítra v 9:00</string>
+    <string name="schedule_custom">Vybrat datum a čas</string>
+    <string name="schedule_action">Naplánovat</string>
+    <string name="schedule_upcoming">Naplánované pro tuto konverzaci</string>
+    <string name="schedule_loading">Načítání naplánovaných zpráv…</string>
+    <string name="schedule_none">Žádné naplánované zprávy.</string>
+    <string name="schedule_added">Zpráva byla naplánována.</string>
 </resources>

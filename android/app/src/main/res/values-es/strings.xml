@@ -244,4 +244,32 @@
         <item quantity="many">%1$d días %2$d h</item>
         <item quantity="other">%1$d días %2$d h</item>
     </plurals>
+    <string name="controls_plan">Plan</string>
+    <string name="chat_attach_image">Adjuntar imagen</string>
+    <string name="chat_attach_file">Adjuntar archivo</string>
+    <string name="chat_enhance">Mejorar mensaje</string>
+    <string name="chat_voice">Entrada de voz</string>
+    <string name="chat_remove_attachment">Quitar adjunto</string>
+    <string name="attach_err_images_max">Puedes adjuntar hasta 8 imágenes.</string>
+    <string name="attach_err_files_max">Puedes adjuntar hasta 4 archivos.</string>
+    <string name="attach_err_image_size">Esa imagen es demasiado grande (máx. 8 MB).</string>
+    <string name="attach_err_file_size">Ese archivo es demasiado grande (máx. 12 MB).</string>
+    <string name="attach_err_total">Esos adjuntos son demasiado grandes en total (máx. 20 MB).</string>
+    <string name="attach_err_image_read">No se pudo leer esa imagen.</string>
+    <string name="attach_err_file_read">No se pudo leer ese archivo.</string>
+    <string name="voice_unavailable">La entrada de voz no está disponible en este dispositivo.</string>
+    <string name="voice_permission_denied">Permite el acceso al micrófono para usar la entrada de voz.</string>
+    <string name="voice_failed">La entrada de voz no pudo escuchar. Inténtalo de nuevo.</string>
+    <string name="schedule_title">Programar mensaje</string>
+    <string name="schedule_message">Mensaje</string>
+    <string name="schedule_when">Cuándo: %1$s</string>
+    <string name="schedule_quick_10">+10 min</string>
+    <string name="schedule_quick_hour">+1 hora</string>
+    <string name="schedule_quick_tomorrow">Mañana a las 9:00</string>
+    <string name="schedule_custom">Elegir fecha y hora</string>
+    <string name="schedule_action">Programar</string>
+    <string name="schedule_upcoming">Programados en este chat</string>
+    <string name="schedule_loading">Cargando mensajes programados…</string>
+    <string name="schedule_none">No hay mensajes programados.</string>
+    <string name="schedule_added">Mensaje programado.</string>
 </resources>

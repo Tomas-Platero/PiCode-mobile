@@ -2,10 +2,15 @@ package dev.picode.mobile
 
 import dev.picode.mobile.artifacts.ArtifactKind
 import dev.picode.mobile.artifacts.ArtifactsState
+import dev.picode.mobile.artifacts.OpenMode
+import dev.picode.mobile.artifacts.launched
+import dev.picode.mobile.artifacts.requesting
+import dev.picode.mobile.artifacts.shareFailed
 import dev.picode.mobile.protocol.ArtifactFile
 import dev.picode.mobile.protocol.ArtifactItem
 import dev.picode.mobile.protocol.ServerMessage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,5 +61,27 @@ class ArtifactsStateTest {
   fun otherErrorsStillReachTheScreenWideError() {
     val ui = UiState().applyServer(ServerMessage.Error(null, "nope"))
     assertEquals("nope", ui.error)
+  }
+
+  @Test
+  fun sharingFetchesTheFileWithoutOpeningTheViewer() {
+    val requested = ArtifactsState().requesting(id, OpenMode.Share)
+    assertEquals(OpenMode.Share, requested.mode)
+    assertFalse(requested.showViewer)
+
+    val file = ArtifactFile(id, "a.png", "image/png", 3, byteArrayOf(1, 2, 3))
+    val shared = requested.copy(opening = null, opened = file).launched()
+    assertEquals(OpenMode.Default, shared.mode)
+    assertNull(shared.opened)
+    assertNull(shared.opening)
+  }
+
+  @Test
+  fun aMissingShareAppLeavesAWarningOnTheList() {
+    val failed = ArtifactsState().requesting(id, OpenMode.Share).shareFailed()
+    assertEquals(OpenMode.Default, failed.mode)
+    assertNull(failed.opening)
+    assertNull(failed.opened)
+    assertEquals("No app on this phone can take this file.", failed.error)
   }
 }

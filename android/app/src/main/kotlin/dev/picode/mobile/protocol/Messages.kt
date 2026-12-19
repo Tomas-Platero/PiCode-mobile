@@ -34,7 +34,19 @@ data class SessionInfo(
   val lastActivity: Long = 0,
   /** Null when the bridge does not say; treat it like the phone's own session. */
   val owner: SessionOwner? = null,
+  /** True while the session is in plan mode. Older bridges omit it. */
+  val planMode: Boolean = false,
 )
+
+/** One image attached to a prompt; [data] is base64. */
+data class PromptImage(val data: String, val mimeType: String) {
+  override fun toString() = "PromptImage(mimeType=$mimeType, bytes=${data.length})"
+}
+
+/** One document attached to a prompt; [data] is base64. */
+data class PromptFile(val name: String, val mime: String, val data: String) {
+  override fun toString() = "PromptFile(name=$name, mime=$mime, bytes=${data.length})"
+}
 
 /** A stored pi conversation the phone may reopen (the bridge never sends file paths). */
 data class HistoryItem(val id: String, val cwd: String, val title: String, val modified: Long)
@@ -129,6 +141,7 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     running = bool("running") ?: false,
     lastActivity = long("lastActivity") ?: 0L,
     owner = owner(),
+    planMode = bool("planMode") ?: false,
   )
 
 private fun JsonObject.toMemoryItem(): dev.picode.mobile.memory.MemoryItem? =
@@ -374,8 +387,82 @@ object ClientMessages {
     put("command", command)
   }
 
-  fun prompt(sessionId: String, message: String, id: String? = null) =
-    command(sessionId, buildJsonObject { put("type", "prompt"); put("message", message) }, id)
+  fun prompt(
+    sessionId: String,
+    message: String,
+    id: String? = null,
+    images: List<PromptImage> = emptyList(),
+    attachments: List<PromptFile> = emptyList(),
+  ) = promptCommand("prompt", sessionId, message, id, images, attachments)
+
+  fun steer(
+    sessionId: String,
+    message: String,
+    id: String? = null,
+    images: List<PromptImage> = emptyList(),
+    attachments: List<PromptFile> = emptyList(),
+  ) = promptCommand("steer", sessionId, message, id, images, attachments)
+
+  fun followUp(
+    sessionId: String,
+    message: String,
+    id: String? = null,
+    images: List<PromptImage> = emptyList(),
+    attachments: List<PromptFile> = emptyList(),
+  ) = promptCommand("follow_up", sessionId, message, id, images, attachments)
+
+  private fun promptCommand(
+    type: String,
+    sessionId: String,
+    message: String,
+    id: String?,
+    images: List<PromptImage>,
+    attachments: List<PromptFile>,
+  ) = command(
+    sessionId,
+    buildJsonObject {
+      put("type", type)
+      put("message", message)
+      if (images.isNotEmpty()) {
+        put("images", kotlinx.serialization.json.buildJsonArray {
+          images.forEach { image ->
+            add(buildJsonObject {
+              put("type", "image")
+              put("data", image.data)
+              put("mimeType", image.mimeType)
+            })
+          }
+        })
+      }
+      if (attachments.isNotEmpty()) {
+        put("attachments", kotlinx.serialization.json.buildJsonArray {
+          attachments.forEach { file ->
+            add(buildJsonObject {
+              put("name", file.name)
+              put("mime", file.mime)
+              put("data", file.data)
+            })
+          }
+        })
+      }
+    },
+    id,
+  )
+
+  fun planMode(sessionId: String, on: Boolean, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "plan_mode"); put("on", on) }, id)
+
+  fun enhance(sessionId: String, draft: String, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "enhance"); put("draft", draft) }, id)
+
+  fun scheduleMessage(sessionId: String, message: String, at: Long, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "schedule_message"); put("message", message); put("at", at) }, id)
+
+  fun listScheduled(sessionId: String, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "list_scheduled") }, id)
+
+  fun cancelScheduled(sessionId: String, itemId: String, id: String? = null) =
+    command(sessionId, buildJsonObject { put("type", "cancel_scheduled"); put("id", itemId) }, id)
 
   fun abort(sessionId: String, id: String? = null) =
     command(sessionId, buildJsonObject { put("type", "abort") }, id)

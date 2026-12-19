@@ -234,4 +234,32 @@
     <plurals name="uptime_days">
         <item quantity="other">%1$d 天 %2$d 小时</item>
     </plurals>
+    <string name="controls_plan">计划</string>
+    <string name="chat_attach_image">添加图片</string>
+    <string name="chat_attach_file">添加文件</string>
+    <string name="chat_enhance">优化消息</string>
+    <string name="chat_voice">语音输入</string>
+    <string name="chat_remove_attachment">移除附件</string>
+    <string name="attach_err_images_max">最多可以添加 8 张图片。</string>
+    <string name="attach_err_files_max">最多可以添加 4 个文件。</string>
+    <string name="attach_err_image_size">图片太大（最大 8 MB）。</string>
+    <string name="attach_err_file_size">文件太大（最大 12 MB）。</string>
+    <string name="attach_err_total">这些附件合计太大（最大 20 MB）。</string>
+    <string name="attach_err_image_read">无法读取这张图片。</string>
+    <string name="attach_err_file_read">无法读取这个文件。</string>
+    <string name="voice_unavailable">此设备不支持语音输入。</string>
+    <string name="voice_permission_denied">请允许访问麦克风以使用语音输入。</string>
+    <string name="voice_failed">语音输入未能识别，请重试。</string>
+    <string name="schedule_title">定时发送消息</string>
+    <string name="schedule_message">消息</string>
+    <string name="schedule_when">时间：%1$s</string>
+    <string name="schedule_quick_10">+10 分钟</string>
+    <string name="schedule_quick_hour">+1 小时</string>
+    <string name="schedule_quick_tomorrow">明天 9:00</string>
+    <string name="schedule_custom">选择日期和时间</string>
+    <string name="schedule_action">定时发送</string>
+    <string name="schedule_upcoming">此对话的定时消息</string>
+    <string name="schedule_loading">正在加载定时消息…</string>
+    <string name="schedule_none">没有定时消息。</string>
+    <string name="schedule_added">消息已定时。</string>
 </resources>

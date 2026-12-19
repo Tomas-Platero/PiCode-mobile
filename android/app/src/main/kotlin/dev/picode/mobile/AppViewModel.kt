@@ -2,6 +2,7 @@ package dev.picode.mobile
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,9 +12,17 @@ import dev.picode.mobile.artifacts.closed
 import dev.picode.mobile.artifacts.launched
 import dev.picode.mobile.artifacts.noAppFound
 import dev.picode.mobile.artifacts.requesting
+import dev.picode.mobile.artifacts.shareFailed
+import dev.picode.mobile.chat.AttachmentKind
+import dev.picode.mobile.chat.AttachmentRules
 import dev.picode.mobile.chat.ChatState
+import dev.picode.mobile.chat.PendingAttachment
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.approvalResolved
+import dev.picode.mobile.chat.asPromptFile
+import dev.picode.mobile.chat.asPromptImage
+import dev.picode.mobile.data.AttachmentReadResult
+import dev.picode.mobile.data.AttachmentReader
 import dev.picode.mobile.data.CredentialStore
 import dev.picode.mobile.data.DebugPairFile
 import dev.picode.mobile.data.OnboardingStore
@@ -31,6 +40,7 @@ import dev.picode.mobile.protocol.PairingUri
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -55,6 +66,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var pendingPair: PairingPayload? = null
   private var reconnect: Job? = null
   private var attempt = 0
+  private var attachmentSeq = 0
 
 
   init {
@@ -133,7 +145,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun openSession(id: String) {
-    _ui.update { it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()) }
+    _ui.update {
+      it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()).clearSessionExtras()
+    }
     client.send(ClientMessages.attach(id, since = 0))
     // The bridge only replays what it still holds; pi's own history is the complete conversation.
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
@@ -188,15 +202,112 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun closeChat() {
     val id = _ui.value.currentSession ?: return
     client.send(ClientMessages.detach(id))
-    _ui.update { it.copy(currentSession = null, chat = ChatState()) }
+    _ui.update { it.copy(currentSession = null, chat = ChatState()).clearSessionExtras() }
     client.send(ClientMessages.listSessions())
   }
 
+  /** Sends the draft plus any pending images/files; attachments alone are allowed (empty message). */
   fun sendPrompt(text: String) {
     val id = _ui.value.currentSession ?: return
-    if (text.isBlank()) return
-    if (!client.send(ClientMessages.prompt(id, text.trim()))) _ui.update { it.copy(error = "Not connected.") }
+    val attachments = _ui.value.attachments
+    val message = text.trim()
+    if (message.isEmpty() && attachments.isEmpty()) return
+    val images = attachments.mapNotNull { it.asPromptImage() }
+    val files = attachments.mapNotNull { it.asPromptFile() }
+    if (!client.send(ClientMessages.prompt(id, message, images = images, attachments = files))) {
+      _ui.update { it.copy(error = "Not connected.") }
+    } else if (attachments.isNotEmpty()) {
+      _ui.update { it.copy(attachments = emptyList()) }
+    }
   }
+
+  fun addImageAttachment(uri: Uri) {
+    val key = nextAttachmentKey()
+    viewModelScope.launch {
+      val result = withContext(Dispatchers.IO) { AttachmentReader.readImage(getApplication(), uri, key) }
+      addAttachmentResult(result, AttachmentKind.Image)
+    }
+  }
+
+  fun addFileAttachment(uri: Uri) {
+    val key = nextAttachmentKey()
+    viewModelScope.launch {
+      val result = withContext(Dispatchers.IO) { AttachmentReader.readFile(getApplication(), uri, key) }
+      addAttachmentResult(result, AttachmentKind.File)
+    }
+  }
+
+  private fun nextAttachmentKey(): String = "att-${++attachmentSeq}"
+
+  private fun addAttachmentResult(result: AttachmentReadResult, kind: AttachmentKind) {
+    when (result) {
+      is AttachmentReadResult.Failed -> _ui.update { it.copy(error = result.error.message) }
+      is AttachmentReadResult.Ready -> _ui.update { state ->
+        val rejection = AttachmentRules.reject(state.attachments, kind, result.attachment.size)
+        if (rejection != null) state.copy(error = rejection.message)
+        else state.copy(attachments = state.attachments + result.attachment, error = null)
+      }
+    }
+  }
+
+  fun removeAttachment(key: String) =
+    _ui.update { it.copy(attachments = it.attachments.filterNot { attachment -> attachment.key == key }) }
+
+  fun togglePlanMode() {
+    val id = _ui.value.currentSession ?: return
+    if (_ui.value.chat.ended) return
+    val current = _ui.value.sessions.firstOrNull { it.sessionId == id }?.planMode == true
+    if (!client.send(ClientMessages.planMode(id, !current, id = "plan:$id"))) {
+      _ui.update { it.copy(error = "Not connected.") }
+    }
+  }
+
+  /** Ask the PC to improve the draft; never sends the message. */
+  fun enhanceDraft(draft: String) {
+    val id = _ui.value.currentSession ?: return
+    if (draft.isBlank() || _ui.value.enhancePending) return
+    _ui.update { it.copy(enhancePending = true, enhancedDraft = null, error = null) }
+    if (!client.send(ClientMessages.enhance(id, draft, id = "enhance:$id"))) {
+      _ui.update { it.copy(enhancePending = false, error = "Not connected.") }
+    }
+  }
+
+  fun consumeEnhancedDraft() = _ui.update { it.copy(enhancedDraft = null) }
+
+  fun refreshScheduled() {
+    val id = _ui.value.currentSession ?: return
+    _ui.update { it.copy(scheduled = it.scheduled.copy(loading = true, error = null)) }
+    if (!client.send(ClientMessages.listScheduled(id, id = "schedule:list:$id"))) {
+      _ui.update { it.copy(scheduled = it.scheduled.copy(loading = false, error = "Not connected.")) }
+    }
+  }
+
+  fun scheduleMessage(message: String, at: Long) {
+    val id = _ui.value.currentSession ?: return
+    if (_ui.value.scheduled.adding) return
+    _ui.update { it.copy(scheduled = it.scheduled.copy(adding = true, error = null)) }
+    if (!client.send(ClientMessages.scheduleMessage(id, message, at, id = "schedule:add:$id"))) {
+      _ui.update { it.copy(scheduled = it.scheduled.copy(adding = false, error = "Not connected.")) }
+    }
+  }
+
+  fun cancelScheduled(itemId: String) {
+    val id = _ui.value.currentSession ?: return
+    if (_ui.value.scheduled.cancelling != null) return
+    _ui.update { it.copy(scheduled = it.scheduled.copy(cancelling = itemId, error = null)) }
+    if (!client.send(ClientMessages.cancelScheduled(id, itemId, id = "schedule:cancel:$id"))) {
+      _ui.update { it.copy(scheduled = it.scheduled.copy(cancelling = null, error = "Not connected.")) }
+    }
+  }
+
+  fun consumeScheduledAdded() =
+    _ui.update { it.copy(scheduled = it.scheduled.copy(justAdded = null)) }
+
+  fun setVoiceListening(on: Boolean) =
+    _ui.update { it.copy(voiceListening = on, voiceNotice = if (on) null else it.voiceNotice) }
+
+  fun setVoiceNotice(text: String?) =
+    _ui.update { it.copy(voiceNotice = text) }
 
   fun abort() {
     _ui.value.currentSession?.let { client.send(ClientMessages.abort(it)) }
@@ -354,8 +465,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
   }
 
+  /** Sharing a file from the list: fetch it, then hand it to the system share sheet. */
+  fun shareArtifact(item: ArtifactItem) {
+    _ui.update { it.copy(artifacts = it.artifacts.requesting(item.id, OpenMode.Share)) }
+    if (!client.send(ClientMessages.getArtifact(item.id))) {
+      _ui.update { it.copy(artifacts = it.artifacts.copy(opening = null, mode = OpenMode.Default, error = "You're not connected to your PC right now.")) }
+    }
+  }
+
   /** The file went to another app. */
   fun artifactLaunched() = _ui.update { it.copy(artifacts = it.artifacts.launched()) }
+
+  fun artifactShared() = _ui.update { it.copy(artifacts = it.artifacts.launched()) }
+
+  fun artifactShareFailed() = _ui.update { it.copy(artifacts = it.artifacts.shareFailed()) }
 
   /** No app could open it: show our viewer with an explanation. */
   fun artifactNoApp() = _ui.update { it.copy(artifacts = it.artifacts.noAppFound()) }

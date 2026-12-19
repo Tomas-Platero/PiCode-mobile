@@ -111,17 +111,24 @@ private fun ChatState.onMessageEnd(message: JsonObject?): ChatState {
   message ?: return this
   return when (message.str("role")) {
     "user" -> {
+      val blocks = message.blocks()
+      val parsed = parseUserFiles(blocks.joinText("text"))
+      val images = blocks.images()
+      if (parsed.text.isBlank() && images.isEmpty() && parsed.files.isEmpty()) return this
       val (key, state) = allocate("m")
-      state.copy(items = state.items + UserMessage(key, message.blocks().joinText("text")))
+      state.copy(items = state.items + UserMessage(key, parsed.text, images, parsed.files))
     }
     "assistant" -> finishAssistant(message)
     "toolResult" -> {
       val id = message.str("toolCallId") ?: return this
+      val blocks = message.blocks()
+      val images = blocks.images()
       updateTool(id) {
         it.copy(
           status = if (message.bool("isError") == true) ToolStatus.Failed else ToolStatus.Done,
-          output = message.blocks().joinText("text").ifEmpty { it.output },
+          output = blocks.joinText("text").ifEmpty { it.output },
           durationMs = message.long("durationMs") ?: it.durationMs,
+          images = images.ifEmpty { it.images },
         )
       }
     }
@@ -133,6 +140,7 @@ private fun ChatState.finishAssistant(message: JsonObject): ChatState {
   val blocks = message.blocks()
   val text = blocks.joinText("text")
   val thinking = blocks.joinText("thinking", "text")
+  val images = blocks.images()
 
   var state = this
   val index = state.items.indexOfLast { it is AssistantMessage && it.streaming }
@@ -141,12 +149,13 @@ private fun ChatState.finishAssistant(message: JsonObject): ChatState {
     val streamed = items[index] as AssistantMessage
     val finalText = text.ifEmpty { streamed.text }
     val finalThinking = thinking.ifEmpty { streamed.thinking }
-    if (finalText.isBlank() && finalThinking.isBlank()) items.removeAt(index) // tool-call-only turn: no empty bubble
-    else items[index] = streamed.copy(text = finalText, thinking = finalThinking, streaming = false)
+    val finalImages = images.ifEmpty { streamed.images }
+    if (finalText.isBlank() && finalThinking.isBlank() && finalImages.isEmpty()) items.removeAt(index) // tool-call-only turn: no empty bubble
+    else items[index] = streamed.copy(text = finalText, thinking = finalThinking, streaming = false, images = finalImages)
     state = state.copy(items = items)
-  } else if (text.isNotBlank() || thinking.isNotBlank()) {
+  } else if (text.isNotBlank() || thinking.isNotBlank() || images.isNotEmpty()) {
     val (key, allocated) = state.allocate("m")
-    state = allocated.copy(items = allocated.items + AssistantMessage(key, text, thinking, streaming = false))
+    state = allocated.copy(items = allocated.items + AssistantMessage(key, text, thinking, streaming = false, images = images))
   }
 
   // A failed request (bad key, rate limit, network) ends with an empty message: say so, or the chat just sits there.
@@ -178,12 +187,15 @@ private fun ChatState.onToolStart(event: JsonObject): ChatState {
 
 private fun ChatState.onToolEnd(event: JsonObject): ChatState {
   val id = event.str("toolCallId") ?: return this
-  val output = event.obj("result")?.blocks()?.joinText("text")
+  val resultBlocks = event.obj("result")?.blocks().orEmpty()
+  val output = resultBlocks.joinText("text")
+  val images = resultBlocks.images()
   return updateTool(id) {
     it.copy(
       status = if (event.bool("isError") == true) ToolStatus.Failed else ToolStatus.Done,
-      output = output?.ifEmpty { null } ?: it.output,
+      output = output.ifEmpty { null } ?: it.output,
       durationMs = event.long("durationMs") ?: it.durationMs,
+      images = images.ifEmpty { it.images },
     )
   }
 }
@@ -264,3 +276,11 @@ private fun JsonObject.blocks(): List<JsonObject> =
 
 private fun List<JsonObject>.joinText(type: String, field: String = type): String =
   filter { it.str("type") == type }.joinToString("") { it.str(field) ?: "" }
+
+/** Image blocks of a pi message: `{type:"image", data: base64, mimeType}`. */
+private fun List<JsonObject>.images(): List<ChatImage> =
+  mapNotNull { block ->
+    if (block.str("type") != "image") return@mapNotNull null
+    val data = block.str("data")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+    ChatImage(data, block.str("mimeType") ?: block.str("mime") ?: "image/jpeg")
+  }

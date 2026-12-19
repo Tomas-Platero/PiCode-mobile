@@ -234,4 +234,32 @@
     <plurals name="uptime_days">
         <item quantity="other">%1$d 日 %2$d 時間</item>
     </plurals>
+    <string name="controls_plan">プラン</string>
+    <string name="chat_attach_image">画像を添付</string>
+    <string name="chat_attach_file">ファイルを添付</string>
+    <string name="chat_enhance">メッセージを改善</string>
+    <string name="chat_voice">音声入力</string>
+    <string name="chat_remove_attachment">添付を削除</string>
+    <string name="attach_err_images_max">画像は最大 8 枚まで添付できます。</string>
+    <string name="attach_err_files_max">ファイルは最大 4 件まで添付できます。</string>
+    <string name="attach_err_image_size">画像が大きすぎます（最大 8 MB）。</string>
+    <string name="attach_err_file_size">ファイルが大きすぎます（最大 12 MB）。</string>
+    <string name="attach_err_total">添付ファイルの合計が大きすぎます（最大 20 MB）。</string>
+    <string name="attach_err_image_read">画像を読み込めませんでした。</string>
+    <string name="attach_err_file_read">ファイルを読み込めませんでした。</string>
+    <string name="voice_unavailable">この端末では音声入力を利用できません。</string>
+    <string name="voice_permission_denied">音声入力を使うには、マイクへのアクセスを許可してください。</string>
+    <string name="voice_failed">音声入力を聞き取れませんでした。もう一度お試しください。</string>
+    <string name="schedule_title">メッセージを予約</string>
+    <string name="schedule_message">メッセージ</string>
+    <string name="schedule_when">予定: %1$s</string>
+    <string name="schedule_quick_10">+10 分</string>
+    <string name="schedule_quick_hour">+1 時間</string>
+    <string name="schedule_quick_tomorrow">明日 9:00</string>
+    <string name="schedule_custom">日付と時刻を選択</string>
+    <string name="schedule_action">予約する</string>
+    <string name="schedule_upcoming">このチャットの予約</string>
+    <string name="schedule_loading">予約済みのメッセージを読み込んでいます…</string>
+    <string name="schedule_none">予約済みのメッセージはありません。</string>
+    <string name="schedule_added">メッセージを予約しました。</string>
 </resources>

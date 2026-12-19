@@ -58,6 +58,41 @@ fun slashSuggestions(draft: String, commands: List<SlashCommand>, limit: Int = 6
   return commands.filter { it.name.startsWith(prefix, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(limit)
 }
 
+private val PROVIDER_NAMES = mapOf(
+  "openai" to "OpenAI",
+  "anthropic" to "Anthropic",
+  "google" to "Google",
+  "deepseek" to "DeepSeek",
+  "openrouter" to "OpenRouter",
+  "opencode" to "OpenCode",
+  "xai" to "xAI",
+  "groq" to "Groq",
+  "mistral" to "Mistral",
+  "ollama" to "Ollama",
+  "unknown" to "Unknown",
+)
+
+/** A provider id made presentable: known brands keep their capitalization, other ids get title case. */
+fun providerLabel(provider: String): String {
+  val clean = provider.trim()
+  PROVIDER_NAMES[clean.lowercase()]?.let { return it }
+  return clean.split('-', '_', ' ', '.')
+    .filter { it.isNotEmpty() }
+    .joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+    .ifEmpty { clean }
+}
+
+/** Models filtered by provider; null means every provider. */
+fun modelsForProvider(models: List<ModelOption>, provider: String?): List<ModelOption> =
+  if (provider == null) models else models.filter { it.provider == provider }
+
+/** Filter chips for the model sheet: the current model's provider first, then the rest alphabetically. */
+fun providerFilters(models: List<ModelOption>, current: ModelOption?): List<String> {
+  val providers = models.map { it.provider }.distinct()
+  val currentProvider = current?.provider?.takeIf { it in providers }
+  return listOfNotNull(currentProvider) + providers.filter { it != currentProvider }.sortedBy { it.lowercase() }
+}
+
 private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
 
 private fun JsonObject.toModel(): ModelOption? {

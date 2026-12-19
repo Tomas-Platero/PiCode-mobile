@@ -2,6 +2,7 @@ package dev.picode.mobile.protocol
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -165,5 +166,76 @@ class MessagesTest {
     val result = parseServerMessage("""{"type":"host_action_result","action":"open_providers","handled":true}""")
     assertEquals(ServerMessage.HostActionResult("open_providers", true), result)
     assertEquals("""{"type":"host_action","action":"open_providers"}""", ClientMessages.openProviders())
+  }
+
+  @Test
+  fun planModeIsParsedAndOlderBridgesDefaultToOff() {
+    val sessions = parseServerMessage(
+      """{"type":"sessions","sessions":[
+        {"sessionId":"a","cwd":"/p","createdAt":1,"lastSeq":0,"exited":false,"planMode":true},
+        {"sessionId":"b","cwd":"/p","createdAt":1,"lastSeq":0,"exited":false}
+      ]}""",
+    ) as ServerMessage.Sessions
+    assertTrue(sessions.sessions[0].planMode)
+    assertFalse(sessions.sessions[1].planMode)
+    val updated = parseServerMessage(
+      """{"type":"session_updated","session":{"sessionId":"a","cwd":"/p","createdAt":1,"lastSeq":0,"exited":false,"planMode":true}}""",
+    ) as ServerMessage.SessionUpdated
+    assertTrue(updated.session.planMode)
+  }
+
+  @Test
+  fun promptCarriesImagesAndAttachmentsOnlyWhenPresent() {
+    val plain = Json.parseToJsonElement(ClientMessages.prompt("s1", "hi")).jsonObject["command"]!!.jsonObject
+    assertFalse(plain.containsKey("images"))
+    assertFalse(plain.containsKey("attachments"))
+
+    val command = Json.parseToJsonElement(
+      ClientMessages.prompt(
+        "s1",
+        "",
+        images = listOf(PromptImage("AAAA", "image/png")),
+        attachments = listOf(PromptFile("a.pdf", "application/pdf", "BBBB")),
+      ),
+    ).jsonObject["command"]!!.jsonObject
+    assertEquals("prompt", command["type"]?.jsonPrimitive?.content)
+    assertEquals("", command["message"]?.jsonPrimitive?.content)
+    val image = command["images"]!!.jsonArray.single().jsonObject
+    assertEquals("image", image["type"]?.jsonPrimitive?.content)
+    assertEquals("AAAA", image["data"]?.jsonPrimitive?.content)
+    assertEquals("image/png", image["mimeType"]?.jsonPrimitive?.content)
+    val file = command["attachments"]!!.jsonArray.single().jsonObject
+    assertEquals("a.pdf", file["name"]?.jsonPrimitive?.content)
+    assertEquals("application/pdf", file["mime"]?.jsonPrimitive?.content)
+    assertEquals("BBBB", file["data"]?.jsonPrimitive?.content)
+
+    val steer = Json.parseToJsonElement(ClientMessages.steer("s1", "go")).jsonObject["command"]!!.jsonObject
+    assertEquals("steer", steer["type"]?.jsonPrimitive?.content)
+    val followUp = Json.parseToJsonElement(ClientMessages.followUp("s1", "later")).jsonObject["command"]!!.jsonObject
+    assertEquals("follow_up", followUp["type"]?.jsonPrimitive?.content)
+  }
+
+  @Test
+  fun planEnhanceAndScheduleCommandsCarryTheirFields() {
+    val plan = Json.parseToJsonElement(ClientMessages.planMode("s1", true, id = "plan:s1")).jsonObject
+    assertEquals("plan:s1", plan["id"]?.jsonPrimitive?.content)
+    val planCommand = plan["command"]!!.jsonObject
+    assertEquals("plan_mode", planCommand["type"]?.jsonPrimitive?.content)
+    assertEquals(JsonPrimitive(true), planCommand["on"])
+
+    val enhance = Json.parseToJsonElement(ClientMessages.enhance("s1", "make it short", id = "enhance:s1")).jsonObject["command"]!!.jsonObject
+    assertEquals("enhance", enhance["type"]?.jsonPrimitive?.content)
+    assertEquals("make it short", enhance["draft"]?.jsonPrimitive?.content)
+
+    val schedule = Json.parseToJsonElement(ClientMessages.scheduleMessage("s1", "ping", 1700000000000, id = "schedule:add:s1")).jsonObject["command"]!!.jsonObject
+    assertEquals("schedule_message", schedule["type"]?.jsonPrimitive?.content)
+    assertEquals("ping", schedule["message"]?.jsonPrimitive?.content)
+    assertEquals(1700000000000L, schedule["at"]?.jsonPrimitive?.content?.toLong())
+
+    val list = Json.parseToJsonElement(ClientMessages.listScheduled("s1", id = "schedule:list:s1")).jsonObject["command"]!!.jsonObject
+    assertEquals("list_scheduled", list["type"]?.jsonPrimitive?.content)
+    val cancel = Json.parseToJsonElement(ClientMessages.cancelScheduled("s1", "item-1", id = "schedule:cancel:s1")).jsonObject["command"]!!.jsonObject
+    assertEquals("cancel_scheduled", cancel["type"]?.jsonPrimitive?.content)
+    assertEquals("item-1", cancel["id"]?.jsonPrimitive?.content)
   }
 }

@@ -249,4 +249,32 @@
         <item quantity="many">%1$d дней %2$d ч</item>
         <item quantity="other">%1$d дня %2$d ч</item>
     </plurals>
+    <string name="controls_plan">План</string>
+    <string name="chat_attach_image">Прикрепить изображение</string>
+    <string name="chat_attach_file">Прикрепить файл</string>
+    <string name="chat_enhance">Улучшить сообщение</string>
+    <string name="chat_voice">Голосовой ввод</string>
+    <string name="chat_remove_attachment">Удалить вложение</string>
+    <string name="attach_err_images_max">Можно прикрепить до 8 изображений.</string>
+    <string name="attach_err_files_max">Можно прикрепить до 4 файлов.</string>
+    <string name="attach_err_image_size">Это изображение слишком большое (макс. 8 МБ).</string>
+    <string name="attach_err_file_size">Этот файл слишком большой (макс. 12 МБ).</string>
+    <string name="attach_err_total">Вложения слишком большие вместе (макс. 20 МБ).</string>
+    <string name="attach_err_image_read">Не удалось прочитать это изображение.</string>
+    <string name="attach_err_file_read">Не удалось прочитать этот файл.</string>
+    <string name="voice_unavailable">Голосовой ввод недоступен на этом устройстве.</string>
+    <string name="voice_permission_denied">Разрешите доступ к микрофону, чтобы использовать голосовой ввод.</string>
+    <string name="voice_failed">Не удалось прослушать голос. Попробуйте ещё раз.</string>
+    <string name="schedule_title">Запланировать сообщение</string>
+    <string name="schedule_message">Сообщение</string>
+    <string name="schedule_when">Когда: %1$s</string>
+    <string name="schedule_quick_10">+10 мин</string>
+    <string name="schedule_quick_hour">+1 час</string>
+    <string name="schedule_quick_tomorrow">Завтра в 9:00</string>
+    <string name="schedule_custom">Выбрать дату и время</string>
+    <string name="schedule_action">Запланировать</string>
+    <string name="schedule_upcoming">Запланированные в этом чате</string>
+    <string name="schedule_loading">Загрузка запланированных сообщений…</string>
+    <string name="schedule_none">Нет запланированных сообщений.</string>
+    <string name="schedule_added">Сообщение запланировано.</string>
 </resources>

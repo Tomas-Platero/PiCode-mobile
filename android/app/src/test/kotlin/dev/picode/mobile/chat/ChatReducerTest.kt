@@ -268,4 +268,60 @@ class ChatReducerTest {
     val twice = ChatState().withHistory(messages).withHistory(messages)
     assertEquals(twice.items.size, twice.items.map { it.key }.toSet().size)
   }
+
+  @Test
+  fun aUserMessageWithImagesAndAttachedFilesIsParsedFromHistory() {
+    val messages = JsonArray(
+      listOf(
+        event(
+          """{"role":"user","content":[
+            {"type":"text","text":"Look at these"},
+            {"type":"image","data":"AAAA","mimeType":"image/png"},
+            {"type":"text","text":"\n\n[File attached: notes.pdf]\nPath on this computer: C:\\work\\notes.pdf"}
+          ]}""",
+        ),
+      ),
+    )
+    val user = ChatState().withHistory(messages).items.single() as UserMessage
+    assertEquals("Look at these", user.text)
+    assertEquals(listOf(ChatImage("AAAA", "image/png")), user.images)
+    assertEquals(listOf(AttachedFile("notes.pdf", "C:\\work\\notes.pdf")), user.files)
+  }
+
+  @Test
+  fun aUserMessageWithOnlyAnImageOrOnlyAFileIsKept() {
+    val onlyImage = ChatState().withHistory(
+      JsonArray(listOf(event("""{"role":"user","content":[{"type":"image","data":"BBBB","mimeType":"image/jpeg"}]}"""))),
+    ).items.single() as UserMessage
+    assertEquals("", onlyImage.text)
+    assertEquals(listOf(ChatImage("BBBB", "image/jpeg")), onlyImage.images)
+    assertTrue(onlyImage.files.isEmpty())
+
+    val onlyFile = ChatState().withHistory(
+      JsonArray(listOf(event("""{"role":"user","content":[{"type":"text","text":"\n\n[File attached: a.txt]\nPath on this computer: C:\\a.txt"}]}"""))),
+    ).items.single() as UserMessage
+    assertEquals("", onlyFile.text)
+    assertTrue(onlyFile.images.isEmpty())
+    assertEquals(listOf(AttachedFile("a.txt", "C:\\a.txt")), onlyFile.files)
+  }
+
+  @Test
+  fun assistantAndToolImagesAreKept() {
+    val answer = replay(
+      listOf(
+        event("""{"type":"message_start","message":{"role":"assistant"}}"""),
+        event("""{"type":"message_end","message":{"role":"assistant","content":[{"type":"image","data":"CCCC","mimeType":"image/jpeg"}],"stopReason":"stop"}}"""),
+      ),
+    ).items.single() as AssistantMessage
+    assertEquals("", answer.text)
+    assertEquals(listOf(ChatImage("CCCC", "image/jpeg")), answer.images)
+
+    val tool = replay(
+      listOf(
+        event("""{"type":"tool_execution_start","toolCallId":"t1","toolName":"read","args":{"path":"a.png"}}"""),
+        event("""{"type":"tool_execution_end","toolCallId":"t1","toolName":"read","result":{"content":[{"type":"image","data":"DDDD","mimeType":"image/webp"}]},"durationMs":5}"""),
+      ),
+    ).items.single() as ToolCall
+    assertEquals(listOf(ChatImage("DDDD", "image/webp")), tool.images)
+  }
 }

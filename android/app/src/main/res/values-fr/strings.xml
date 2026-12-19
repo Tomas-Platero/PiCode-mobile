@@ -244,4 +244,32 @@
         <item quantity="many">%1$d jours %2$d h</item>
         <item quantity="other">%1$d jours %2$d h</item>
     </plurals>
+    <string name="controls_plan">Plan</string>
+    <string name="chat_attach_image">Joindre une image</string>
+    <string name="chat_attach_file">Joindre un fichier</string>
+    <string name="chat_enhance">Améliorer le message</string>
+    <string name="chat_voice">Saisie vocale</string>
+    <string name="chat_remove_attachment">Retirer la pièce jointe</string>
+    <string name="attach_err_images_max">Vous pouvez joindre jusqu\'à 8 images.</string>
+    <string name="attach_err_files_max">Vous pouvez joindre jusqu\'à 4 fichiers.</string>
+    <string name="attach_err_image_size">Cette image est trop lourde (max. 8 Mo).</string>
+    <string name="attach_err_file_size">Ce fichier est trop lourd (max. 12 Mo).</string>
+    <string name="attach_err_total">Ces pièces jointes sont trop lourdes ensemble (max. 20 Mo).</string>
+    <string name="attach_err_image_read">Impossible de lire cette image.</string>
+    <string name="attach_err_file_read">Impossible de lire ce fichier.</string>
+    <string name="voice_unavailable">La saisie vocale n\'est pas disponible sur cet appareil.</string>
+    <string name="voice_permission_denied">Autorisez l\'accès au micro pour utiliser la saisie vocale.</string>
+    <string name="voice_failed">La saisie vocale n\'a pas pu écouter. Réessayez.</string>
+    <string name="schedule_title">Programmer un message</string>
+    <string name="schedule_message">Message</string>
+    <string name="schedule_when">Quand : %1$s</string>
+    <string name="schedule_quick_10">+10 min</string>
+    <string name="schedule_quick_hour">+1 heure</string>
+    <string name="schedule_quick_tomorrow">Demain à 9:00</string>
+    <string name="schedule_custom">Choisir la date et l\'heure</string>
+    <string name="schedule_action">Programmer</string>
+    <string name="schedule_upcoming">Programmés pour cette conversation</string>
+    <string name="schedule_loading">Chargement des messages programmés…</string>
+    <string name="schedule_none">Aucun message programmé.</string>
+    <string name="schedule_added">Message programmé.</string>
 </resources>

@@ -1,9 +1,15 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.artifacts.ArtifactsState
+import dev.picode.mobile.artifacts.OpenMode
+import dev.picode.mobile.chat.AttachmentKind
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
+import dev.picode.mobile.chat.PendingAttachment
+import dev.picode.mobile.chat.ScheduledState
 import dev.picode.mobile.chat.withHistory
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.protocol.ArtifactFile
 import dev.picode.mobile.protocol.FolderEntry
 import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
@@ -21,8 +27,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SyncRulesTest {
-  private fun session(id: String, running: Boolean = false, exited: Boolean = false, activity: Long = 0, owner: SessionOwner? = null) =
-    SessionInfo(id, "/p/$id", null, 1, 0, exited, running, activity, owner)
+  private fun session(id: String, running: Boolean = false, exited: Boolean = false, activity: Long = 0, owner: SessionOwner? = null, planMode: Boolean = false) =
+    SessionInfo(id, "/p/$id", null, 1, 0, exited, running, activity, owner, planMode)
 
   private fun inChat(id: String) = UiState(sessions = listOf(session(id)), currentSession = id, authed = true)
 
@@ -280,5 +286,116 @@ class SyncRulesTest {
     val hinted = inChat("s1").copy(providerHint = ProviderHint.OpenedOnPc)
     val other = hinted.applyServer(reply("state:s2", """{"model":{"id":"m","name":"M","provider":"nan"}}""").let { ServerMessage.Response("s2", "state:s2", it.response) })
     assertEquals(ProviderHint.OpenedOnPc, other.providerHint)
+  }
+
+  private fun failedResponse(id: String, error: String, sessionId: String = "s1") =
+    ServerMessage.Response(
+      sessionId,
+      id,
+      Json.parseToJsonElement("""{"type":"response","success":false,"error":"$error"}""").jsonObject,
+    )
+
+  @Test
+  fun planModeTravelsInSessionsAndUpdatesFromTheResponse() {
+    val listed = UiState().applyServer(ServerMessage.Sessions(listOf(session("s1", planMode = true))))
+    assertTrue(listed.sessions.single().planMode)
+    val updated = listed.applyServer(ServerMessage.SessionUpdated(session("s1", planMode = false)))
+    assertFalse(updated.sessions.single().planMode)
+
+    val open = inChat("s1").copy(sessions = listOf(session("s1")))
+    val on = open.applyServer(reply("plan:s1", """{"on":true}"""))
+    assertTrue(on.sessions.single().planMode)
+    val failed = open.applyServer(failedResponse("plan:s1", "not allowed"))
+    assertFalse(failed.sessions.single().planMode)
+    assertEquals("Not allowed.", failed.error)
+  }
+
+  @Test
+  fun enhanceReplacesTheDraftOnlyWhenTheAnswerHasText() {
+    val pending = inChat("s1").copy(enhancePending = true)
+    val improved = pending.applyServer(reply("enhance:s1", """{"text":"Better wording"}"""))
+    assertFalse(improved.enhancePending)
+    assertEquals("Better wording", improved.enhancedDraft)
+
+    val unchanged = pending.applyServer(reply("enhance:s1", """{"text":""}"""))
+    assertFalse(unchanged.enhancePending)
+    assertNull(unchanged.enhancedDraft)
+
+    val failed = pending.applyServer(failedResponse("enhance:s1", "boom"))
+    assertFalse(failed.enhancePending)
+    assertEquals("Boom.", failed.error)
+
+    val otherSession = pending.applyServer(reply("enhance:s2", """{"text":"x"}""").let { ServerMessage.Response("s2", "enhance:s2", it.response) })
+    assertTrue(otherSession.enhancePending)
+    assertNull(otherSession.enhancedDraft)
+  }
+
+  @Test
+  fun scheduledListAddAndCancelUpdateTheState() {
+    val open = inChat("s1")
+    val listed = open.applyServer(
+      reply("schedule:list:s1", """{"items":[{"id":"b","message":"later","at":2000},{"id":"a","message":"soon","at":1000}]}"""),
+    )
+    assertEquals(listOf("a", "b"), listed.scheduled.items.map { it.id })
+
+    val added = listed.copy(scheduled = listed.scheduled.copy(adding = true))
+      .applyServer(reply("schedule:add:s1", """{"item":{"id":"c","message":"third","at":1500}}"""))
+    assertEquals(listOf("a", "c", "b"), added.scheduled.items.map { it.id })
+    assertEquals("c", added.scheduled.justAdded?.id)
+    assertFalse(added.scheduled.adding)
+
+    val cancelling = added.copy(scheduled = added.scheduled.copy(cancelling = "b", justAdded = null))
+    val cancelled = cancelling.applyServer(reply("schedule:cancel:s1", """{"cancelled":true}"""))
+    assertEquals(listOf("a", "c"), cancelled.scheduled.items.map { it.id })
+    assertNull(cancelled.scheduled.cancelling)
+
+    val refused = cancelling.applyServer(reply("schedule:cancel:s1", """{"cancelled":false}"""))
+    assertEquals(3, refused.scheduled.items.size)
+    assertNull(refused.scheduled.cancelling)
+
+    val listFailed = open.copy(scheduled = ScheduledState(loading = true)).applyServer(failedResponse("schedule:list:s1", "offline"))
+    assertFalse(listFailed.scheduled.loading)
+    assertEquals("Offline.", listFailed.scheduled.error)
+
+    val addFailed = open.copy(scheduled = ScheduledState(adding = true)).applyServer(failedResponse("schedule:add:s1", "busy"))
+    assertFalse(addFailed.scheduled.adding)
+    assertEquals("Busy.", addFailed.scheduled.error)
+  }
+
+  @Test
+  fun switchingOrClosingTheChatClearsItsAttachmentsEnhanceScheduleAndVoice() {
+    val pendingAttachment = PendingAttachment("k", AttachmentKind.File, "a.txt", "text/plain", "AAAA", 3)
+    val open = inChat("s1").copy(
+      attachments = listOf(pendingAttachment),
+      enhancePending = true,
+      enhancedDraft = "improved",
+      scheduled = ScheduledState(loading = true),
+      voiceListening = true,
+      voiceNotice = "Voice input could not listen. Try again.",
+    )
+    val switched = open.applyServer(ServerMessage.SessionCreated(session("s2")))
+    assertTrue(switched.attachments.isEmpty())
+    assertFalse(switched.enhancePending)
+    assertNull(switched.enhancedDraft)
+    assertFalse(switched.scheduled.loading)
+    assertFalse(switched.voiceListening)
+    assertNull(switched.voiceNotice)
+
+    val closed = open.applyServer(ServerMessage.SessionClosed("s1"))
+    assertTrue(closed.attachments.isEmpty())
+    assertFalse(closed.enhancePending)
+    assertNull(closed.enhancedDraft)
+    assertFalse(closed.voiceListening)
+  }
+
+  @Test
+  fun aFileFetchedForSharingKeepsShareModeUntilTheSheetOpens() {
+    val file = ArtifactFile("0123456789abcdef01234567", "a.png", "image/png", 3, byteArrayOf(1, 2, 3))
+    val ui = UiState(artifacts = ArtifactsState(opening = file.id, mode = OpenMode.Share))
+      .applyServer(ServerMessage.ArtifactOpened(file))
+    assertEquals(file, ui.artifacts.opened)
+    assertEquals(OpenMode.Share, ui.artifacts.mode)
+    assertNull(ui.artifacts.opening)
+    assertFalse(ui.artifacts.showViewer)
   }
 }

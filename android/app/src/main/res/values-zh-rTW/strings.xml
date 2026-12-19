@@ -234,4 +234,32 @@
     <plurals name="uptime_days">
         <item quantity="other">%1$d 天 %2$d 小時</item>
     </plurals>
+    <string name="controls_plan">計畫</string>
+    <string name="chat_attach_image">附加圖片</string>
+    <string name="chat_attach_file">附加檔案</string>
+    <string name="chat_enhance">改善訊息</string>
+    <string name="chat_voice">語音輸入</string>
+    <string name="chat_remove_attachment">移除附件</string>
+    <string name="attach_err_images_max">最多可以附加 8 張圖片。</string>
+    <string name="attach_err_files_max">最多可以附加 4 個檔案。</string>
+    <string name="attach_err_image_size">圖片太大（上限 8 MB）。</string>
+    <string name="attach_err_file_size">檔案太大（上限 12 MB）。</string>
+    <string name="attach_err_total">這些附件合計太大（上限 20 MB）。</string>
+    <string name="attach_err_image_read">無法讀取這張圖片。</string>
+    <string name="attach_err_file_read">無法讀取這個檔案。</string>
+    <string name="voice_unavailable">此裝置不支援語音輸入。</string>
+    <string name="voice_permission_denied">請允許麥克風存取以使用語音輸入。</string>
+    <string name="voice_failed">語音輸入無法聆聽，請再試一次。</string>
+    <string name="schedule_title">排程訊息</string>
+    <string name="schedule_message">訊息</string>
+    <string name="schedule_when">時間：%1$s</string>
+    <string name="schedule_quick_10">+10 分鐘</string>
+    <string name="schedule_quick_hour">+1 小時</string>
+    <string name="schedule_quick_tomorrow">明天 9:00</string>
+    <string name="schedule_custom">選擇日期與時間</string>
+    <string name="schedule_action">排程</string>
+    <string name="schedule_upcoming">此對話的排程訊息</string>
+    <string name="schedule_loading">正在載入排程訊息…</string>
+    <string name="schedule_none">沒有排程訊息。</string>
+    <string name="schedule_added">訊息已排程。</string>
 </resources>
