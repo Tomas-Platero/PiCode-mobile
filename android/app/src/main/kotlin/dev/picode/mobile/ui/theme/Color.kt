@@ -30,4 +30,22 @@ object PiCodeColors {
   val Added = Color(0xFF73C991) // gitDecoration.addedResourceForeground
   val Warning = Color(0xFFFBBF24) // usage above 80 %; amber reads on the dark surfaces
   val Danger = Color(0xFFF87171) // not defined by the PiCode theme; chosen to read on its dark surfaces
+
+  // "PiCode Midnight Glass": the chat screen's softer night palette and translucent surfaces.
+  val MidnightBottom = Color(0xFF070D1B)
+  val Glass = Color(0xFF0B1222)
+  val GlassTranslucent = Color(0xCC0B1222)
+  val GlassStrong = Color(0xF20B1222)
+  val GlassField = Color(0x99050A14)
+  val GlassBorder = Color(0x1AFFFFFF)
+  val GlassBorderStrong = Color(0x2EFFFFFF)
+  val CodePanel = Color(0xFF040812)
+  val OverlaySurface = Color(0x0DFFFFFF)
+  val DockTop = Color(0xF20B1222)
+  val DockBottom = Color(0xF2070D1B)
+  val UserBubbleStart = Color(0xFF1D4ED8)
+  val UserBubbleEnd = Color(0xFF1E3A8A)
+  val ThinkingText = Color(0xFFFDE68A)
+  val WarningSoft = Color(0x24FBBF24)
+  val DangerSoft = Color(0x24F87171)
 }

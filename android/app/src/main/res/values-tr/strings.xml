@@ -15,6 +15,7 @@
     <string name="action_replay">Yeniden oynat</string>
     <string name="action_allow">İzin ver</string>
     <string name="action_send">Gönder</string>
+    <string name="chat_stop">Durdur</string>
     <string name="action_deny">Reddet</string>
     <string name="action_cancel">İptal</string>
     <string name="action_check_again">Yeniden denetle</string>

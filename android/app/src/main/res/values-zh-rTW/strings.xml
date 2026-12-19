@@ -15,6 +15,7 @@
     <string name="action_replay">重播</string>
     <string name="action_allow">允許</string>
     <string name="action_send">傳送</string>
+    <string name="chat_stop">停止</string>
     <string name="action_deny">拒絕</string>
     <string name="action_cancel">取消</string>
     <string name="action_check_again">再檢查一次</string>

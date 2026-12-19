@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -47,9 +49,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.picode.mobile.chat.CodeBlock
 import dev.picode.mobile.chat.ColumnAlign
-import dev.picode.mobile.chat.TableBlock
 import dev.picode.mobile.chat.Heading
 import dev.picode.mobile.chat.ListBlock
 import dev.picode.mobile.chat.MdBlock
@@ -57,24 +59,26 @@ import dev.picode.mobile.chat.Paragraph
 import dev.picode.mobile.chat.Quote
 import dev.picode.mobile.chat.Rule
 import dev.picode.mobile.chat.Span
+import dev.picode.mobile.chat.TableBlock
 import dev.picode.mobile.chat.parseMarkdown
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 import kotlinx.coroutines.launch
 
-/** Renders model output. Re-parsed on every streamed delta: the parser is cheap and never throws. */
+/** Renders model output with the chat's reading styles. Re-parsed on every streamed delta. */
 @Composable
-fun MarkdownText(text: String, modifier: Modifier = Modifier) {
+fun MarkdownText(text: String, modifier: Modifier = Modifier, textStyle: TextStyle? = null) {
   val blocks = remember(text) { parseMarkdown(text) }
+  val body = textStyle ?: MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp, letterSpacing = 0.1.sp)
   Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    blocks.forEach { Block(it) }
+    blocks.forEach { Block(it, body) }
   }
 }
 
 @Composable
-private fun Block(block: MdBlock) {
+private fun Block(block: MdBlock, body: TextStyle) {
   when (block) {
-    is Paragraph -> Text(inline(block.spans), style = MaterialTheme.typography.bodyLarge)
+    is Paragraph -> Text(inline(block.spans), style = body, color = PiCodeColors.Foreground)
     is Heading ->
       Text(
         inline(block.spans),
@@ -82,58 +86,76 @@ private fun Block(block: MdBlock) {
           1 -> MaterialTheme.typography.titleLarge
           2 -> MaterialTheme.typography.titleMedium
           else -> MaterialTheme.typography.titleSmall
-        },
+        }.copy(lineHeight = when (block.level) { 1 -> 30.sp; 2 -> 24.sp; else -> 21.sp }),
         fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 4.dp),
       )
     is CodeBlock -> CodeCard(block)
     is ListBlock ->
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         block.items.forEachIndexed { index, item ->
-          Row {
-            Text(if (block.ordered) "${index + 1}." else "•", color = PiCodeColors.Muted, modifier = Modifier.width(26.dp))
-            Text(inline(item), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+          Row(verticalAlignment = Alignment.Top) {
+            Text(
+              if (block.ordered) "${index + 1}." else "•",
+              color = PiCodeColors.Accent,
+              fontWeight = FontWeight.SemiBold,
+              style = body,
+              modifier = Modifier.width(24.dp),
+            )
+            Text(inline(item), style = body, color = PiCodeColors.Foreground, modifier = Modifier.weight(1f))
           }
         }
       }
-    is Quote ->
-      Row(Modifier.height(IntrinsicSize.Min)) {
-        Box(Modifier.width(3.dp).fillMaxHeight().background(PiCodeColors.Selection))
+    is Quote -> {
+      val shape = RoundedCornerShape(12.dp)
+      Row(
+        Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Accent.copy(alpha = 0.06f))
+          .height(IntrinsicSize.Min),
+      ) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(PiCodeColors.Accent.copy(alpha = 0.75f)))
         Text(
           inline(block.spans),
           color = PiCodeColors.Muted,
-          style = MaterialTheme.typography.bodyLarge,
-          modifier = Modifier.padding(start = 12.dp),
+          style = body,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         )
       }
-    is TableBlock -> TableCard(block)
-    Rule -> HorizontalDivider(color = PiCodeColors.Border)
+    }
+    is TableBlock -> TableCard(block, body)
+    Rule -> HorizontalDivider(color = PiCodeColors.GlassBorder)
   }
 }
 
 /** A pipe table: columns share the width, or scroll sideways when they would get too narrow to read. */
 @Composable
-private fun TableCard(block: TableBlock) {
-  val shape = RoundedCornerShape(10.dp)
-  BoxWithConstraints(Modifier.fillMaxWidth().clip(shape).border(1.dp, PiCodeColors.Border, shape)) {
+private fun TableCard(block: TableBlock, body: TextStyle) {
+  val shape = RoundedCornerShape(14.dp)
+  BoxWithConstraints(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent)
+      .border(1.dp, PiCodeColors.GlassBorder, shape),
+  ) {
     val columns = block.header.size.coerceAtLeast(1)
     val cellWidth = maxOf(120.dp, maxWidth / columns)
     Column(Modifier.horizontalScroll(rememberScrollState())) {
-      TableRow(block.header, block.align, cellWidth, header = true)
+      TableRow(block.header, block.align, cellWidth, header = true, body = body)
       block.rows.forEach {
-        HorizontalDivider(color = PiCodeColors.Border)
-        TableRow(it, block.align, cellWidth, header = false)
+        HorizontalDivider(color = PiCodeColors.GlassBorder)
+        TableRow(it, block.align, cellWidth, header = false, body = body)
       }
     }
   }
 }
 
 @Composable
-private fun TableRow(cells: List<List<Span>>, align: List<ColumnAlign>, cellWidth: androidx.compose.ui.unit.Dp, header: Boolean) {
-  Row(Modifier.background(if (header) PiCodeColors.Sidebar else PiCodeColors.Surface).height(IntrinsicSize.Min)) {
+private fun TableRow(cells: List<List<Span>>, align: List<ColumnAlign>, cellWidth: androidx.compose.ui.unit.Dp, header: Boolean, body: TextStyle) {
+  Row(
+    Modifier.background(if (header) Color.White.copy(alpha = 0.06f) else Color.Transparent).height(IntrinsicSize.Min),
+  ) {
     cells.forEachIndexed { c, spans ->
       Text(
         inline(spans),
-        style = MaterialTheme.typography.bodyMedium,
+        style = body.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        color = if (header) PiCodeColors.Foreground else PiCodeColors.Foreground.copy(alpha = 0.92f),
         fontWeight = if (header) FontWeight.SemiBold else null,
         textAlign = when (align.getOrNull(c)) {
           ColumnAlign.Center -> TextAlign.Center
@@ -148,29 +170,44 @@ private fun TableRow(cells: List<List<Span>>, align: List<ColumnAlign>, cellWidt
 
 @Composable
 private fun CodeCard(block: CodeBlock) {
-  val shape = RoundedCornerShape(10.dp)
+  val shape = RoundedCornerShape(16.dp)
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
   var copied by remember { mutableStateOf(false) }
+  val pillShape = RoundedCornerShape(50)
 
-  Column(Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)) {
+  Column(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.CodePanel)
+      .border(1.dp, PiCodeColors.GlassBorder, shape),
+  ) {
     Row(
-      Modifier.fillMaxWidth().background(PiCodeColors.Sidebar).padding(start = 12.dp),
+      Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.04f)).padding(horizontal = 12.dp, vertical = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       Text(
         block.language.ifBlank { "code" },
-        color = PiCodeColors.Muted,
-        style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier.weight(1f),
+        color = PiCodeColors.Accent,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.clip(pillShape).background(PiCodeColors.Accent.copy(alpha = 0.12f))
+          .border(1.dp, PiCodeColors.Accent.copy(alpha = 0.25f), pillShape)
+          .padding(horizontal = 9.dp, vertical = 3.dp),
       )
-      TextButton(
-        onClick = {
-          scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("code", block.code))) }
-          copied = true
-        },
+      Box(Modifier.weight(1f))
+      Box(
+        Modifier.clip(pillShape).background(Color.White.copy(alpha = 0.06f))
+          .border(1.dp, PiCodeColors.GlassBorder, pillShape)
+          .clickable {
+            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("code", block.code))) }
+            copied = true
+          }
+          .padding(horizontal = 10.dp, vertical = 4.dp),
       ) {
-        Text(if (copied) stringResource(R.string.action_copied) else stringResource(R.string.action_copy), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelMedium)
+        Text(
+          if (copied) stringResource(R.string.action_copied) else stringResource(R.string.action_copy),
+          color = PiCodeColors.Accent,
+          style = MaterialTheme.typography.labelSmall,
+        )
       }
     }
     // Code never wraps: a horizontal scroll keeps columns aligned, like in the editor.
@@ -179,7 +216,7 @@ private fun CodeCard(block: CodeBlock) {
       style = CodeTextStyle,
       color = PiCodeColors.Foreground,
       softWrap = false,
-      modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
+      modifier = Modifier.horizontalScroll(rememberScrollState()).padding(14.dp),
     )
   }
 }
@@ -191,7 +228,8 @@ private fun inline(spans: List<Span>): AnnotatedString =
         fontWeight = if (span.bold) FontWeight.Bold else null,
         fontStyle = if (span.italic) FontStyle.Italic else null,
         fontFamily = if (span.code) FontFamily.Monospace else null,
-        background = if (span.code) PiCodeColors.Selection else androidx.compose.ui.graphics.Color.Unspecified,
+        background = if (span.code) Color(0x1F3B82F6) else Color.Unspecified,
+        color = if (span.code) Color(0xFFBFDBFE) else Color.Unspecified,
       )
       val link = span.link
       if (link != null) {

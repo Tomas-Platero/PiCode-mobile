@@ -16,6 +16,7 @@
     <string name="action_replay">Replay</string>
     <string name="action_allow">Allow</string>
     <string name="action_send">Send</string>
+    <string name="chat_stop">Stop</string>
     <string name="action_deny">Deny</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_check_again">Check again</string>

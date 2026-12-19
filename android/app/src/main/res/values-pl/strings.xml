@@ -15,6 +15,7 @@
     <string name="action_replay">Powtórz</string>
     <string name="action_allow">Zezwól</string>
     <string name="action_send">Wyślij</string>
+    <string name="chat_stop">Zatrzymaj</string>
     <string name="action_deny">Odmów</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_check_again">Sprawdź ponownie</string>

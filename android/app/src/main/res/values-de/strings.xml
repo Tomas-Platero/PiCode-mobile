@@ -15,6 +15,7 @@
     <string name="action_replay">Nochmal</string>
     <string name="action_allow">Erlauben</string>
     <string name="action_send">Senden</string>
+    <string name="chat_stop">Stoppen</string>
     <string name="action_deny">Ablehnen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_check_again">Erneut prüfen</string>

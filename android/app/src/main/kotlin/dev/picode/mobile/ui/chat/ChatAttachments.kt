@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,17 +71,17 @@ internal fun decodeChatBitmap(base64: String): Bitmap? = try {
 @Composable
 fun ChatImageThumb(image: ChatImage, modifier: Modifier = Modifier) {
   val bitmap = remember(image.data) { decodeChatBitmap(image.data) }
-  val shape = RoundedCornerShape(12.dp)
+  val shape = RoundedCornerShape(14.dp)
   if (bitmap != null) {
     Image(
       bitmap = bitmap.asImageBitmap(),
       contentDescription = stringResource(R.string.kind_image),
       contentScale = ContentScale.Crop,
-      modifier = modifier.clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape),
+      modifier = modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorderStrong, shape),
     )
   } else {
     Box(
-      modifier.clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape),
+      modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorderStrong, shape),
       contentAlignment = Alignment.Center,
     ) { Text("🖼", style = MaterialTheme.typography.titleLarge) }
   }
@@ -91,12 +90,12 @@ fun ChatImageThumb(image: ChatImage, modifier: Modifier = Modifier) {
 @Composable
 fun ChatImages(images: List<ChatImage>, modifier: Modifier = Modifier, size: Dp = 160.dp) {
   if (images.isEmpty()) return
-  Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+  Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     images.forEach { ChatImageThumb(it, Modifier.size(size)) }
   }
 }
 
-/** Files attached to a user message: tap one to copy its path on the PC. */
+/** Files attached to a user message: translucent chips inside the blue bubble; tap to copy the PC path. */
 @Composable
 fun UserFileCards(files: List<AttachedFile>, modifier: Modifier = Modifier) {
   if (files.isEmpty()) return
@@ -105,9 +104,10 @@ fun UserFileCards(files: List<AttachedFile>, modifier: Modifier = Modifier) {
   Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
     files.forEach { file ->
       var copied by remember(file.name, file.path) { mutableStateOf(false) }
-      val shape = RoundedCornerShape(10.dp)
+      val shape = RoundedCornerShape(12.dp)
       Row(
-        Modifier.clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
+        Modifier.clip(shape).background(Color.White.copy(alpha = 0.10f))
+          .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
           .clickable {
             scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("file path", file.path))) }
             copied = true
@@ -117,9 +117,9 @@ fun UserFileCards(files: List<AttachedFile>, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Text("📄", style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.weight(1f)) {
-          Text(file.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-          if (copied) Text(stringResource(R.string.action_copied), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+          Text(file.name, style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+          if (copied) Text(stringResource(R.string.action_copied), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
         }
       }
     }
@@ -130,27 +130,30 @@ fun UserFileCards(files: List<AttachedFile>, modifier: Modifier = Modifier) {
 fun PendingAttachmentsRow(attachments: List<PendingAttachment>, onRemove: (String) -> Unit, modifier: Modifier = Modifier) {
   if (attachments.isEmpty()) return
   Row(
-    modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     attachments.forEach { attachment ->
       when (attachment.kind) {
         AttachmentKind.Image -> Box {
-          ChatImageThumb(ChatImage(attachment.data, attachment.mime), Modifier.size(64.dp))
-          RemoveButton(onClick = { onRemove(attachment.key) }, modifier = Modifier.align(Alignment.TopEnd))
+          ChatImageThumb(ChatImage(attachment.data, attachment.mime), Modifier.size(68.dp))
+          RemoveButton(onClick = { onRemove(attachment.key) }, modifier = Modifier.align(Alignment.TopEnd).padding(3.dp))
         }
         AttachmentKind.File -> {
-          val shape = RoundedCornerShape(10.dp)
+          val shape = RoundedCornerShape(14.dp)
           Row(
-            Modifier.clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
-              .padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorder, shape)
+              .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
           ) {
-            Text("📄", style = MaterialTheme.typography.titleMedium)
-            Column(Modifier.widthIn(max = 150.dp)) {
-              Text(attachment.name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(
+              Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+              contentAlignment = Alignment.Center,
+            ) { Text("📄", style = MaterialTheme.typography.bodyMedium) }
+            Column(Modifier.widthIn(max = 140.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+              Text(attachment.name, style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
               Text(formatSize(attachment.size, Locale.getDefault()), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
             }
             RemoveButton(onClick = { onRemove(attachment.key) })
@@ -165,74 +168,10 @@ fun PendingAttachmentsRow(attachments: List<PendingAttachment>, onRemove: (Strin
 private fun RemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
   val label = stringResource(R.string.chat_remove_attachment)
   Box(
-    modifier.size(24.dp).clip(CircleShape).background(PiCodeColors.Background).border(1.dp, PiCodeColors.Border, CircleShape)
+    modifier.size(22.dp).clip(CircleShape).background(PiCodeColors.GlassStrong)
+      .border(1.dp, PiCodeColors.GlassBorderStrong, CircleShape)
       .semantics { contentDescription = label }
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
-  ) { Text("×", color = PiCodeColors.Foreground, style = MaterialTheme.typography.labelLarge) }
-}
-
-@Composable
-fun ComposerToolbar(
-  enabled: Boolean,
-  draft: String,
-  hasAttachments: Boolean,
-  enhancePending: Boolean,
-  voiceListening: Boolean,
-  onPickImage: () -> Unit,
-  onPickFile: () -> Unit,
-  onEnhance: () -> Unit,
-  onSchedule: () -> Unit,
-  onVoice: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  Row(
-    modifier.fillMaxWidth().padding(horizontal = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
-  ) {
-    ToolButton("🖼", stringResource(R.string.chat_attach_image), enabled, onPickImage)
-    ToolButton("📎", stringResource(R.string.chat_attach_file), enabled, onPickFile)
-    ToolButton(
-      emoji = "✨",
-      label = stringResource(R.string.chat_enhance),
-      enabled = enabled && draft.isNotBlank(),
-      onClick = onEnhance,
-      loading = enhancePending,
-    )
-    ToolButton(
-      emoji = "🕒",
-      label = stringResource(R.string.schedule_title),
-      enabled = enabled,
-      onClick = onSchedule,
-    )
-    ToolButton(
-      emoji = if (voiceListening) "⏹" else "🎤",
-      label = stringResource(R.string.chat_voice),
-      enabled = enabled,
-      onClick = onVoice,
-      active = voiceListening,
-    )
-  }
-}
-
-@Composable
-private fun ToolButton(
-  emoji: String,
-  label: String,
-  enabled: Boolean,
-  onClick: () -> Unit,
-  active: Boolean = false,
-  loading: Boolean = false,
-) {
-  val background = if (active) PiCodeColors.Accent.copy(alpha = 0.2f) else Color.Transparent
-  Box(
-    Modifier.size(38.dp).clip(CircleShape).background(background)
-      .semantics { contentDescription = label }
-      .clickable(enabled = enabled && !loading, onClick = onClick),
-    contentAlignment = Alignment.Center,
-  ) {
-    if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
-    else Text(emoji, color = if (enabled) PiCodeColors.Foreground else PiCodeColors.Disabled, style = MaterialTheme.typography.titleMedium)
-  }
+  ) { Text("×", color = PiCodeColors.Foreground, style = MaterialTheme.typography.labelMedium) }
 }

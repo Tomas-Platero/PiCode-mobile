@@ -15,6 +15,7 @@
     <string name="action_replay">Přehrát znovu</string>
     <string name="action_allow">Povolit</string>
     <string name="action_send">Odeslat</string>
+    <string name="chat_stop">Zastavit</string>
     <string name="action_deny">Zamítnout</string>
     <string name="action_cancel">Zrušit</string>
     <string name="action_check_again">Zkontrolovat znovu</string>

@@ -17,16 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,7 +52,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Compose a message for later: quick offsets, a custom date/time, and the chat's pending schedule. */
+/** Compose a message for later in the same Midnight Glass language as the dock. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleSheet(
@@ -67,65 +68,111 @@ fun ScheduleSheet(
   var message by rememberSaveable { mutableStateOf(initialMessage) }
   var at by rememberSaveable { mutableStateOf(ScheduleTimes.inTenMinutes(System.currentTimeMillis())) }
 
-  ModalBottomSheet(onDismissRequest = onDismiss, containerColor = PiCodeColors.Surface) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    containerColor = PiCodeColors.Glass,
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { BottomSheetDefaults.DragHandle(color = PiCodeColors.GlassBorderStrong) },
+  ) {
     Column(
-      Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Text(stringResource(R.string.schedule_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-      OutlinedTextField(
-        value = message,
-        onValueChange = { message = it },
-        label = { Text(stringResource(R.string.schedule_message)) },
-        modifier = Modifier.fillMaxWidth(),
-        maxLines = 5,
-      )
-      Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        QuickOption(stringResource(R.string.schedule_quick_10)) { at = ScheduleTimes.inTenMinutes(System.currentTimeMillis()) }
-        QuickOption(stringResource(R.string.schedule_quick_hour)) { at = ScheduleTimes.inOneHour(System.currentTimeMillis()) }
-        QuickOption(stringResource(R.string.schedule_quick_tomorrow)) { at = ScheduleTimes.tomorrowAtNine(System.currentTimeMillis(), zone) }
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+          Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Accent.copy(alpha = 0.16f)),
+          contentAlignment = Alignment.Center,
+        ) { Text("🕒", style = MaterialTheme.typography.titleMedium) }
+        Text(stringResource(R.string.schedule_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
       }
-      Text(
-        stringResource(R.string.schedule_when, ScheduleTimes.format(at, zone, locale)),
-        style = MaterialTheme.typography.bodyMedium,
-        color = PiCodeColors.Accent,
-      )
-      OutlinedButton(
-        onClick = {
-          val current = Instant.ofEpochMilli(at).atZone(zone)
-          DatePickerDialog(
-            context,
-            { _, year, month, day ->
-              TimePickerDialog(
-                context,
-                { _, hour, minute ->
-                  at = LocalDateTime.of(year, month + 1, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
-                },
-                current.hour,
-                current.minute,
-                true,
-              ).show()
-            },
-            current.year,
-            current.monthValue - 1,
-            current.dayOfMonth,
-          ).show()
-        },
-      ) { Text(stringResource(R.string.schedule_custom)) }
-      Button(
-        onClick = { onSchedule(message.trim(), at) },
-        enabled = message.isNotBlank() && at > System.currentTimeMillis() && !scheduled.adding,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
+
+      val fieldShape = RoundedCornerShape(16.dp)
+      Column(
+        Modifier.fillMaxWidth().clip(fieldShape).background(PiCodeColors.GlassField)
+          .border(1.dp, PiCodeColors.GlassBorder, fieldShape).padding(horizontal = 14.dp, vertical = 12.dp),
       ) {
-        if (scheduled.adding) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = PiCodeColors.Foreground)
-        else Text(stringResource(R.string.schedule_action))
+        Text(stringResource(R.string.schedule_message), style = MaterialTheme.typography.labelSmall, color = PiCodeColors.Muted)
+        BasicTextField(
+          value = message,
+          onValueChange = { message = it },
+          textStyle = MaterialTheme.typography.bodyLarge.copy(color = PiCodeColors.Foreground, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified),
+          cursorBrush = SolidColor(PiCodeColors.Accent),
+          maxLines = 5,
+          modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        )
       }
+
+      Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuickOption("⏱", stringResource(R.string.schedule_quick_10)) { at = ScheduleTimes.inTenMinutes(System.currentTimeMillis()) }
+        QuickOption("🕐", stringResource(R.string.schedule_quick_hour)) { at = ScheduleTimes.inOneHour(System.currentTimeMillis()) }
+        QuickOption("🌅", stringResource(R.string.schedule_quick_tomorrow)) { at = ScheduleTimes.tomorrowAtNine(System.currentTimeMillis(), zone) }
+      }
+
+      val customShape = RoundedCornerShape(14.dp)
+      Row(
+        Modifier.fillMaxWidth().clip(customShape).background(PiCodeColors.OverlaySurface)
+          .border(1.dp, PiCodeColors.GlassBorder, customShape)
+          .clickable {
+            val current = Instant.ofEpochMilli(at).atZone(zone)
+            DatePickerDialog(
+              context,
+              { _, year, month, day ->
+                TimePickerDialog(
+                  context,
+                  { _, hour, minute ->
+                    at = LocalDateTime.of(year, month + 1, day, hour, minute).atZone(zone).toInstant().toEpochMilli()
+                  },
+                  current.hour,
+                  current.minute,
+                  true,
+                ).show()
+              },
+              current.year,
+              current.monthValue - 1,
+              current.dayOfMonth,
+            ).show()
+          }.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Text("🗓️", style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(stringResource(R.string.schedule_when, ScheduleTimes.format(at, zone, locale)), style = MaterialTheme.typography.bodyMedium, color = PiCodeColors.Accent, fontWeight = FontWeight.Medium)
+          Text(stringResource(R.string.schedule_custom), style = MaterialTheme.typography.labelSmall, color = PiCodeColors.Muted)
+        }
+      }
+
+      val canSchedule = message.isNotBlank() && at > System.currentTimeMillis() && !scheduled.adding
+      val buttonShape = RoundedCornerShape(14.dp)
+      Box(
+        Modifier.fillMaxWidth().height(48.dp).clip(buttonShape)
+          .background(
+            if (canSchedule) Brush.horizontalGradient(listOf(PiCodeColors.Accent, PiCodeColors.Primary))
+            else SolidColor(PiCodeColors.Selection.copy(alpha = 0.55f)),
+          )
+          .clickable(enabled = canSchedule) { onSchedule(message.trim(), at) },
+        contentAlignment = Alignment.Center,
+      ) {
+        if (scheduled.adding) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+        else Text(stringResource(R.string.schedule_action), color = if (canSchedule) Color.White else PiCodeColors.Disabled, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      }
+
       scheduled.error?.let {
-        Text(localized(it), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall)
+        GlassNotice(
+          text = localized(it),
+          icon = "⚠️",
+          container = PiCodeColors.DangerSoft,
+          content = PiCodeColors.Danger,
+          modifier = Modifier.fillMaxWidth(),
+        )
       }
-      Box(Modifier.fillMaxWidth().height(1.dp).background(PiCodeColors.Border))
-      Text(stringResource(R.string.schedule_upcoming), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+
+      Box(Modifier.fillMaxWidth().height(1.dp).background(PiCodeColors.GlassBorder))
+
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("📨", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.schedule_upcoming), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+      }
       when {
         scheduled.loading && scheduled.items.isEmpty() ->
           Text(stringResource(R.string.schedule_loading), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
@@ -133,14 +180,28 @@ fun ScheduleSheet(
           Text(stringResource(R.string.schedule_none), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
         else ->
           scheduled.items.forEach { item ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              Column(Modifier.weight(1f)) {
-                Text(item.message, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(ScheduleTimes.format(item.at, zone, locale), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
+            val itemShape = RoundedCornerShape(16.dp)
+            Row(
+              Modifier.fillMaxWidth().clip(itemShape).background(PiCodeColors.OverlaySurface)
+                .border(1.dp, PiCodeColors.GlassBorder, itemShape).padding(12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+              ) { Text("🕒", style = MaterialTheme.typography.bodyMedium) }
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(item.message.ifBlank { stringResource(R.string.schedule_message) }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(ScheduleTimes.format(item.at, zone, locale), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall)
               }
-              TextButton(onClick = { onCancelScheduled(item.id) }, enabled = scheduled.cancelling == null) {
-                if (scheduled.cancelling == item.id) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
-                else Text(stringResource(R.string.action_cancel), color = PiCodeColors.Danger)
+              Box(
+                Modifier.clip(RoundedCornerShape(50)).clickable(enabled = scheduled.cancelling == null) { onCancelScheduled(item.id) }
+                  .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                if (scheduled.cancelling == item.id) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = PiCodeColors.Danger)
+                else Text(stringResource(R.string.action_cancel), color = PiCodeColors.Danger, style = MaterialTheme.typography.labelMedium)
               }
             }
           }
@@ -150,12 +211,15 @@ fun ScheduleSheet(
 }
 
 @Composable
-private fun QuickOption(label: String, onClick: () -> Unit) {
+private fun QuickOption(icon: String, label: String, onClick: () -> Unit) {
   val shape = RoundedCornerShape(50)
-  Text(
-    label,
-    style = MaterialTheme.typography.labelLarge,
-    modifier = Modifier.clip(shape).border(1.dp, PiCodeColors.Border, shape).clickable(onClick = onClick)
-      .padding(horizontal = 12.dp, vertical = 7.dp),
-  )
+  Row(
+    Modifier.height(34.dp).clip(shape).background(PiCodeColors.OverlaySurface)
+      .border(1.dp, PiCodeColors.GlassBorder, shape).clickable(onClick = onClick).padding(horizontal = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(5.dp),
+  ) {
+    Text(icon, style = MaterialTheme.typography.labelSmall)
+    Text(label, style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Foreground)
+  }
 }
