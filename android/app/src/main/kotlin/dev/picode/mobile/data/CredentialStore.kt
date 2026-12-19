@@ -4,6 +4,9 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import dev.picode.mobile.net.RelayCrypto
+import dev.picode.mobile.net.Target
+import dev.picode.mobile.protocol.RelayRoute
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -17,8 +20,15 @@ data class PairedBridge(
   val fingerprint: String,
   val deviceId: String,
   val token: String,
+  /** Set when this PC is reached through the relay; [host] is then the relay host and [fingerprint] is empty. */
+  val relay: RelayRoute? = null,
 ) {
-  override fun toString() = "PairedBridge(host=$host, port=$port, deviceId=$deviceId, token=<redacted>)"
+  override fun toString() = "PairedBridge(host=$host, port=$port, deviceId=$deviceId, token=<redacted>, relay=$relay)"
+
+  /** Where to connect to reach this PC again. */
+  fun target(): Target? =
+    if (relay == null) Target.Direct(host, port, fingerprint)
+    else RelayCrypto.decodeKey(relay.key)?.let { Target.Relay(host, relay.room, it) }
 }
 
 /**
@@ -31,19 +41,29 @@ class CredentialStore(context: Context) {
   fun load(): PairedBridge? {
     val encrypted = prefs.getString("token", null) ?: return null
     val token = try { decrypt(encrypted) } catch (_: Exception) { clear(); return null } // key lost (e.g. restore on a new phone)
+    val room = prefs.getString("room", null)
+    val relay = room?.let { id ->
+      val key = try { prefs.getString("relayKey", null)?.let(::decrypt) } catch (_: Exception) { null } ?: run { clear(); return null }
+      RelayRoute(id, key)
+    }
     return PairedBridge(
       host = prefs.getString("host", null) ?: return null,
       port = prefs.getInt("port", 0).takeIf { it > 0 } ?: return null,
       fingerprint = prefs.getString("fp", null) ?: return null,
       deviceId = prefs.getString("deviceId", null) ?: return null,
       token = token,
+      relay = relay,
     )
   }
 
   fun save(bridge: PairedBridge) {
-    prefs.edit()
+    prefs.edit().clear()
       .putString("host", bridge.host).putInt("port", bridge.port).putString("fp", bridge.fingerprint)
       .putString("deviceId", bridge.deviceId).putString("token", encrypt(bridge.token))
+      .apply {
+        // The end-to-end key is as sensitive as the token: same Keystore protection.
+        bridge.relay?.let { putString("room", it.room).putString("relayKey", encrypt(it.key)) }
+      }
       .apply()
   }
 

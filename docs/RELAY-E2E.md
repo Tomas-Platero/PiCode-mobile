@@ -69,3 +69,15 @@ AES-256-GCM, one key per direction, 16-byte tag.
 
 - Rotating `K` when a phone is revoked: revoking a device invalidates its token; if `K` itself may have leaked, create a new room and a new key (new QR).
 - Using LAN first and the relay as fallback from one QR: a later step.
+
+## Status
+
+- Relay (`relay/`): written, unit and integration tested against `wrangler dev`; **not deployed** (needs the owner's Cloudflare login).
+- Bridge crypto (`bridge/src/relay-crypto.ts`) and Android crypto (`RelayCrypto.kt`, `RelayLink.kt`): done, both checked against `docs/relay-test-vectors.json`.
+- Android: the QR in relay form, the relay `Target` in `BridgeClient`, and the end-to-end key kept in the Keystore-protected store are done and unit tested. Not yet run through a real relay.
+- PC side (the editor): pending, owned by the editor session.
+
+## Open points for the PC side
+
+- **Auth rejection over the relay.** On a direct connection the bridge closes with 4401 (not authorised) or 4403 (revoked) and the app stops retrying. Through the relay the phone's socket is closed by the relay, so those codes do not arrive. Until a rule is agreed, a rejected phone keeps retrying; the PC should answer a rejected `auth` with the existing bridge `error` message before sending `c:<client>`.
+- The phone gives up on a connection that never answers the handshake only when the socket itself fails; the PC should answer `H1.` immediately.

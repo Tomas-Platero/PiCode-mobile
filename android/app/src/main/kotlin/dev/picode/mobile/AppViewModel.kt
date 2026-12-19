@@ -12,6 +12,8 @@ import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.net.RelayCrypto
+import dev.picode.mobile.net.Target
 import dev.picode.mobile.protocol.ClientMessages
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
@@ -51,7 +53,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     viewModelScope.launch { client.state.collect(::onLink) }
     store.load()?.let { saved ->
       _ui.update { it.copy(bridge = saved) }
-      connect(saved.host, saved.port, saved.fingerprint)
+      saved.target()?.let(::connect)
     }
   }
 
@@ -67,7 +69,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     pendingPair = payload
     _ui.update { it.copy(pairing = true, error = null) }
-    connect(payload.host, payload.port, payload.fingerprint)
+    val target = payload.relay?.let { route -> RelayCrypto.decodeKey(route.key)?.let { Target.Relay(payload.host, route.room, it) } }
+      ?: Target.Direct(payload.host, payload.port, payload.fingerprint).takeIf { payload.relay == null }
+    if (target == null) {
+      pendingPair = null
+      _ui.update { it.copy(pairing = false, error = "That is not a PiCode pairing code.") }
+      return
+    }
+    connect(target)
   }
 
   fun unpair() {
@@ -184,9 +193,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   // ---- connection ----
 
-  private fun connect(host: String, port: Int, fingerprint: String) {
+  private fun connect(target: Target) {
     reconnect?.cancel()
-    client.connect(host, port, fingerprint)
+    client.connect(target)
   }
 
   private fun onLink(link: LinkState) {
@@ -215,7 +224,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     reconnect = viewModelScope.launch {
       val step = if (_ui.value.bridgeStopped) 30_000L else (attempt * 2000L).coerceAtMost(15_000L)
       delay(step)
-      client.connect(saved.host, saved.port, saved.fingerprint)
+      saved.target()?.let(client::connect)
     }
   }
 
@@ -230,7 +239,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       }
       is ServerMessage.Paired -> {
         val pending = pendingPair ?: return
-        val bridge = PairedBridge(pending.host, pending.port, pending.fingerprint, message.deviceId, message.token)
+        val bridge = PairedBridge(pending.host, pending.port, pending.fingerprint, message.deviceId, message.token, pending.relay)
         store.save(bridge)
         pendingPair = null
         _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, error = null) }
