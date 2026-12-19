@@ -6,6 +6,11 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.picode.mobile.artifacts.ArtifactsState
+import dev.picode.mobile.artifacts.OpenMode
+import dev.picode.mobile.artifacts.closed
+import dev.picode.mobile.artifacts.launched
+import dev.picode.mobile.artifacts.noAppFound
+import dev.picode.mobile.artifacts.requesting
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.approvalResolved
@@ -230,14 +235,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun filterArtifacts(project: String?) = _ui.update { it.copy(artifacts = it.artifacts.copy(project = project, error = null)) }
 
-  fun openArtifact(item: ArtifactItem) {
-    _ui.update { it.copy(artifacts = it.artifacts.copy(opening = item.id, opened = null, error = null)) }
+  /** Tapping a file: the phone's default app opens it. [here] shows it in our own viewer instead. */
+  fun openArtifact(item: ArtifactItem, here: Boolean = false) {
+    _ui.update { it.copy(artifacts = it.artifacts.requesting(item.id, if (here) OpenMode.Here else OpenMode.Default)) }
     if (!client.send(ClientMessages.getArtifact(item.id))) {
       _ui.update { it.copy(artifacts = it.artifacts.copy(opening = null, error = "You're not connected to your PC right now.")) }
     }
   }
 
-  fun closeArtifact() = _ui.update { it.copy(artifacts = it.artifacts.copy(opening = null, opened = null, error = null)) }
+  /** The file went to another app. */
+  fun artifactLaunched() = _ui.update { it.copy(artifacts = it.artifacts.launched()) }
+
+  /** No app could open it: show our viewer with an explanation. */
+  fun artifactNoApp() = _ui.update { it.copy(artifacts = it.artifacts.noAppFound()) }
+
+  fun closeArtifact() = _ui.update { it.copy(artifacts = it.artifacts.closed()) }
 
   fun dismissError() = _ui.update { it.copy(error = null) }
 

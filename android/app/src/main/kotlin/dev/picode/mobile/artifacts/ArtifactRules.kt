@@ -88,6 +88,13 @@ fun friendlyError(message: String): String {
   return if (sentence.last() in ".!?") sentence else "$sentence."
 }
 
+/** Where a tapped file goes: the phone's default app (the natural thing on Android) or our own viewer. */
+enum class OpenMode { Default, Here }
+
+/** Kinds worth offering "View here" for; the rest only make sense in another app. */
+val ArtifactKind.viewableHere: Boolean
+  get() = this == ArtifactKind.Image || this == ArtifactKind.Pdf || this == ArtifactKind.Document || this == ArtifactKind.Sheet
+
 /** What the artifacts screens know. */
 data class ArtifactsState(
   /** null until the PC has answered. */
@@ -98,5 +105,21 @@ data class ArtifactsState(
   /** Id of the file being fetched. */
   val opening: String? = null,
   val opened: ArtifactFile? = null,
+  val mode: OpenMode = OpenMode.Default,
+  /** A gentle explanation shown inside the viewer, e.g. when no app could open the file. */
+  val notice: String? = null,
   val error: String? = null,
-)
+) {
+  /** Our own viewer is only on screen when the person asked for it or no other app could take the file. */
+  val showViewer: Boolean get() = mode == OpenMode.Here && (opening != null || opened != null)
+}
+
+fun ArtifactsState.requesting(id: String, mode: OpenMode) = copy(opening = id, opened = null, error = null, notice = null, mode = mode)
+
+/** Another app has the file now: back to the plain list. */
+fun ArtifactsState.launched() = copy(opening = null, opened = null)
+
+/** No installed app could open it: fall back to our viewer, which can still share it or show what it knows. */
+fun ArtifactsState.noAppFound() = copy(mode = OpenMode.Here, notice = "No app on this phone can open this kind of file.")
+
+fun ArtifactsState.closed() = copy(opening = null, opened = null, notice = null, error = null, mode = OpenMode.Default)

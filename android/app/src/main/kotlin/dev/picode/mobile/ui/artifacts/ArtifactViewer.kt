@@ -71,7 +71,7 @@ private const val TEXT_CAP = 200_000
 
 /** Shows one opened file in the way that is safe for its type; anything else is handed to another app. */
 @Composable
-fun ArtifactViewer(name: String, file: ArtifactFile?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ArtifactViewer(name: String, file: ArtifactFile?, notice: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
   val context = LocalContext.current
   var note by remember(file) { mutableStateOf<String?>(null) }
   Column(modifier.fillMaxSize().safeDrawingPadding()) {
@@ -101,7 +101,8 @@ fun ArtifactViewer(name: String, file: ArtifactFile?, onBack: () -> Unit, modifi
       }
     }
 
-    if (note != null) Text(note!!, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+    val shownNote = note ?: notice
+    if (shownNote != null) Text(shownNote, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       OutlinedButton(onClick = { note = if (ArtifactFiles.share(context, file)) null else "No app on this phone can take this file." }, modifier = Modifier.weight(1f)) { Text("Share") }
       Button(onClick = { note = if (ArtifactFiles.openWith(context, file)) null else "No app on this phone can open this kind of file." }, modifier = Modifier.weight(1f)) { Text("Open with…") }

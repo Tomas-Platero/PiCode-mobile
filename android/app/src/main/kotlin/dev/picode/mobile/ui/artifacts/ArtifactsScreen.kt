@@ -22,16 +22,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.picode.mobile.artifacts.ArtifactKind
+import dev.picode.mobile.artifacts.OpenMode
+import dev.picode.mobile.artifacts.viewableHere
 import dev.picode.mobile.artifacts.ArtifactsState
 import dev.picode.mobile.artifacts.filterByProject
 import dev.picode.mobile.artifacts.formatSize
@@ -49,15 +53,25 @@ fun ArtifactsScreen(
   onBack: () -> Unit,
   onFilter: (String?) -> Unit,
   onOpen: (ArtifactItem) -> Unit,
+  onViewHere: (ArtifactItem) -> Unit,
+  onLaunched: () -> Unit,
+  onNoApp: () -> Unit,
   onRetry: () -> Unit,
   onCloseViewer: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val viewing = state.opening != null || state.opened != null
-  if (viewing) {
+  val context = LocalContext.current
+  // The file arrived and the person wants their default app: hand it over, or fall back to our viewer.
+  LaunchedEffect(state.opened, state.mode) {
+    val file = state.opened
+    if (file != null && state.mode == OpenMode.Default) {
+      if (ArtifactFiles.openDefault(context, file)) onLaunched() else onNoApp()
+    }
+  }
+  if (state.showViewer) {
     BackHandler(onBack = onCloseViewer)
     val name = state.opened?.name ?: state.items?.firstOrNull { it.id == state.opening }?.name ?: "File"
-    ArtifactViewer(name = name, file = state.opened, onBack = onCloseViewer, modifier = modifier)
+    ArtifactViewer(name = name, file = state.opened, notice = state.notice, onBack = onCloseViewer, modifier = modifier)
     return
   }
   BackHandler(onBack = onBack)
@@ -73,6 +87,7 @@ fun ArtifactsScreen(
       color = PiCodeColors.Muted,
       style = MaterialTheme.typography.bodyMedium,
     )
+    if (state.opening != null && state.mode == OpenMode.Default) Text("Opening…", color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
     if (state.error != null) Text(state.error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val items = state.items
@@ -85,7 +100,7 @@ fun ArtifactsScreen(
         shown == null -> Centered(if (state.loading || authed) "Looking for your files…" else "Connecting…")
         shown.isEmpty() -> Centered("Nothing here yet. When PiCode makes an image or a document in a session, it will show up here.")
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          items(shown, key = { it.id }) { ArtifactCard(it, onClick = { onOpen(it) }) }
+          items(shown, key = { it.id }) { ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }) }
         }
       }
     }
@@ -123,7 +138,7 @@ private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit) {
+private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: () -> Unit) {
   val shape = RoundedCornerShape(12.dp)
   Row(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
@@ -147,6 +162,9 @@ private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit) {
         color = PiCodeColors.Disabled,
         style = MaterialTheme.typography.labelMedium,
       )
+    }
+    if (item.kind.viewableHere) {
+      TextButton(onClick = onViewHere) { Text("View here", color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
     }
   }
 }

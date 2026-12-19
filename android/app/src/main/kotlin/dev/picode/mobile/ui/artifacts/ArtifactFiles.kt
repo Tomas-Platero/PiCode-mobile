@@ -28,6 +28,21 @@ object ArtifactFiles {
     root(context).deleteRecursively()
   }
 
+  /**
+   * What tapping a file does: the app the person already chose for this type opens it (no chooser, a temporary
+   * read grant for that one file). False when no installed app can open it.
+   */
+  fun openDefault(context: Context, file: ArtifactFile): Boolean {
+    val uri = uriFor(context, file)
+    val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return try {
+      context.startActivity(view)
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    }
+  }
+
   /** "Open with…": the system lists the apps that can show this type. False when there is none. */
   fun openWith(context: Context, file: ArtifactFile): Boolean {
     val uri = uriFor(context, file)

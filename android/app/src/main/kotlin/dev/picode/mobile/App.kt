@@ -78,7 +78,10 @@ fun App(vm: AppViewModel = viewModel()) {
         authed = ui.authed,
         onBack = vm::hideArtifacts,
         onFilter = vm::filterArtifacts,
-        onOpen = vm::openArtifact,
+        onOpen = { vm.openArtifact(it) },
+        onViewHere = { vm.openArtifact(it, here = true) },
+        onLaunched = vm::artifactLaunched,
+        onNoApp = vm::artifactNoApp,
         onRetry = vm::refreshArtifacts,
         onCloseViewer = vm::closeArtifact,
       )
