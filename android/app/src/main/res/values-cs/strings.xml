@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Údaje o výkonu se uchovávají jen, dokud je tato obrazovka otevřená.</string>
     <string name="settings_about">O aplikaci</string>
     <string name="settings_version">Verze %1$s</string>
+    <string name="err_not_authorised">Přístup zamítnut. Spárujte tento telefon znovu.</string>
+    <string name="err_revoked">Toto zařízení bylo na PC odebráno.</string>
+    <string name="err_pc_unreachable">K PC se nelze dostat. Otevřete na něm PiCode a zkontrolujte, že je zapnutý Remote Mobile.</string>
+    <string name="err_too_many_phones">K tomuto PC je připojeno příliš mnoho telefonů.</string>
+    <string name="err_channel_broke">Zabezpečené spojení s PC se přerušilo (%1$s). Připojuji znovu.</string>
+    <string name="err_connection_closed">Spojení ukončeno (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d jádro</item>
         <item quantity="few">%1$d jádra</item>

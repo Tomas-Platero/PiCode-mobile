@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Las lecturas de rendimiento solo se guardan mientras esa pantalla está abierta.</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_version">Versión %1$s</string>
+    <string name="err_not_authorised">Sin autorización. Vuelve a emparejar este móvil.</string>
+    <string name="err_revoked">Este móvil se ha retirado desde el PC.</string>
+    <string name="err_pc_unreachable">No se llega a tu PC. Abre PiCode en él y comprueba que Remote Mobile está activado.</string>
+    <string name="err_too_many_phones">Hay demasiados móviles conectados a este PC.</string>
+    <string name="err_channel_broke">Se ha cortado el canal seguro con tu PC (%1$s). Reconectando.</string>
+    <string name="err_connection_closed">Conexión cerrada (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d núcleo</item>
         <item quantity="many">%1$d núcleos</item>

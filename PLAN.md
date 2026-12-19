@@ -66,6 +66,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Reconnect with backoff (2 s steps up to 15 s) and resume of the open chat from the last applied `seq`; credentials rejected by the bridge (close 4401/4403) clear the pairing instead of retrying. The reconnect path itself was not exercised by killing the bridge.
 - Not done yet: QR scanning (link is pasted), approval dialogs are implemented but not exercised against a real `extension_ui_request`, markdown/diff rendering, light theme.
 
+### App sections results: 13 languages, Settings and the robot scenes (verified on emulator and Galaxy)
+- Texts live in `values/strings.xml` plus 13 `values-*` folders; `TranslationsTest` checks keys, placeholders and `Messages.known`.
+- Settings is the fifth bar destination. Chat defaults (model, reasoning) are not shown: the bridge does not expose them.
+- `PiScene` draws one robot scene per section; still when Android removes animations or "Playful animations" is off.
+- Checked against a local test PC only (not the real bridge): Japanese and Russian screens, pair again with a used code, the animations switch.
+
 ## 2. Architecture
 
 ```

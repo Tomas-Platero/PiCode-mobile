@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.memory
 
+import dev.picode.mobile.ui.components.SceneState
+import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.PiScene
 import dev.picode.mobile.i18n.localized
 import androidx.compose.ui.res.pluralStringResource
 import dev.picode.mobile.R
@@ -74,12 +77,13 @@ fun MemoryScreen(
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(R.string.nav_memory), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+      if (!state.stopped && !state.items.isNullOrEmpty()) PiScene(Scene.Thinking, 64.dp, Modifier.padding(end = 4.dp))
       TextButton(onClick = onRefresh, enabled = authed) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
     }
 
     val summary = state.summary
     if (state.stopped) {
-      Centered(stringResource(R.string.mem_off))
+      SceneState(Scene.Thinking, stringResource(R.string.mem_off))
       return@Column
     }
     if (summary != null) {
@@ -101,10 +105,10 @@ fun MemoryScreen(
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
       val items = state.items
       when {
-        summary == null -> Centered(if (authed) stringResource(R.string.mem_loading) else stringResource(R.string.status_connecting))
-        items == null && state.loading -> Centered(stringResource(R.string.mem_loading))
-        items == null -> Centered(stringResource(R.string.mem_pick))
-        items.isEmpty() -> Centered(if (state.query.isNotEmpty()) stringResource(R.string.mem_not_found, state.query) else stringResource(R.string.mem_none_project))
+        summary == null -> SceneState(Scene.Thinking, if (authed) stringResource(R.string.mem_loading) else stringResource(R.string.status_connecting))
+        items == null && state.loading -> SceneState(Scene.Thinking, stringResource(R.string.mem_loading))
+        items == null -> SceneState(Scene.Thinking, stringResource(R.string.mem_pick))
+        items.isEmpty() -> SceneState(Scene.Thinking, if (state.query.isNotEmpty()) stringResource(R.string.mem_not_found, state.query) else stringResource(R.string.mem_none_project))
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(items, key = { it.id }) { MemoryCard(it) { onOpen(it.id) } }
         }
@@ -165,7 +169,7 @@ private fun MemoryDetailScreen(detail: MemoryDetail?, onBack: () -> Unit, modifi
       TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Accent, style = MaterialTheme.typography.titleMedium) }
     }
     if (detail == null) {
-      Centered(stringResource(R.string.status_opening))
+      SceneState(Scene.Thinking, stringResource(R.string.status_opening))
       return@Column
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -177,12 +181,5 @@ private fun MemoryDetailScreen(detail: MemoryDetail?, onBack: () -> Unit, modifi
       }
       Box(Modifier.padding(bottom = 24.dp))
     }
-  }
-}
-
-@Composable
-private fun Centered(text: String) {
-  Box(Modifier.fillMaxSize()) {
-    Text(text, color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center).padding(24.dp), style = MaterialTheme.typography.bodyLarge)
   }
 }

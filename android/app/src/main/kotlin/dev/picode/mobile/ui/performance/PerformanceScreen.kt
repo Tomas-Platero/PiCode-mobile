@@ -1,5 +1,9 @@
 package dev.picode.mobile.ui.performance
 
+import dev.picode.mobile.ui.components.SceneMood
+import dev.picode.mobile.ui.components.SceneState
+import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.PiScene
 import dev.picode.mobile.i18n.text
 import dev.picode.mobile.i18n.uptimeOf
 import java.util.Locale
@@ -61,20 +65,18 @@ fun PerformanceScreen(
 ) {
   BackHandler(onBack = onBack)
   Column(modifier.fillMaxWidth().fillMaxHeight().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-    Text(stringResource(R.string.nav_performance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-    Text(stringResource(R.string.perf_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+      Column(Modifier.weight(1f)) {
+        Text(stringResource(R.string.nav_performance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.perf_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+      }
+      state.latest?.let { PiScene(Scene.Panel, 80.dp, Modifier.padding(start = 12.dp), mood = sceneMood(it.cpuPercent, it.memoryPercent)) }
+    }
     if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val latest = state.latest
     if (latest == null) {
-      Box(Modifier.weight(1f).fillMaxWidth()) {
-        Text(
-          if (state.error == null) stringResource(R.string.perf_waiting) else "",
-          color = PiCodeColors.Muted,
-          modifier = Modifier.align(Alignment.Center).padding(24.dp),
-          style = MaterialTheme.typography.bodyLarge,
-        )
-      }
+      SceneState(Scene.Panel, if (state.error == null) stringResource(R.string.perf_waiting) else "", Modifier.weight(1f))
       return
     }
 
@@ -186,5 +188,14 @@ private fun Legend(color: Color, text: String) {
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.padding(end = 6.dp).height(8.dp).width(16.dp).clip(RoundedCornerShape(50)).background(color))
     Text(text, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+  }
+}
+
+private fun sceneMood(cpu: Double, memory: Double): SceneMood {
+  val worst = maxOf(cpu, memory)
+  return when {
+    levelFor(worst) != Level.Normal -> SceneMood.Alert
+    cpu > 50.0 -> SceneMood.Busy
+    else -> SceneMood.Calm
   }
 }

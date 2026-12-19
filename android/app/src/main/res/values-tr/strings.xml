@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Performans ölçümleri yalnızca o ekran açıkken tutulur.</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_version">Sürüm %1$s</string>
+    <string name="err_not_authorised">Yetki yok. Bu telefonu yeniden eşleştirin.</string>
+    <string name="err_revoked">Bu cihaz bilgisayardan kaldırıldı.</string>
+    <string name="err_pc_unreachable">Bilgisayarınıza ulaşılamıyor. PiCode\'u açıp Remote Mobile\'ın açık olduğunu kontrol edin.</string>
+    <string name="err_too_many_phones">Bu bilgisayara çok fazla telefon bağlı.</string>
+    <string name="err_channel_broke">Bilgisayarınızla güvenli bağlantı koptu (%1$s). Yeniden bağlanılıyor.</string>
+    <string name="err_connection_closed">Bağlantı kapandı (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d çekirdek</item>
         <item quantity="other">%1$d çekirdek</item>

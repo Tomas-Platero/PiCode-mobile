@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.sessions
 
+import dev.picode.mobile.ui.components.SceneState
+import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.PiScene
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
 import dev.picode.mobile.i18n.relativeTime
@@ -56,18 +59,14 @@ fun SessionsScreen(
         Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         ConnectionLine(host, link, authed, bridgeStopped)
       }
+      if (sessions.isNotEmpty() || history.isNotEmpty()) PiScene(Scene.Wave, 72.dp)
     }
 
     if (error != null) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
       if (sessions.isEmpty() && history.isEmpty()) {
-        Text(
-          if (authed) stringResource(R.string.sessions_empty) else stringResource(R.string.status_connecting),
-          color = PiCodeColors.Muted,
-          modifier = Modifier.align(Alignment.Center).padding(24.dp),
-          style = MaterialTheme.typography.bodyLarge,
-        )
+        SceneState(Scene.Wave, if (authed) stringResource(R.string.sessions_empty) else stringResource(R.string.status_connecting))
       } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(sessions, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }

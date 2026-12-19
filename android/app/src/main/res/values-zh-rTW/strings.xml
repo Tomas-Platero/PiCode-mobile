@@ -212,6 +212,12 @@
     <string name="settings_perf_note">效能讀數僅在該畫面開啟時保留。</string>
     <string name="settings_about">關於</string>
     <string name="settings_version">版本 %1$s</string>
+    <string name="err_not_authorised">未授權。請重新配對這支手機。</string>
+    <string name="err_revoked">此裝置已在電腦上被撤銷。</string>
+    <string name="err_pc_unreachable">無法連到你的電腦。請在電腦上開啟 PiCode，並確認 Remote Mobile 已開啟。</string>
+    <string name="err_too_many_phones">連線到這台電腦的手機太多。</string>
+    <string name="err_channel_broke">與電腦的安全通道已中斷（%1$s）。重新連線中。</string>
+    <string name="err_connection_closed">連線已關閉（%1$s）</string>
     <plurals name="perf_cores">
         <item quantity="other">%1$d 個核心</item>
     </plurals>

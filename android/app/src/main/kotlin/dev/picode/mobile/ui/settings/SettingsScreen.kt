@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.settings
 
+import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.PiScene
 import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
@@ -62,8 +64,13 @@ fun SettingsScreen(
   var cacheCleared by remember { mutableStateOf(false) }
 
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-    Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-    Text(stringResource(R.string.settings_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+      Column(Modifier.weight(1f)) {
+        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.settings_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+      }
+      PiScene(Scene.Wrench, 80.dp, Modifier.padding(start = 12.dp))
+    }
 
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Group(stringResource(R.string.settings_connection)) {

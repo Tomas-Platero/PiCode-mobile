@@ -1,5 +1,18 @@
 package dev.picode.mobile.ui.nav
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import dev.picode.mobile.ui.components.rememberMotionAllowed
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -16,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +89,28 @@ private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Un
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
   ) {
-    Canvas(Modifier.size(24.dp)) { item.icon(this, color) }
-    Text(stringResource(item.label), color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+    // A small hop when the person picks this section.
+    val pop = remember { Animatable(1f) }
+    val moving = rememberMotionAllowed()
+    LaunchedEffect(active) {
+      if (active && moving) {
+        pop.animateTo(1.25f, tween(140))
+        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+      } else {
+        pop.snapTo(1f)
+      }
+    }
+    Canvas(Modifier.size(24.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) { item.icon(this, color) }
+    // One line in every language: long words get smaller instead of breaking in two.
+    BasicText(
+      stringResource(item.label),
+      style = MaterialTheme.typography.labelMedium.copy(color = color, textAlign = TextAlign.Center),
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis,
+      autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+      modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 4.dp),
+    )
   }
 }
 

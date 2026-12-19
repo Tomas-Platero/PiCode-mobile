@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Показания нагрузки хранятся, только пока открыт этот экран.</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_version">Версия %1$s</string>
+    <string name="err_not_authorised">Нет доступа. Свяжите этот телефон заново.</string>
+    <string name="err_revoked">Это устройство отключено на компьютере.</string>
+    <string name="err_pc_unreachable">Компьютер недоступен. Откройте на нём PiCode и проверьте, что Remote Mobile включён.</string>
+    <string name="err_too_many_phones">К этому компьютеру подключено слишком много телефонов.</string>
+    <string name="err_channel_broke">Защищённый канал с компьютером прервался (%1$s). Переподключение.</string>
+    <string name="err_connection_closed">Соединение закрыто (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d ядро</item>
         <item quantity="few">%1$d ядра</item>

@@ -212,6 +212,12 @@
     <string name="settings_perf_note">As leituras de desempenho só ficam guardadas enquanto essa tela está aberta.</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_version">Versão %1$s</string>
+    <string name="err_not_authorised">Não autorizado. Pareie este celular novamente.</string>
+    <string name="err_revoked">Este aparelho foi removido no PC.</string>
+    <string name="err_pc_unreachable">Não foi possível alcançar seu PC. Abra o PiCode nele e confira se o Remote Mobile está ligado.</string>
+    <string name="err_too_many_phones">Há celulares demais conectados a este PC.</string>
+    <string name="err_channel_broke">O canal seguro com seu PC caiu (%1$s). Reconectando.</string>
+    <string name="err_connection_closed">Conexão encerrada (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d núcleo</item>
         <item quantity="many">%1$d núcleos</item>

@@ -212,6 +212,12 @@
     <string name="settings_perf_note">パフォーマンスの測定値は、その画面を開いている間だけ保持されます。</string>
     <string name="settings_about">このアプリについて</string>
     <string name="settings_version">バージョン %1$s</string>
+    <string name="err_not_authorised">認証できません。このスマートフォンをもう一度ペアリングしてください。</string>
+    <string name="err_revoked">この端末は PC で登録を取り消されました。</string>
+    <string name="err_pc_unreachable">PC に接続できません。PC で PiCode を開き、Remote Mobile がオンか確認してください。</string>
+    <string name="err_too_many_phones">この PC に接続しているスマートフォンが多すぎます。</string>
+    <string name="err_channel_broke">PC との安全な通信が切れました（%1$s）。再接続しています。</string>
+    <string name="err_connection_closed">接続が閉じられました（%1$s）</string>
     <plurals name="perf_cores">
         <item quantity="other">%1$d コア</item>
     </plurals>

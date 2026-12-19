@@ -233,4 +233,10 @@
         <item quantity="one">%1$d day %2$d h</item>
         <item quantity="other">%1$d days %2$d h</item>
     </plurals>
+  <string name="err_not_authorised">Not authorised. Pair this phone again.</string>
+  <string name="err_revoked">This device was revoked on the PC.</string>
+  <string name="err_pc_unreachable">Your PC is not reachable. Open PiCode on it and check Remote Mobile is on.</string>
+  <string name="err_too_many_phones">Too many phones are connected to this PC.</string>
+  <string name="err_channel_broke">The secure channel to your PC broke (%1$s). Reconnecting.</string>
+  <string name="err_connection_closed">Connection closed (%1$s)</string>
 </resources>

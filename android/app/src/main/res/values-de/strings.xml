@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Leistungsmesswerte werden nur gespeichert, solange dieser Bildschirm offen ist.</string>
     <string name="settings_about">Über</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="err_not_authorised">Nicht autorisiert. Kopple dieses Handy erneut.</string>
+    <string name="err_revoked">Dieses Gerät wurde am PC entfernt.</string>
+    <string name="err_pc_unreachable">Dein PC ist nicht erreichbar. Öffne dort PiCode und prüfe, ob Remote Mobile eingeschaltet ist.</string>
+    <string name="err_too_many_phones">Mit diesem PC sind zu viele Handys verbunden.</string>
+    <string name="err_channel_broke">Die sichere Verbindung zu deinem PC wurde unterbrochen (%1$s). Neu verbinden …</string>
+    <string name="err_connection_closed">Verbindung geschlossen (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d Kern</item>
         <item quantity="other">%1$d Kerne</item>

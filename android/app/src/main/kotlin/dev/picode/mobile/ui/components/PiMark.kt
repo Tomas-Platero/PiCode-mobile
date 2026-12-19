@@ -1,6 +1,5 @@
 package dev.picode.mobile.ui.components
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -49,9 +48,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp, mood: PiMood = PiMood.Idle, waveOnStart: Boolean = true) {
   val context = LocalContext.current
-  val animated = remember {
-    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-  }
+  val animated = rememberMotionAllowed()
 
   val float = remember { mutableStateOf(0f) }
   val swing = remember { mutableStateOf(0f) }

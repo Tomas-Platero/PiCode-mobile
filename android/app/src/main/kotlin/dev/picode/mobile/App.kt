@@ -1,5 +1,7 @@
 package dev.picode.mobile
 
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.picode.mobile.ui.components.LocalPlayfulAnimations
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.ui.settings.LinkKind
 import dev.picode.mobile.ui.settings.SettingsScreen
@@ -60,6 +62,11 @@ fun App(vm: AppViewModel = viewModel()) {
     }
   }
 
+  CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) { Frame(vm, ui, session) }
+}
+
+@Composable
+private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
   // The bottom bar wraps the main screens only; chats, the folder picker and full-screen files own the whole window.
   if (ui.showsBottomBar) {
     Column(Modifier.fillMaxSize()) {

@@ -212,6 +212,12 @@
     <string name="settings_perf_note">Odczyty wydajności są trzymane tylko, gdy ten ekran jest otwarty.</string>
     <string name="settings_about">O aplikacji</string>
     <string name="settings_version">Wersja %1$s</string>
+    <string name="err_not_authorised">Brak autoryzacji. Sparuj ten telefon ponownie.</string>
+    <string name="err_revoked">To urządzenie zostało usunięte na komputerze.</string>
+    <string name="err_pc_unreachable">Nie można połączyć się z komputerem. Otwórz na nim PiCode i sprawdź, czy Remote Mobile jest włączone.</string>
+    <string name="err_too_many_phones">Z tym komputerem łączy się zbyt wiele telefonów.</string>
+    <string name="err_channel_broke">Bezpieczne połączenie z komputerem zostało przerwane (%1$s). Łączę ponownie.</string>
+    <string name="err_connection_closed">Połączenie zamknięte (%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="one">%1$d rdzeń</item>
         <item quantity="few">%1$d rdzenie</item>

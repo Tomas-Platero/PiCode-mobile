@@ -212,6 +212,12 @@
     <string name="settings_perf_note">성능 측정값은 해당 화면이 열려 있는 동안만 보관합니다.</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_version">버전 %1$s</string>
+    <string name="err_not_authorised">인증되지 않았습니다. 이 휴대폰을 다시 페어링하세요.</string>
+    <string name="err_revoked">이 기기는 PC에서 해제되었습니다.</string>
+    <string name="err_pc_unreachable">PC에 연결할 수 없습니다. PC에서 PiCode를 열고 Remote Mobile이 켜져 있는지 확인하세요.</string>
+    <string name="err_too_many_phones">이 PC에 연결된 휴대폰이 너무 많습니다.</string>
+    <string name="err_channel_broke">PC와의 보안 연결이 끊겼습니다(%1$s). 다시 연결 중입니다.</string>
+    <string name="err_connection_closed">연결이 종료되었습니다(%1$s)</string>
     <plurals name="perf_cores">
         <item quantity="other">코어 %1$d개</item>
     </plurals>

@@ -35,9 +35,15 @@ object Messages {
     "You missed some earlier activity while this phone was away." to R.string.notice_gap,
     "The model returned an error." to R.string.notice_model_error,
     "PiCode needs your input" to R.string.notice_needs_input,
+    "Not authorised. Pair this phone again." to R.string.err_not_authorised,
+    "This device was revoked on the PC." to R.string.err_revoked,
+    "Your PC is not reachable. Open PiCode on it and check Remote Mobile is on." to R.string.err_pc_unreachable,
+    "Too many phones are connected to this PC." to R.string.err_too_many_phones,
   )
 
   private val unexpectedEnd = Regex("""^Session ended unexpectedly \(exit code (.+)\)\.$""")
+  private val brokenChannel = Regex("""^The secure channel to your PC broke \((.*)\)\. Reconnecting\.$""")
+  private val closed = Regex("""^Connection closed \((\d+)\)$""")
   private const val UNREACHABLE = "Could not reach the PC: "
 
   fun localize(resources: Resources, text: String): String {
@@ -46,7 +52,10 @@ object Messages {
       val code = m.groupValues[1].let { if (it == "unknown") resources.getString(R.string.notice_exit_unknown) else it }
       return resources.getString(R.string.notice_ended_unexpected, code)
     }
-    if (text.startsWith(UNREACHABLE)) return resources.getString(R.string.err_unreachable, text.removePrefix(UNREACHABLE))
+    brokenChannel.matchEntire(text)?.let { return resources.getString(R.string.err_channel_broke, it.groupValues[1]) }
+    closed.matchEntire(text)?.let { return resources.getString(R.string.err_connection_closed, it.groupValues[1]) }
+    // What follows the prefix can itself be one of our messages.
+    if (text.startsWith(UNREACHABLE)) return resources.getString(R.string.err_unreachable, localize(resources, text.removePrefix(UNREACHABLE)))
     return text
   }
 }

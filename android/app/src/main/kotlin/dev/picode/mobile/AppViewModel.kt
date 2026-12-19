@@ -388,7 +388,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           store.clear()
           _ui.update { it.copy(bridge = null, error = link.reason) }
         } else {
-          _ui.update { it.copy(error = if (it.bridge == null) "Could not reach the PC: ${link.reason}" else null) }
+          // A failed "pair again" says why on the pairing screen, even though a PC is already saved.
+          _ui.update {
+            it.copy(error = if (it.bridge == null) "Could not reach the PC: ${link.reason}" else link.reason.takeIf { wasPairingAgain })
+          }
           scheduleReconnect()
         }
       }
