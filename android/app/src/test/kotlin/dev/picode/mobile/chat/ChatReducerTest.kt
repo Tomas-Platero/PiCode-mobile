@@ -118,11 +118,61 @@ class ChatReducerTest {
   }
 
   @Test
-  fun warningsAndErrorsFromExtensionsAreSurfaced() {
-    val state = replay(listOf(event("""{"type":"extension_ui_request","id":"c","method":"notify","message":"disk almost full","notifyType":"warning"}""")))
+  fun errorsFromExtensionsAreSurfaced() {
+    val state = replay(listOf(event("""{"type":"extension_ui_request","id":"c","method":"notify","message":"disk full","notifyType":"error"}""")))
     val notice = state.items.single() as Notice
-    assertEquals(NoticeLevel.Warning, notice.level)
-    assertEquals("disk almost full", notice.text)
+    assertEquals(NoticeLevel.Error, notice.level)
+    assertEquals("disk full", notice.text)
+  }
+
+  @Test
+  fun editorWarningsAndExtensionFailuresStayOnThePc() {
+    // "MCP servers need attention", a tool's install path: things only the person at the PC can act on.
+    val noise = listOf(
+      """{"type":"extension_ui_request","id":"c","method":"notify","message":"MCP servers need attention","notifyType":"warning"}""",
+      """{"type":"extension_error","error":"failed to load C:\\tools\\ext.js"}""",
+    ).map(::event)
+    assertEquals(ChatState().items, replay(noise).items)
+  }
+
+  @Test
+  fun aModelErrorIsShownInsteadOfSilence() {
+    val state = replay(
+      listOf(
+        event("""{"type":"agent_start"}"""),
+        event("""{"type":"message_start","message":{"role":"assistant"}}"""),
+        event("""{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error","errorMessage":"401 Invalid API key"}}"""),
+        event("""{"type":"agent_settled"}"""),
+      ),
+    )
+    val notice = state.items.single() as Notice
+    assertEquals(NoticeLevel.Error, notice.level)
+    assertEquals("401 Invalid API key", notice.text)
+    assertFalse(state.running)
+  }
+
+  @Test
+  fun anErrorWithPartialTextKeepsTheTextAndAddsTheError() {
+    val state = replay(
+      listOf(
+        event("""{"type":"message_start","message":{"role":"assistant"}}"""),
+        event("""{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Let me"}],"stopReason":"error","errorMessage":"connection reset"}}"""),
+      ),
+    )
+    assertEquals("Let me", (state.items[0] as AssistantMessage).text)
+    assertEquals("connection reset", (state.items[1] as Notice).text)
+  }
+
+  @Test
+  fun anErrorWithoutAMessageStillSaysSomethingWentWrong() {
+    val state = replay(listOf(event("""{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error"}}""")))
+    assertEquals("The model returned an error.", (state.items.single() as Notice).text)
+  }
+
+  @Test
+  fun aStoppedRunIsNotAnError() {
+    val state = replay(listOf(event("""{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"ok"}],"stopReason":"stop"}}""")))
+    assertTrue(state.items.none { it is Notice })
   }
 
   @Test

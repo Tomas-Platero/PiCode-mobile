@@ -41,7 +41,7 @@ private fun ChatState.reduce(event: JsonObject): ChatState =
     "tool_execution_end" -> onToolEnd(event)
 
     "extension_ui_request" -> onUiRequest(event)
-    "extension_error" -> withNotice(event.str("error") ?: event.str("message") ?: "extension error", NoticeLevel.Warning)
+    // extension_error: a plug-in failing on the PC is for whoever sits at the PC, not for the chat on the phone.
     "compaction_start" -> withNotice("Compacting context…", NoticeLevel.Info)
     "auto_retry_start" -> withNotice("Retrying…", NoticeLevel.Warning)
     else -> this
@@ -149,6 +149,11 @@ private fun ChatState.finishAssistant(message: JsonObject): ChatState {
     state = allocated.copy(items = allocated.items + AssistantMessage(key, text, thinking, streaming = false))
   }
 
+  // A failed request (bad key, rate limit, network) ends with an empty message: say so, or the chat just sits there.
+  if (message.str("stopReason") == "error") {
+    state = state.withNotice(message.str("errorMessage")?.takeIf { it.isNotBlank() } ?: "The model returned an error.", NoticeLevel.Error)
+  }
+
   // Tool calls announced by the model, in case tool_execution_start was not seen (e.g. after a replay gap).
   for (block in blocks) {
     if (block.str("type") != "toolCall") continue
@@ -199,9 +204,10 @@ private fun ChatState.onUiRequest(event: JsonObject): ChatState {
       )
     "notify" ->
       when (event.str("notifyType")) {
-        "warning" -> withNotice(event.str("message") ?: return this, NoticeLevel.Warning)
         "error" -> withNotice(event.str("message") ?: return this, NoticeLevel.Error)
-        else -> this // info toasts and status/widget updates are editor chrome, not conversation
+        // Warnings ("MCP servers need attention", install paths) and info toasts are editor chrome that only
+        // the person at the PC can act on; they would just clutter a chat on the phone.
+        else -> this
       }
     else -> this
   }
