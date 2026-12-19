@@ -64,6 +64,7 @@
     <string name="session_ended">已结束</string>
     <string name="session_working">处理中…</string>
     <string name="session_idle">空闲</string>
+    <string name="session_open_on_pc">已在 PiCode 中打开</string>
     <string name="ago_now">刚刚</string>
     <string name="ago_minutes">%1$d 分钟前</string>
     <string name="ago_hours">%1$d 小时前</string>
@@ -71,6 +72,8 @@
     <string name="chat_loading">正在加载对话…</string>
     <string name="chat_jump">跳到最新 ↓</string>
     <string name="chat_ended">此会话已结束。</string>
+    <string name="chat_read_only_title">已在电脑上的 PiCode 中打开</string>
+    <string name="chat_read_only_body">此对话正在电脑上的 PiCode 中打开，因此在这里只能查看。要发送消息，请前往电脑上的 PiCode。</string>
     <string name="chat_new_session">新建会话</string>
     <string name="chat_placeholder">给 PiCode 发消息</string>
     <string name="chat_empty_title">今天做点什么</string>

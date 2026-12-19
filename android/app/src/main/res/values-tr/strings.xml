@@ -64,6 +64,7 @@
     <string name="session_ended">Bitti</string>
     <string name="session_working">Çalışıyor…</string>
     <string name="session_idle">Boşta</string>
+    <string name="session_open_on_pc">PiCode\'da açık</string>
     <string name="ago_now">az önce</string>
     <string name="ago_minutes">%1$d dk önce</string>
     <string name="ago_hours">%1$d sa önce</string>
@@ -71,6 +72,8 @@
     <string name="chat_loading">Konuşma yükleniyor…</string>
     <string name="chat_jump">En sona git ↓</string>
     <string name="chat_ended">Bu oturum sona erdi.</string>
+    <string name="chat_read_only_title">Bilgisayarınızdaki PiCode\'da açık</string>
+    <string name="chat_read_only_body">Bu konuşma bilgisayarınızdaki PiCode\'da açık, bu yüzden burada yalnızca okuyabilirsiniz. Mesaj göndermek için bilgisayarınızdaki PiCode\'a gidin.</string>
     <string name="chat_new_session">Yeni oturum</string>
     <string name="chat_placeholder">PiCode\'a yaz</string>
     <string name="chat_empty_title">Neyin üzerinde çalışalım?</string>

@@ -18,6 +18,9 @@ import kotlinx.serialization.json.put
 /** Bridge protocol v1 (see bridge/src/protocol.ts). pi records travel unmodified inside `event`/`response`. */
 const val PROTOCOL_VERSION = 1
 
+/** Who writes a conversation: the PiCode editor on the PC or the phone. Older bridges omit it. */
+enum class SessionOwner { Editor, Phone }
+
 data class SessionInfo(
   val sessionId: String,
   val cwd: String,
@@ -29,6 +32,8 @@ data class SessionInfo(
   val running: Boolean = false,
   /** Epoch ms of the last pi event; 0 when unknown. */
   val lastActivity: Long = 0,
+  /** Null when the bridge does not say; treat it like the phone's own session. */
+  val owner: SessionOwner? = null,
 )
 
 /** A stored pi conversation the phone may reopen (the bridge never sends file paths). */
@@ -68,7 +73,14 @@ sealed interface ServerMessage {
   data class SessionCreated(val session: SessionInfo) : ServerMessage
   data class Folders(val listing: FolderListing) : ServerMessage
   data class History(val items: List<HistoryItem>) : ServerMessage
-  data class Attached(val sessionId: String, val lastSeq: Long, val oldestSeq: Long, val gap: Boolean) : ServerMessage
+  data class Attached(
+    val sessionId: String,
+    val lastSeq: Long,
+    val oldestSeq: Long,
+    val gap: Boolean,
+    /** Absent from older bridges. */
+    val owner: SessionOwner? = null,
+  ) : ServerMessage
   data class Event(val sessionId: String, val seq: Long, val event: JsonObject) : ServerMessage
   data class Response(val sessionId: String, val id: String?, val response: JsonObject) : ServerMessage
   data class SessionClosed(val sessionId: String) : ServerMessage
@@ -99,6 +111,13 @@ private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimiti
 private fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
 private fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
+private fun JsonObject.owner(): SessionOwner? =
+  when (string("owner")) {
+    "editor" -> SessionOwner.Editor
+    "phone" -> SessionOwner.Phone
+    else -> null
+  }
+
 private fun JsonObject.toSessionInfo(): SessionInfo? =
   SessionInfo(
     sessionId = string("sessionId") ?: return null,
@@ -109,6 +128,7 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     exited = bool("exited") ?: false,
     running = bool("running") ?: false,
     lastActivity = long("lastActivity") ?: 0L,
+    owner = owner(),
   )
 
 private fun JsonObject.toMemoryItem(): dev.picode.mobile.memory.MemoryItem? =
@@ -232,6 +252,7 @@ fun parseServerMessage(text: String): ServerMessage? {
         root.long("lastSeq") ?: return null,
         root.long("oldestSeq") ?: return null,
         root.bool("gap") ?: false,
+        root.owner(),
       )
     "event" ->
       ServerMessage.Event(

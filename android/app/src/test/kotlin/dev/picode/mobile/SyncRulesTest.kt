@@ -9,6 +9,7 @@ import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.protocol.SessionOwner
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -20,8 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SyncRulesTest {
-  private fun session(id: String, running: Boolean = false, exited: Boolean = false, activity: Long = 0) =
-    SessionInfo(id, "/p/$id", null, 1, 0, exited, running, activity)
+  private fun session(id: String, running: Boolean = false, exited: Boolean = false, activity: Long = 0, owner: SessionOwner? = null) =
+    SessionInfo(id, "/p/$id", null, 1, 0, exited, running, activity, owner)
 
   private fun inChat(id: String) = UiState(sessions = listOf(session(id)), currentSession = id, authed = true)
 
@@ -224,6 +225,61 @@ class SyncRulesTest {
     val still = hinted.applyServer(reply("state:s1", """{"model":{"id":"unknown","name":"unknown","provider":"unknown"},"thinkingLevel":"off"}"""))
     assertEquals(ProviderHint.DoItOnPc, still.providerHint)
     assertTrue(still.controls.noProvider)
+  }
+
+  @Test
+  fun aConversationHeldByTheEditorIsReadOnlyOnThePhone() {
+    val editor = inChat("a").copy(sessions = listOf(session("a", owner = SessionOwner.Editor)))
+    assertTrue(editor.chatIsReadOnly())
+    val phone = inChat("a").copy(sessions = listOf(session("a", owner = SessionOwner.Phone)))
+    assertFalse(phone.chatIsReadOnly())
+  }
+
+  @Test
+  fun anOlderBridgeWithoutOwnerLeavesTheChatWritable() {
+    val older = UiState(sessions = listOf(session("a")), currentSession = "a")
+    assertNull(older.sessions.single().owner)
+    assertFalse(older.chatIsReadOnly())
+    assertEquals(older, older.applyServer(ServerMessage.Attached("a", 10, 1, gap = false)))
+  }
+
+  @Test
+  fun attachOwnerMarksTheConversationWithoutLosingOtherSessions() {
+    val listed = UiState(sessions = listOf(session("a"), session("b")), currentSession = "a")
+    val editor = listed.applyServer(ServerMessage.Attached("a", 10, 1, gap = false, owner = SessionOwner.Editor))
+    assertTrue(editor.chatIsReadOnly())
+    assertEquals(SessionOwner.Editor, editor.sessions.first { it.sessionId == "a" }.owner)
+    assertNull(editor.sessions.first { it.sessionId == "b" }.owner)
+
+    val phone = editor.applyServer(ServerMessage.Attached("a", 11, 1, gap = false, owner = SessionOwner.Phone))
+    assertFalse(phone.chatIsReadOnly())
+    assertEquals(SessionOwner.Phone, phone.sessions.first { it.sessionId == "a" }.owner)
+
+    // An older answer without owner does not erase what the list already said.
+    val kept = editor.applyServer(ServerMessage.Attached("a", 12, 1, gap = false))
+    assertEquals(SessionOwner.Editor, kept.sessions.first { it.sessionId == "a" }.owner)
+  }
+
+  @Test
+  fun sessionListAndUpdatesCarryTheOwnerToTheOpenChat() {
+    val open = UiState(currentSession = "a")
+    val listed = open.applyServer(ServerMessage.Sessions(listOf(session("a", owner = SessionOwner.Editor))))
+    assertTrue(listed.chatIsReadOnly())
+    val switched = listed.applyServer(ServerMessage.SessionUpdated(session("a", owner = SessionOwner.Phone)))
+    assertFalse(switched.chatIsReadOnly())
+  }
+
+  @Test
+  fun aNewEditorOwnedSessionOpensReadOnly() {
+    val state = UiState(resumeRequested = true).applyServer(ServerMessage.SessionCreated(session("s1", owner = SessionOwner.Editor)))
+    assertEquals("s1", state.currentSession)
+    assertTrue(state.chat.loadingHistory)
+    assertTrue(state.chatIsReadOnly())
+  }
+
+  @Test
+  fun noOpenChatIsNeverReadOnly() {
+    assertFalse(UiState(sessions = listOf(session("a", owner = SessionOwner.Editor))).chatIsReadOnly())
   }
 
   @Test

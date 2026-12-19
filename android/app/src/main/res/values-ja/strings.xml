@@ -64,6 +64,7 @@
     <string name="session_ended">終了</string>
     <string name="session_working">作業中…</string>
     <string name="session_idle">待機中</string>
+    <string name="session_open_on_pc">PiCode で開いています</string>
     <string name="ago_now">たった今</string>
     <string name="ago_minutes">%1$d 分前</string>
     <string name="ago_hours">%1$d 時間前</string>
@@ -71,6 +72,8 @@
     <string name="chat_loading">会話を読み込み中…</string>
     <string name="chat_jump">最新へ移動 ↓</string>
     <string name="chat_ended">このセッションは終了しました。</string>
+    <string name="chat_read_only_title">PC の PiCode で開いています</string>
+    <string name="chat_read_only_body">この会話は PC の PiCode で開いているため、ここでは閲覧のみできます。メッセージを送るには、PC の PiCode で入力してください。</string>
     <string name="chat_new_session">新しいセッション</string>
     <string name="chat_placeholder">PiCode にメッセージ</string>
     <string name="chat_empty_title">何に取り組みますか</string>

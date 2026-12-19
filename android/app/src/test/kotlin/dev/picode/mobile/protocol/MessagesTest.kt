@@ -27,6 +27,34 @@ class MessagesTest {
   }
 
   @Test
+  fun sessionOwnerIsParsedWhenPresentAndAbsentOnOlderBridges() {
+    val sessions = parseServerMessage(
+      """{"type":"sessions","sessions":[
+        {"sessionId":"a","cwd":"C:/p","createdAt":1,"lastSeq":0,"exited":false,"owner":"editor"},
+        {"sessionId":"b","cwd":"C:/p","createdAt":1,"lastSeq":0,"exited":false,"owner":"phone"},
+        {"sessionId":"c","cwd":"C:/p","createdAt":1,"lastSeq":0,"exited":false}
+      ]}""",
+    ) as ServerMessage.Sessions
+    assertEquals(listOf(SessionOwner.Editor, SessionOwner.Phone, null), sessions.sessions.map { it.owner })
+  }
+
+  @Test
+  fun anUnknownOwnerValueIsIgnoredLikeAnAbsentOne() {
+    val sessions = parseServerMessage(
+      """{"type":"sessions","sessions":[{"sessionId":"a","cwd":"C:/p","createdAt":1,"lastSeq":0,"exited":false,"owner":"future"}]}""",
+    ) as ServerMessage.Sessions
+    assertNull(sessions.sessions.single().owner)
+  }
+
+  @Test
+  fun attachCarriesAnOptionalOwner() {
+    val editor = parseServerMessage("""{"type":"attached","sessionId":"a","lastSeq":9,"oldestSeq":2,"gap":false,"owner":"editor"}""")
+    assertEquals(ServerMessage.Attached("a", 9, 2, false, SessionOwner.Editor), editor)
+    val older = parseServerMessage("""{"type":"attached","sessionId":"a","lastSeq":9,"oldestSeq":2,"gap":false}""")
+    assertEquals(ServerMessage.Attached("a", 9, 2, false), older)
+  }
+
+  @Test
   fun parsesSessionsAndAttached() {
     val sessions = parseServerMessage(
       """{"type":"sessions","sessions":[{"sessionId":"a","cwd":"C:\\p","name":null,"createdAt":5,"lastSeq":3,"exited":false}]}""",

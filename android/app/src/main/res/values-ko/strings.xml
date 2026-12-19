@@ -64,6 +64,7 @@
     <string name="session_ended">종료됨</string>
     <string name="session_working">작업 중…</string>
     <string name="session_idle">대기 중</string>
+    <string name="session_open_on_pc">PiCode에서 열림</string>
     <string name="ago_now">방금</string>
     <string name="ago_minutes">%1$d분 전</string>
     <string name="ago_hours">%1$d시간 전</string>
@@ -71,6 +72,8 @@
     <string name="chat_loading">대화를 불러오는 중…</string>
     <string name="chat_jump">최신으로 이동 ↓</string>
     <string name="chat_ended">이 세션은 종료되었습니다.</string>
+    <string name="chat_read_only_title">PC의 PiCode에서 열려 있어요</string>
+    <string name="chat_read_only_body">이 대화는 PC의 PiCode에서 열려 있어서 여기서는 읽기만 할 수 있어요. 메시지를 보내려면 PC의 PiCode에서 입력하세요.</string>
     <string name="chat_new_session">새 세션</string>
     <string name="chat_placeholder">PiCode에게 메시지</string>
     <string name="chat_empty_title">무엇을 작업할까요</string>

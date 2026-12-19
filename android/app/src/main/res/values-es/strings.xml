@@ -64,6 +64,7 @@
     <string name="session_ended">Terminada</string>
     <string name="session_working">Trabajando…</string>
     <string name="session_idle">En reposo</string>
+    <string name="session_open_on_pc">Abierta en PiCode</string>
     <string name="ago_now">ahora mismo</string>
     <string name="ago_minutes">hace %1$d min</string>
     <string name="ago_hours">hace %1$d h</string>
@@ -71,6 +72,8 @@
     <string name="chat_loading">Cargando la conversación…</string>
     <string name="chat_jump">Ir al final ↓</string>
     <string name="chat_ended">Esta sesión ha terminado.</string>
+    <string name="chat_read_only_title">Abierta en PiCode, en tu PC</string>
+    <string name="chat_read_only_body">Esta conversación está abierta en PiCode en tu PC, así que aquí solo puedes leerla. Para enviar un mensaje, pasa a PiCode en tu PC.</string>
     <string name="chat_new_session">Nueva sesión</string>
     <string name="chat_placeholder">Escribe a PiCode</string>
     <string name="chat_empty_title">¿En qué trabajamos?</string>

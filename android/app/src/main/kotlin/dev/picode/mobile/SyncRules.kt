@@ -7,6 +7,7 @@ import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.chat.replaceWithHistory
 import dev.picode.mobile.protocol.ServerMessage
+import dev.picode.mobile.protocol.SessionOwner
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -41,8 +42,15 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         error = if (wasOpen) "This session was closed." else error,
       )
     }
-    is ServerMessage.Attached ->
-      if (message.gap && message.sessionId == currentSession) copy(chat = chat.withGapNotice()) else this
+    is ServerMessage.Attached -> {
+      val updated = if (message.owner == null) sessions else sessions.map {
+        if (it.sessionId == message.sessionId) it.copy(owner = message.owner) else it
+      }
+      copy(
+        sessions = updated,
+        chat = if (message.gap && message.sessionId == currentSession) chat.withGapNotice() else chat,
+      )
+    }
     is ServerMessage.Event ->
       if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
@@ -98,3 +106,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }
+
+/** True while the open conversation is held by PiCode on the PC: the phone only mirrors it. */
+fun UiState.chatIsReadOnly(): Boolean =
+  currentSession?.let { id -> sessions.firstOrNull { it.sessionId == id } }?.owner == SessionOwner.Editor

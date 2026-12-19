@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.protocol.SessionOwner
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 
@@ -110,12 +111,16 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
       .clickable(onClick = onClick).padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
-    Text(
-      session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd),
-      style = MaterialTheme.typography.titleMedium,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(
+        session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      if (session.owner == SessionOwner.Editor) PcBadge()
+    }
     Text(session.cwd, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     val (dot, status) =
       when {
@@ -133,6 +138,19 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
       )
     }
   }
+}
+
+/** Marks a conversation held by PiCode on the PC (the phone only reads it). */
+@Composable
+private fun PcBadge() {
+  val shape = RoundedCornerShape(50)
+  Text(
+    stringResource(R.string.session_open_on_pc),
+    color = PiCodeColors.Accent,
+    style = MaterialTheme.typography.labelSmall,
+    maxLines = 1,
+    modifier = Modifier.clip(shape).border(1.dp, PiCodeColors.Border, shape).padding(horizontal = 8.dp, vertical = 3.dp),
+  )
 }
 
 @Composable
