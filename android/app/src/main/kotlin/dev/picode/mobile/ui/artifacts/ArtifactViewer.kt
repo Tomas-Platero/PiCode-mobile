@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.artifacts
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -73,19 +76,19 @@ private const val TEXT_CAP = 200_000
 @Composable
 fun ArtifactViewer(name: String, file: ArtifactFile?, notice: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
   val context = LocalContext.current
-  var note by remember(file) { mutableStateOf<String?>(null) }
+  var note by remember(file) { mutableStateOf<Int?>(null) }
   Column(modifier.fillMaxSize().safeDrawingPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = onBack) { Text("‹ Back", color = PiCodeColors.Accent) }
+      TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Accent) }
       Column(Modifier.weight(1f)) {
         Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (file != null) Text(formatSize(file.size), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+        if (file != null) Text(formatSize(file.size, java.util.Locale.getDefault()), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
       }
     }
 
     if (file == null) {
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text("Opening…", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.status_opening), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyLarge)
       }
       return@Column
     }
@@ -97,15 +100,15 @@ fun ArtifactViewer(name: String, file: ArtifactFile?, notice: String?, onBack: (
         ArtifactView.Pdf -> PdfViewer(file)
         ArtifactView.Markdown -> TextViewer(file, markdown = true)
         ArtifactView.Text -> TextViewer(file, markdown = false)
-        ArtifactView.External -> Unsupported("PiCode can't show this kind of file inside the app, but another app on your phone can.")
+        ArtifactView.External -> Unsupported(stringResource(R.string.art_unsupported))
       }
     }
 
-    val shownNote = note ?: notice
+    val shownNote = note?.let { stringResource(it) } ?: notice?.let { localized(it) }
     if (shownNote != null) Text(shownNote, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      OutlinedButton(onClick = { note = if (ArtifactFiles.share(context, file)) null else "No app on this phone can take this file." }, modifier = Modifier.weight(1f)) { Text("Share") }
-      Button(onClick = { note = if (ArtifactFiles.openWith(context, file)) null else "No app on this phone can open this kind of file." }, modifier = Modifier.weight(1f)) { Text("Open with…") }
+      OutlinedButton(onClick = { note = if (ArtifactFiles.share(context, file)) null else R.string.art_no_share_app }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_share)) }
+      Button(onClick = { note = if (ArtifactFiles.openWith(context, file)) null else R.string.art_no_open_app }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_open_with)) }
     }
   }
 }
@@ -124,7 +127,7 @@ private fun ImageViewer(file: ArtifactFile, name: String) {
   val bitmap by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.Default) { decodeBitmap(file.data)?.asImageBitmap() } }
   val image = bitmap
   if (image == null) {
-    Unsupported("This image can't be shown here. Try opening it with another app.")
+    Unsupported(stringResource(R.string.art_image_failed))
     return
   }
   var scale by remember { mutableFloatStateOf(1f) }
@@ -172,7 +175,7 @@ private fun TextViewer(file: ArtifactFile, markdown: Boolean) {
       if (markdown) MarkdownText(text)
       else Text(text, style = CodeTextStyle, modifier = Modifier.horizontalScroll(rememberScrollState()))
     }
-    if (cut) Text("Showing the first part. Open it with another app to read the rest.", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+    if (cut) Text(stringResource(R.string.art_cut), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
   }
 }
 
@@ -222,7 +225,7 @@ private fun PdfViewer(file: ArtifactFile) {
   val document = remember(file) { PdfDocument.open(ArtifactFiles.write(context, file)) }
   DisposableEffect(document) { onDispose { document?.close() } }
   if (document == null) {
-    Unsupported("This PDF can't be shown here. Try opening it with another app.")
+    Unsupported(stringResource(R.string.art_pdf_failed))
     return
   }
   val widthPx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
@@ -236,5 +239,5 @@ private fun PdfPage(document: PdfDocument, index: Int, widthPx: Int) {
   val page by produceState<Bitmap?>(null, document, index) { value = document.render(index, widthPx) }
   val bitmap = page
   if (bitmap == null) Box(Modifier.fillMaxWidth().aspectRatio(0.707f).background(PiCodeColors.Surface))
-  else Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Page ${index + 1}", modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+  else Image(bitmap = bitmap.asImageBitmap(), contentDescription = stringResource(R.string.art_page, index + 1), modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
 }

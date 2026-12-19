@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.chat
 
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,23 +44,23 @@ fun ControlsBar(
 ) {
   var open by remember { mutableStateOf(false) }
   Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Chip(controls.model?.name ?: "Model", enabled) { onOpenModels(); open = true }
-    controls.thinkingLevel?.let { Chip("Thinking: $it", enabled) { onOpenModels(); open = true } }
+    Chip(controls.model?.name ?: stringResource(R.string.controls_model), enabled) { onOpenModels(); open = true }
+    controls.thinkingLevel?.let { Chip(stringResource(R.string.controls_thinking_chip, it), enabled) { onOpenModels(); open = true } }
   }
 
   if (open) {
     ModalBottomSheet(onDismissRequest = { open = false }, containerColor = PiCodeColors.Surface) {
       Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (controls.levels.isNotEmpty() && controls.model?.reasoning != false) {
-          Text("Thinking", style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted)
+          Text(stringResource(R.string.controls_thinking), style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted)
           Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             controls.levels.forEach { level -> Chip(level, true, selected = level == controls.thinkingLevel) { onSetThinking(level) } }
           }
         }
-        Chip("Compact conversation", true) { onCompact(); open = false }
-        Text("Model", style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 6.dp))
+        Chip(stringResource(R.string.controls_compact), true) { onCompact(); open = false }
+        Text(stringResource(R.string.controls_model), style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 6.dp))
         if (controls.models.isEmpty()) {
-          Text("Loading models…", color = PiCodeColors.Muted)
+          Text(stringResource(R.string.controls_loading_models), color = PiCodeColors.Muted)
         } else {
           LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false)) {
             items(controls.models, key = { it.provider + "/" + it.id }) { option ->

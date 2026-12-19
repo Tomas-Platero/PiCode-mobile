@@ -51,19 +51,7 @@ data class PerformanceState(
   fun cleared() = PerformanceState()
 }
 
-fun formatMemory(bytes: Long): String {
+fun formatMemory(bytes: Long, locale: Locale = Locale.US): String {
   val mb = bytes / (1024.0 * 1024.0)
-  return if (mb < 1024.0) String.format(Locale.US, "%.0f MB", mb) else String.format(Locale.US, "%.1f GB", mb / 1024.0)
-}
-
-fun formatUptime(seconds: Long): String {
-  val minutes = seconds / 60
-  val hours = minutes / 60
-  val days = hours / 24
-  return when {
-    minutes < 1 -> "Less than a minute"
-    hours < 1 -> "$minutes min"
-    days < 1 -> "$hours h ${minutes % 60} min"
-    else -> "$days ${if (days == 1L) "day" else "days"} ${hours % 24} h"
-  }
+  return if (mb < 1024.0) String.format(locale, "%.0f MB", mb) else String.format(locale, "%.1f GB", mb / 1024.0)
 }

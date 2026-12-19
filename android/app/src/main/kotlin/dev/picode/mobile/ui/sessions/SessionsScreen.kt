@@ -1,5 +1,9 @@
 package dev.picode.mobile.ui.sessions
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import dev.picode.mobile.i18n.relativeTime
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,18 +55,18 @@ fun SessionsScreen(
   Column(modifier = modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
-        Text("Sessions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         ConnectionLine(host, link, authed, bridgeStopped)
       }
-      TextButton(onClick = onUnpair) { Text("Unpair", color = PiCodeColors.Muted) }
+      TextButton(onClick = onUnpair) { Text(stringResource(R.string.action_unpair), color = PiCodeColors.Muted) }
     }
 
-    if (error != null) Text(error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (error != null) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
       if (sessions.isEmpty() && history.isEmpty()) {
         Text(
-          if (authed) "No sessions yet. Start one to work with the agent on your PC." else "Connecting…",
+          if (authed) stringResource(R.string.sessions_empty) else stringResource(R.string.status_connecting),
           color = PiCodeColors.Muted,
           modifier = Modifier.align(Alignment.Center).padding(24.dp),
           style = MaterialTheme.typography.bodyLarge,
@@ -72,7 +76,7 @@ fun SessionsScreen(
           items(sessions, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }
           if (history.isNotEmpty()) {
             item(key = "history-header") {
-              Text("Earlier on your PC", style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 10.dp))
+              Text(stringResource(R.string.sessions_earlier), style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 10.dp))
             }
             items(history, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
           }
@@ -81,7 +85,7 @@ fun SessionsScreen(
     }
 
     Button(onClick = onNew, enabled = authed, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-      Text("New session")
+      Text(stringResource(R.string.sessions_new))
     }
   }
 }
@@ -90,11 +94,11 @@ fun SessionsScreen(
 private fun ConnectionLine(host: String, link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
   val (color, label) =
     when {
-      bridgeStopped -> PiCodeColors.Danger to "Bridge stopped on your PC"
-      link is LinkState.Connected && authed -> PiCodeColors.Added to "Connected to $host"
-      link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to "Connecting to $host…"
-      link is LinkState.Failed -> PiCodeColors.Danger to "Offline · retrying"
-      else -> PiCodeColors.Disabled to "Disconnected"
+      bridgeStopped -> PiCodeColors.Danger to stringResource(R.string.conn_stopped)
+      link is LinkState.Connected && authed -> PiCodeColors.Added to stringResource(R.string.conn_connected,host)
+      link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to stringResource(R.string.conn_connecting,host)
+      link is LinkState.Failed -> PiCodeColors.Danger to stringResource(R.string.conn_offline)
+      else -> PiCodeColors.Disabled to stringResource(R.string.conn_disconnected)
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.size(8.dp).clip(CircleShape).background(color))
@@ -119,9 +123,9 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
     Text(session.cwd, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     val (dot, status) =
       when {
-        session.exited -> PiCodeColors.Disabled to "Ended"
-        session.running -> PiCodeColors.Accent to "Working…"
-        else -> PiCodeColors.Added to "Idle"
+        session.exited -> PiCodeColors.Disabled to stringResource(R.string.session_ended)
+        session.running -> PiCodeColors.Accent to stringResource(R.string.session_working)
+        else -> PiCodeColors.Added to stringResource(R.string.session_idle)
       }
     Row(verticalAlignment = Alignment.CenterVertically) {
       Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
@@ -153,15 +157,3 @@ private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, enabled: Boolean
 }
 
 private fun folderName(cwd: String) = cwd.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/').ifEmpty { cwd }
-
-/** "just now", "5 min ago", "2 h ago"; null when the bridge did not report activity. */
-internal fun relativeTime(epochMs: Long, now: Long = System.currentTimeMillis()): String? {
-  if (epochMs <= 0) return null
-  val minutes = ((now - epochMs) / 60_000).coerceAtLeast(0)
-  return when {
-    minutes < 1 -> "just now"
-    minutes < 60 -> "$minutes min ago"
-    minutes < 24 * 60 -> "${minutes / 60} h ago"
-    else -> "${minutes / (24 * 60)} d ago"
-  }
-}

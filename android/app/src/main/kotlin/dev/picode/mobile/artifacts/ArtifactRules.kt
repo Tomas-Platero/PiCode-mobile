@@ -1,11 +1,14 @@
 package dev.picode.mobile.artifacts
 
+import dev.picode.mobile.R
+import androidx.annotation.StringRes
 import dev.picode.mobile.protocol.ArtifactFile
 import dev.picode.mobile.protocol.ArtifactItem
 
 /** What PiCode on the PC calls the type of a file it made in a session. */
-enum class ArtifactKind(val label: String) {
-  Image("Image"), Page("Page"), Document("Document"), Pdf("PDF"), Sheet("Sheet"), Slides("Slides"), Video("Video"), Audio("Audio"), Other("File");
+enum class ArtifactKind(@StringRes val label: Int) {
+  Image(R.string.kind_image), Page(R.string.kind_page), Document(R.string.kind_document), Pdf(R.string.kind_pdf), Sheet(R.string.kind_sheet),
+  Slides(R.string.kind_slides), Video(R.string.kind_video), Audio(R.string.kind_audio), Other(R.string.kind_other);
 
   companion object {
     fun fromWire(value: String?): ArtifactKind = when (value) {
@@ -67,10 +70,10 @@ fun safeFileName(name: String): String {
 fun projectLabel(project: String): String =
   project.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/').ifEmpty { "No project" }
 
-fun formatSize(bytes: Long): String = when {
+fun formatSize(bytes: Long, locale: java.util.Locale = java.util.Locale.US): String = when {
   bytes < 1024 -> "$bytes B"
-  bytes < 1024L * 1024 -> String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0)
-  else -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+  bytes < 1024L * 1024 -> String.format(locale, "%.1f KB", bytes / 1024.0)
+  else -> String.format(locale, "%.1f MB", bytes / (1024.0 * 1024.0))
 }
 
 /** The distinct projects of [items], the one with the newest file first. */

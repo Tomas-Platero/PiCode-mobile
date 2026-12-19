@@ -1,5 +1,7 @@
 package dev.picode.mobile.performance
 
+import dev.picode.mobile.i18n.Uptime
+import dev.picode.mobile.i18n.uptimeOf
 import dev.picode.mobile.UiState
 import dev.picode.mobile.applyServer
 import dev.picode.mobile.protocol.ClientMessages
@@ -80,11 +82,12 @@ class PerformanceTest {
 
   @Test
   fun uptimeReadsLikeAPerson() {
-    assertEquals("Less than a minute", formatUptime(30))
-    assertEquals("5 min", formatUptime(300))
-    assertEquals("3 h 20 min", formatUptime(3 * 3600 + 20 * 60))
-    assertEquals("3 days 4 h", formatUptime(3 * 86400 + 4 * 3600 + 120))
-    assertEquals("1 day 0 h", formatUptime(86400 + 59))
+    assertEquals(Uptime.LessThanMinute, uptimeOf(30))
+    assertEquals(Uptime.Minutes(5), uptimeOf(300))
+    assertEquals(Uptime.HoursMinutes(3, 20), uptimeOf(3 * 3600 + 20 * 60))
+    assertEquals(Uptime.DaysHours(3, 4), uptimeOf(3 * 86400 + 4 * 3600 + 120))
+    assertEquals(Uptime.DaysHours(1, 0), uptimeOf(86400 + 59))
+    assertEquals("1,5 GB", formatMemory(1536L * 1024 * 1024, java.util.Locale.GERMANY))
   }
 
   // ---- history ----

@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.chat
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -81,7 +84,7 @@ import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 import kotlinx.coroutines.launch
 
-private val SUGGESTIONS = listOf("Summarise this project", "Find bugs in this folder", "Explain the folder structure")
+private val SUGGESTIONS = listOf(R.string.chat_suggest_1, R.string.chat_suggest_2, R.string.chat_suggest_3)
 
 @Composable
 fun ChatScreen(
@@ -152,7 +155,7 @@ fun ChatScreen(
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty() && state.loadingHistory) {
-        Text("Loading conversation…", color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
+        Text(stringResource(R.string.chat_loading), color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
       } else if (state.items.isEmpty()) {
         EmptyState(enabled = authed && !state.ended && controls?.noProvider != true, onPick = onSend)
       } else {
@@ -170,7 +173,7 @@ fun ChatScreen(
           onClick = { follow = true; scope.launch { listState.scrollToItem(state.items.lastIndex); listState.scrollBy(1_000_000f) } },
           shape = RoundedCornerShape(20.dp),
           modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-        ) { Text("Jump to latest ↓", color = PiCodeColors.Foreground) }
+        ) { Text(stringResource(R.string.chat_jump), color = PiCodeColors.Foreground) }
       }
     }
 
@@ -186,8 +189,8 @@ fun ChatScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().padding(12.dp),
       ) {
-        Text("This session has ended.", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text("New session") }
+        Text(stringResource(R.string.chat_ended), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+        Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text(stringResource(R.string.chat_new_session)) }
       }
     } else {
       val suggestions = slashSuggestions(draft, controls?.commands.orEmpty())
@@ -247,7 +250,7 @@ private fun Composer(draft: String, onDraft: (String) -> Unit, running: Boolean,
         maxLines = 6,
         modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp),
         decorationBox = { inner ->
-          if (draft.isEmpty()) Text("Message PiCode", color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge)
+          if (draft.isEmpty()) Text(stringResource(R.string.chat_placeholder), color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge)
           inner()
         },
       )
@@ -274,9 +277,10 @@ private fun EmptyState(enabled: Boolean, onPick: (String) -> Unit) {
   ) {
     PiMark(size = 96.dp)
     Spacer(Modifier.size(16.dp))
-    Text("What should we work on?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.chat_empty_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Spacer(Modifier.size(16.dp))
-    SUGGESTIONS.forEach { suggestion ->
+    SUGGESTIONS.forEach { id ->
+      val suggestion = stringResource(id)
       OutlinedButton(
         onClick = { onPick(suggestion) },
         enabled = enabled,
@@ -296,7 +300,7 @@ private fun Item(item: ChatItem) {
     is AssistantMessage -> AssistantBlock(item)
     is ToolCall -> ToolCard(item)
     is Notice -> Text(
-      item.text,
+      localized(item.text),
       style = MaterialTheme.typography.bodySmall,
       color = if (item.level == NoticeLevel.Info) PiCodeColors.Muted else if (item.level == NoticeLevel.Warning) PiCodeColors.Accent else PiCodeColors.Danger,
     )
@@ -331,7 +335,7 @@ private fun AssistantBlock(message: AssistantMessage) {
     }
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
       DropdownMenuItem(
-        text = { Text("Copy message") },
+        text = { Text(stringResource(R.string.chat_copy_message)) },
         onClick = {
           scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
           menu = false
@@ -346,7 +350,7 @@ private fun Thinking(message: AssistantMessage) {
   var open by remember { mutableStateOf(false) }
   Column(Modifier.clickable { open = !open }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(
-      (if (message.streaming && message.text.isEmpty()) "Thinking…" else "Thought") + if (open) "  ▾" else "  ▸",
+      stringResource(if (message.streaming && message.text.isEmpty()) R.string.chat_thinking else R.string.chat_thought) + if (open) "  ▾" else "  ▸",
       color = PiCodeColors.Muted,
       style = MaterialTheme.typography.labelLarge,
     )
@@ -355,12 +359,13 @@ private fun Thinking(message: AssistantMessage) {
 }
 
 /** What a tool call is called on screen and what its argument means. */
+@Composable
 private fun describe(tool: ToolCall): Pair<String, String> =
   when (tool.name) {
-    "bash" -> "Ran command" to "$ ${tool.args}"
-    "read" -> "Read" to tool.args
-    "write" -> "Wrote" to tool.args
-    "edit" -> "Edited" to tool.args
+    "bash" -> stringResource(R.string.tool_ran) to "$ ${tool.args}"
+    "read" -> stringResource(R.string.tool_read) to tool.args
+    "write" -> stringResource(R.string.tool_wrote) to tool.args
+    "edit" -> stringResource(R.string.tool_edited) to tool.args
     "grep", "find", "ls" -> tool.name.replaceFirstChar { it.uppercase() } to tool.args
     else -> tool.name to tool.args
   }
@@ -405,11 +410,11 @@ private fun Modifier.verticalScrollIfTall(): Modifier = this.verticalScroll(reme
 private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
   val text =
     when {
-      bridgeStopped -> "The bridge on your PC was stopped. Reconnecting when it is back…"
+      bridgeStopped -> stringResource(R.string.chat_bridge_stopped)
       link is LinkState.Connected && authed -> return
       link is LinkState.Failed && link.authRejected -> link.reason
-      link is LinkState.Failed -> "Offline. Reconnecting…"
-      else -> "Connecting…"
+      link is LinkState.Failed -> stringResource(R.string.chat_offline)
+      else -> stringResource(R.string.status_connecting)
     }
   Text(
     text,
@@ -441,14 +446,14 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
     },
     confirmButton = {
       when (approval.method) {
-        "confirm" -> TextButton(onClick = { onAnswer(approval.id, true, null, null) }) { Text("Allow") }
-        "input", "editor" -> TextButton(onClick = { onAnswer(approval.id, null, text, null) }) { Text("Send") }
+        "confirm" -> TextButton(onClick = { onAnswer(approval.id, true, null, null) }) { Text(stringResource(R.string.action_allow)) }
+        "input", "editor" -> TextButton(onClick = { onAnswer(approval.id, null, text, null) }) { Text(stringResource(R.string.action_send)) }
         else -> {}
       }
     },
     dismissButton = {
       TextButton(onClick = { onAnswer(approval.id, if (approval.method == "confirm") false else null, null, if (approval.method == "confirm") null else true) }) {
-        Text(if (approval.method == "confirm") "Deny" else "Cancel")
+        Text(if (approval.method == "confirm") stringResource(R.string.action_deny) else stringResource(R.string.action_cancel))
       }
     },
   )
@@ -462,17 +467,17 @@ private fun NoProviderNotice(hint: ProviderHint?, onOpenProviders: () -> Unit, o
       .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, RoundedCornerShape(12.dp)).padding(14.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Text("Connect a provider first", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.provider_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
     Text(
-      "PiCode on your PC has no AI provider yet, so it cannot answer.",
+      stringResource(R.string.provider_body),
       style = MaterialTheme.typography.bodyMedium,
       color = PiCodeColors.Muted,
     )
-    Button(onClick = onOpenProviders, shape = RoundedCornerShape(10.dp)) { Text("Open provider settings on my PC") }
-    TextButton(onClick = onCheckAgain) { Text("Check again") }
+    Button(onClick = onOpenProviders, shape = RoundedCornerShape(10.dp)) { Text(stringResource(R.string.provider_open)) }
+    TextButton(onClick = onCheckAgain) { Text(stringResource(R.string.action_check_again)) }
     when (hint) {
-      ProviderHint.OpenedOnPc -> Text("Opened on your PC. Connect a provider there; this chat notices by itself.", style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Muted)
-      ProviderHint.DoItOnPc -> Text("PiCode could not open it for you. On your PC, open PiCode and choose Connect a provider.", style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Danger)
+      ProviderHint.OpenedOnPc -> Text(stringResource(R.string.provider_opened), style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Muted)
+      ProviderHint.DoItOnPc -> Text(stringResource(R.string.provider_manual), style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Danger)
       null -> Unit
     }
   }

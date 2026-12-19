@@ -1,5 +1,8 @@
 package dev.picode.mobile.memory
 
+import androidx.annotation.StringRes
+import dev.picode.mobile.R
+
 /** A project and how many memories PiCode keeps for it. */
 data class MemoryProject(val name: String, val memories: Int)
 
@@ -77,4 +80,18 @@ fun kindLabel(kind: String): String {
   if (k.isEmpty()) return "Note"
   if (k.equals("bugfix", ignoreCase = true)) return "Bug fix"
   return k.replaceFirstChar { it.uppercase() }
+}
+
+/** The string for a known note class, or null when the PC sent one we have no words for. */
+@StringRes
+fun kindLabelRes(kind: String): Int? = when (kind.trim().replace('_', ' ').lowercase().replace(" ", "")) {
+  "", "note" -> R.string.mem_kind_note
+  "bugfix" -> R.string.mem_kind_bugfix
+  "decision" -> R.string.mem_kind_decision
+  "architecture" -> R.string.mem_kind_architecture
+  "discovery" -> R.string.mem_kind_discovery
+  "pattern" -> R.string.mem_kind_pattern
+  "config" -> R.string.mem_kind_config
+  "preference" -> R.string.mem_kind_preference
+  else -> null
 }

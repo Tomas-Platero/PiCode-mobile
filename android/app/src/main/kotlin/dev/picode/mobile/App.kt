@@ -1,5 +1,6 @@
 package dev.picode.mobile
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +87,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       )
     ui.currentSession != null ->
       ChatScreen(
-        title = session?.name?.takeIf { it.isNotBlank() } ?: session?.cwd?.trimEnd('\\', '/')?.substringAfterLast('\\')?.substringAfterLast('/') ?: "Session",
+        title = session?.name?.takeIf { it.isNotBlank() } ?: session?.cwd?.trimEnd('\\', '/')?.substringAfterLast('\\')?.substringAfterLast('/') ?: stringResource(R.string.session_default_name),
         state = ui.chat,
         error = ui.error,
         link = ui.link,

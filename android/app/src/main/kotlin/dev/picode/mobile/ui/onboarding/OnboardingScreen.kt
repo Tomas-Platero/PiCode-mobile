@@ -1,5 +1,6 @@
 package dev.picode.mobile.ui.onboarding
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -71,7 +72,7 @@ fun OnboardingScreen(onFinish: (pairNow: Boolean) -> Unit, modifier: Modifier = 
           Spacer(Modifier.size(width = if (i == step) 22.dp else 8.dp, height = 8.dp).clip(CircleShape).background(if (i <= step) PiCodeColors.Accent else PiCodeColors.Selection))
         }
       }
-      TextButton(onClick = { onFinish(false) }) { Text("Skip", color = PiCodeColors.Muted) }
+      TextButton(onClick = { onFinish(false) }) { Text(stringResource(R.string.action_skip), color = PiCodeColors.Muted) }
     }
     when (step) {
       0 -> MeetPi(onShow = { step = 1 }, onHavePc = { step = 3 })
@@ -96,20 +97,20 @@ private fun MeetPi(onShow: () -> Unit, onHavePc: () -> Unit) {
   Centered {
     PiMark(size = 180.dp, mood = PiMood.Greeting)
     Spacer(Modifier.height(8.dp))
-    Text("Tap the robot to say hi", style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Disabled)
+    Text(stringResource(R.string.onb_tap_robot), style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Disabled)
     Spacer(Modifier.height(24.dp))
-    Text("Meet PiCode", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.onb_meet_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-      "PiCode is the coding agent that runs on your PC. This app lets you steer it from anywhere, and PiCode tells you what it is doing.",
+      stringResource(R.string.onb_meet_body),
       style = MaterialTheme.typography.bodyLarge,
       color = PiCodeColors.Muted,
       textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(32.dp))
-    Button(onClick = onShow, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text("Show me what it does") }
+    Button(onClick = onShow, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onb_show_me)) }
     OutlinedButton(onClick = onHavePc, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-      Text("My PC is already set up", color = PiCodeColors.Foreground)
+      Text(stringResource(R.string.onb_already), color = PiCodeColors.Foreground)
     }
   }
 }
@@ -127,7 +128,7 @@ private fun Demo(onNext: () -> Unit) {
   DisposableEffect(session) { onDispose { session.stop() } }
 
   ChatScreen(
-    title = "Demo",
+    title = stringResource(R.string.onb_demo_title),
     state = state,
     error = null,
     link = LinkState.Connected,
@@ -142,13 +143,13 @@ private fun Demo(onNext: () -> Unit) {
     demoBar = {
       Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-          if (state.running) "A recorded run. Tap the tool card to expand it." else "That is what a session looks like. Nothing on your PC was touched.",
+          if (state.running) stringResource(R.string.onb_demo_running) else stringResource(R.string.onb_demo_done),
           style = MaterialTheme.typography.bodySmall,
           color = PiCodeColors.Muted,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedButton(onClick = { session.start() }, shape = RoundedCornerShape(10.dp)) { Text("Replay", color = PiCodeColors.Foreground) }
-          Button(onClick = onNext, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) { Text("Next") }
+          OutlinedButton(onClick = { session.start() }, shape = RoundedCornerShape(10.dp)) { Text(stringResource(R.string.action_replay), color = PiCodeColors.Foreground) }
+          Button(onClick = onNext, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_next)) }
         }
       }
     },
@@ -163,10 +164,10 @@ private fun PreparePc(onBack: () -> Unit, onNext: () -> Unit) {
   Centered {
     PiMark(size = 110.dp, mood = PiMood.Working)
     Spacer(Modifier.height(16.dp))
-    Text("Prepare your PC", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.onb_prepare_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-      "In the bridge folder on your PC, run this. It prints a QR code that is valid for 2 minutes. The connection is encrypted and only this phone will be trusted.",
+      stringResource(R.string.onb_prepare_body),
       style = MaterialTheme.typography.bodyMedium,
       color = PiCodeColors.Muted,
       textAlign = TextAlign.Center,
@@ -180,11 +181,11 @@ private fun PreparePc(onBack: () -> Unit, onNext: () -> Unit) {
       TextButton(onClick = {
         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("command", BRIDGE_COMMAND))) }
         copied = true
-      }) { Text(if (copied) "Copied" else "Copy", color = PiCodeColors.Accent) }
+      }) { Text(if (copied) stringResource(R.string.action_copied) else stringResource(R.string.action_copy), color = PiCodeColors.Accent) }
     }
     Spacer(Modifier.height(32.dp))
-    Button(onClick = onNext, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text("Next") }
-    TextButton(onClick = onBack) { Text("Back", color = PiCodeColors.Muted) }
+    Button(onClick = onNext, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_next)) }
+    TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Muted) }
   }
 }
 
@@ -193,16 +194,16 @@ private fun ReadyToPair(onPair: () -> Unit, onBack: () -> Unit) {
   Centered {
     PiMark(size = 140.dp, mood = PiMood.Greeting)
     Spacer(Modifier.height(16.dp))
-    Text("Ready to pair", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.onb_ready_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-      "Scan the QR code from your PC, or paste the link. The camera is only used when you tap Scan.",
+      stringResource(R.string.onb_ready_body),
       style = MaterialTheme.typography.bodyMedium,
       color = PiCodeColors.Muted,
       textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(32.dp))
-    Button(onClick = onPair, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text("Pair with my PC") }
-    TextButton(onClick = onBack) { Text("Back", color = PiCodeColors.Muted) }
+    Button(onClick = onPair, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onb_pair_my_pc)) }
+    TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Muted) }
   }
 }

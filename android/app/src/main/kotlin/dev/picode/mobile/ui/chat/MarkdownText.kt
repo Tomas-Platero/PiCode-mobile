@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.chat
 
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -168,7 +170,7 @@ private fun CodeCard(block: CodeBlock) {
           copied = true
         },
       ) {
-        Text(if (copied) "Copied" else "Copy", color = PiCodeColors.Accent, style = MaterialTheme.typography.labelMedium)
+        Text(if (copied) stringResource(R.string.action_copied) else stringResource(R.string.action_copy), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelMedium)
       }
     }
     // Code never wraps: a horizontal scroll keeps columns aligned, like in the editor.

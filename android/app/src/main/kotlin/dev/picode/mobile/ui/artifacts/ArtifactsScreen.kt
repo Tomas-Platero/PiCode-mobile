@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.artifacts
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +45,7 @@ import dev.picode.mobile.artifacts.formatSize
 import dev.picode.mobile.artifacts.projectLabel
 import dev.picode.mobile.artifacts.projectsOf
 import dev.picode.mobile.protocol.ArtifactItem
-import dev.picode.mobile.ui.sessions.relativeTime
+import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.ui.components.Chip
 import dev.picode.mobile.ui.theme.PiCodeColors
 
@@ -71,7 +74,7 @@ fun ArtifactsScreen(
   }
   if (state.showViewer) {
     BackHandler(onBack = onCloseViewer)
-    val name = state.opened?.name ?: state.items?.firstOrNull { it.id == state.opening }?.name ?: "File"
+    val name = state.opened?.name ?: state.items?.firstOrNull { it.id == state.opening }?.name ?: stringResource(R.string.file_default_name)
     ArtifactViewer(name = name, file = state.opened, notice = state.notice, onBack = onCloseViewer, modifier = modifier)
     return
   }
@@ -79,16 +82,16 @@ fun ArtifactsScreen(
 
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-      Text("Artifacts", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-      TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text("Refresh", color = PiCodeColors.Accent) }
+      Text(stringResource(R.string.nav_artifacts), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+      TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
     }
     Text(
-      "What PiCode made for you on your PC: images, documents, spreadsheets and more.",
+      stringResource(R.string.art_subtitle),
       color = PiCodeColors.Muted,
       style = MaterialTheme.typography.bodyMedium,
     )
-    if (state.opening != null && state.mode == OpenMode.Default) Text("Opening…", color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
-    if (state.error != null) Text(state.error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (state.opening != null && state.mode == OpenMode.Default) Text(stringResource(R.string.status_opening), color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val items = state.items
     val projects = remember(items) { items?.let(::projectsOf).orEmpty() }
@@ -97,8 +100,8 @@ fun ArtifactsScreen(
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
       val shown = items?.let { filterByProject(it, state.project) }
       when {
-        shown == null -> Centered(if (state.loading || authed) "Looking for your files…" else "Connecting…")
-        shown.isEmpty() -> Centered("Nothing here yet. When PiCode makes an image or a document in a session, it will show up here.")
+        shown == null -> Centered(if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
+        shown.isEmpty() -> Centered(stringResource(R.string.art_empty))
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(shown, key = { it.id }) { ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }) }
         }
@@ -117,8 +120,8 @@ private fun Centered(text: String) {
 @Composable
 private fun ProjectChips(projects: List<String>, selected: String?, onFilter: (String?) -> Unit) {
   Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Chip("All", selected == null) { onFilter(null) }
-    projects.forEach { Chip(projectLabel(it), selected == it) { onFilter(it) } }
+    Chip(stringResource(R.string.art_filter_all), selected == null) { onFilter(null) }
+    projects.forEach { Chip(localized(projectLabel(it)), selected == it) { onFilter(it) } }
   }
 }
 
@@ -136,20 +139,20 @@ private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: ()
       Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
       val from = item.sessionTitle.takeIf { it.isNotBlank() }
       Text(
-        listOfNotNull(from, projectLabel(item.project).takeIf { item.project.isNotBlank() }).joinToString(" · ").ifEmpty { item.kind.label },
+        listOfNotNull(from, projectLabel(item.project).takeIf { item.project.isNotBlank() }).joinToString(" · ").ifEmpty { stringResource(item.kind.label) },
         color = PiCodeColors.Muted,
         style = MaterialTheme.typography.bodySmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
       Text(
-        listOfNotNull(relativeTime(item.createdAt), formatSize(item.size)).joinToString(" · "),
+        listOfNotNull(relativeTime(item.createdAt), formatSize(item.size, java.util.Locale.getDefault())).joinToString(" · "),
         color = PiCodeColors.Disabled,
         style = MaterialTheme.typography.labelMedium,
       )
     }
     if (item.kind.viewableHere) {
-      TextButton(onClick = onViewHere) { Text("View here", color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
+      TextButton(onClick = onViewHere) { Text(stringResource(R.string.action_view_here), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
     }
   }
 }

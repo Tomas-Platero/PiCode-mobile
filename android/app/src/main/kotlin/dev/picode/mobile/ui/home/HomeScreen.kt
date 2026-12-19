@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.home
 
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -50,12 +52,12 @@ fun HomeScreen(onPairClick: () -> Unit, modifier: Modifier = Modifier) {
     Text("PiCode", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     Text(
-      "Drive the agent running on your PC from your phone.",
+      stringResource(R.string.home_tagline),
       style = MaterialTheme.typography.bodyLarge,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(32.dp))
-    Button(onClick = onPairClick, shape = RoundedCornerShape(10.dp)) { Text("Pair with your PC") }
+    Button(onClick = onPairClick, shape = RoundedCornerShape(10.dp)) { Text(stringResource(R.string.home_pair)) }
   }
 }

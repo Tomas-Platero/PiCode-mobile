@@ -54,6 +54,6 @@ class PiMoodTest {
 
   @Test
   fun everyMoodHasAReadableLabelForAccessibility() {
-    PiMood.entries.forEach { assert(it.label.isNotBlank()) }
+    PiMood.entries.forEach { assert(it.label != 0) }
   }
 }

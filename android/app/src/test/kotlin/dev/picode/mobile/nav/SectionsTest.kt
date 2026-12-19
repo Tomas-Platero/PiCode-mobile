@@ -63,6 +63,6 @@ class SectionsTest {
 
   @Test
   fun everySectionHasAPlainLabel() {
-    assertEquals(listOf("Sessions", "Artifacts", "Performance", "Memory"), Section.entries.map { it.label })
+    assertEquals(listOf("Sessions", "Artifacts", "Performance", "Memory"), Section.entries.map { it.name })
   }
 }

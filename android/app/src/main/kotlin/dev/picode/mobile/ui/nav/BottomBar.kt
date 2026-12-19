@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.nav
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +37,7 @@ import dev.picode.mobile.nav.Section
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 /** One destination of the bar: any number of them fit, each is an icon over a short label. */
-data class BarItem(val label: String, val icon: DrawScope.(Color) -> Unit)
+data class BarItem(@StringRes val label: Int, val icon: DrawScope.(Color) -> Unit)
 
 fun Section.barItem() = BarItem(
   label,
@@ -60,6 +62,7 @@ fun PiBottomBar(items: List<BarItem>, selected: Int, onSelect: (Int) -> Unit, mo
 @Composable
 private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Unit) {
   val color = if (active) PiCodeColors.Accent else PiCodeColors.Muted
+  val description = stringResource(item.label)
   Column(
     Modifier
       .weight(1f)
@@ -68,13 +71,13 @@ private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Un
       .semantics {
         role = Role.Tab
         selected = active
-        contentDescription = item.label
+        contentDescription = description
       },
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
   ) {
     Canvas(Modifier.size(24.dp)) { item.icon(this, color) }
-    Text(item.label, color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+    Text(stringResource(item.label), color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
   }
 }
 

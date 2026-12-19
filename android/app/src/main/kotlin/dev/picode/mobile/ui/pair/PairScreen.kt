@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.pair
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -47,10 +50,10 @@ fun PairScreen(
     modifier = modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    TextButton(onClick = onBack) { Text("‹ Back", color = PiCodeColors.Muted) }
-    Text("Pair with your PC", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Muted) }
+    Text(stringResource(R.string.pair_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
     Text(
-      "Open the QR code on your PC, then point your phone at it.",
+      stringResource(R.string.pair_hint),
       style = MaterialTheme.typography.bodyLarge,
       color = PiCodeColors.Muted,
     )
@@ -63,13 +66,13 @@ fun PairScreen(
       enabled = !pairing,
       shape = RoundedCornerShape(10.dp),
       modifier = Modifier.fillMaxWidth(),
-    ) { Text("Scan QR code") }
+    ) { Text(stringResource(R.string.pair_scan)) }
     scanError?.let { Text(it, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall) }
-    if (error != null) Text(error, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodyMedium)
+    if (error != null) Text(localized(error), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodyMedium)
     if (pairing) CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
     Spacer(Modifier.height(8.dp))
     Text(
-      "The code is single-use and expires after 2 minutes. It also carries the fingerprint of your PC's certificate, which this phone will trust exclusively.",
+      stringResource(R.string.pair_note),
       style = MaterialTheme.typography.bodySmall,
       color = PiCodeColors.Disabled,
     )

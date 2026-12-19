@@ -1,5 +1,8 @@
 package dev.picode.mobile.performance
 
+import androidx.annotation.StringRes
+import dev.picode.mobile.R
+
 /** What a program on the PC is for, as PiCode's editor groups them. */
 enum class ProcessKind {
   Agent, Memory, Mcp, Job, Terminal, Editor, Other;
@@ -32,14 +35,14 @@ data class ProcessInfo(
   val detail: String?,
 )
 
-enum class ProcessFilter(val label: String) {
-  All("All"),
-  Window("Window"),
-  Agents("Agents"),
-  Tools("Tools"),
-  Background("Background"),
-  Terminals("Terminals"),
-  Other("Other");
+enum class ProcessFilter(@StringRes val label: Int) {
+  All(R.string.filter_all),
+  Window(R.string.filter_window),
+  Agents(R.string.filter_agents),
+  Tools(R.string.filter_tools),
+  Background(R.string.filter_background),
+  Terminals(R.string.filter_terminals),
+  Other(R.string.filter_other);
 
   fun matches(kind: ProcessKind): Boolean = when (this) {
     All -> true
@@ -52,7 +55,7 @@ enum class ProcessFilter(val label: String) {
   }
 }
 
-enum class ProcessSort(val label: String) { Processor("Processor"), Memory("Memory") }
+enum class ProcessSort(@StringRes val label: Int) { Processor(R.string.sort_processor), Memory(R.string.sort_memory) }
 
 /** The programs to show: the chosen kinds, the busiest (or biggest) first; ties keep a steady order. */
 fun visible(items: List<ProcessInfo>, filter: ProcessFilter, sort: ProcessSort): List<ProcessInfo> {

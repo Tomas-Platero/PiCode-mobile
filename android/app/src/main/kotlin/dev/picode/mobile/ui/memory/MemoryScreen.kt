@@ -1,5 +1,9 @@
 package dev.picode.mobile.ui.memory
 
+import dev.picode.mobile.i18n.localized
+import androidx.compose.ui.res.pluralStringResource
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,8 +46,9 @@ import dev.picode.mobile.memory.MemoryDetail
 import dev.picode.mobile.memory.MemoryItem
 import dev.picode.mobile.memory.MemoryState
 import dev.picode.mobile.memory.kindLabel
+import dev.picode.mobile.memory.kindLabelRes
 import dev.picode.mobile.ui.chat.MarkdownText
-import dev.picode.mobile.ui.sessions.relativeTime
+import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.ui.components.Chip
 import dev.picode.mobile.ui.theme.PiCodeColors
 
@@ -68,38 +73,38 @@ fun MemoryScreen(
 
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-      Text("Memory", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-      TextButton(onClick = onRefresh, enabled = authed) { Text("Refresh", color = PiCodeColors.Accent) }
+      Text(stringResource(R.string.nav_memory), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+      TextButton(onClick = onRefresh, enabled = authed) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
     }
 
     val summary = state.summary
     if (state.stopped) {
-      Centered("Memory is off on your PC.\nTurn it on in PiCode and what it remembers will show up here.")
+      Centered(stringResource(R.string.mem_off))
       return@Column
     }
     if (summary != null) {
       Text(
-        if (summary.total == 1) "PiCode remembers 1 thing from your conversations." else "PiCode remembers ${summary.total} things from your conversations.",
+        pluralStringResource(R.plurals.mem_total, summary.total, summary.total),
         color = PiCodeColors.Muted,
         style = MaterialTheme.typography.bodyMedium,
       )
     }
-    if (state.error != null) Text(state.error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     SearchField(state.query, onSearch)
     if (summary != null && summary.projects.isNotEmpty()) {
       Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        summary.projects.forEach { Chip("${projectLabel(it.name)} · ${it.memories}", state.project == it.name) { onProject(it.name) } }
+        summary.projects.forEach { Chip("${localized(projectLabel(it.name))} · ${it.memories}", state.project == it.name) { onProject(it.name) } }
       }
     }
 
     Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
       val items = state.items
       when {
-        summary == null -> Centered(if (authed) "Looking through its memory…" else "Connecting…")
-        items == null && state.loading -> Centered("Looking through its memory…")
-        items == null -> Centered("Pick a project or search to see what PiCode remembers.")
-        items.isEmpty() -> Centered(if (state.query.isNotEmpty()) "Nothing found for “${state.query}”." else "PiCode has not remembered anything for this project yet.")
+        summary == null -> Centered(if (authed) stringResource(R.string.mem_loading) else stringResource(R.string.status_connecting))
+        items == null && state.loading -> Centered(stringResource(R.string.mem_loading))
+        items == null -> Centered(stringResource(R.string.mem_pick))
+        items.isEmpty() -> Centered(if (state.query.isNotEmpty()) stringResource(R.string.mem_not_found, state.query) else stringResource(R.string.mem_none_project))
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(items, key = { it.id }) { MemoryCard(it) { onOpen(it.id) } }
         }
@@ -114,12 +119,12 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
   OutlinedTextField(
     value = text,
     onValueChange = { text = it },
-    placeholder = { Text("Search what PiCode remembers", color = PiCodeColors.Disabled) },
+    placeholder = { Text(stringResource(R.string.mem_search_hint), color = PiCodeColors.Disabled) },
     singleLine = true,
     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions = KeyboardActions(onSearch = { onSearch(text) }),
     trailingIcon = {
-      if (text.isNotEmpty()) TextButton(onClick = { text = ""; onSearch("") }) { Text("Clear", color = PiCodeColors.Muted) }
+      if (text.isNotEmpty()) TextButton(onClick = { text = ""; onSearch("") }) { Text(stringResource(R.string.action_clear), color = PiCodeColors.Muted) }
     },
     colors = OutlinedTextFieldDefaults.colors(
       focusedBorderColor = PiCodeColors.Primary,
@@ -149,17 +154,18 @@ private fun MemoryCard(item: MemoryItem, onClick: () -> Unit) {
   }
 }
 
+@Composable
 private fun meta(kind: String, project: String, updatedAt: Long): String =
-  listOfNotNull(kindLabel(kind), project.takeIf { it.isNotBlank() }?.let(::projectLabel), relativeTime(updatedAt)).joinToString(" · ")
+  listOfNotNull(kindLabelRes(kind)?.let { stringResource(it) } ?: kindLabel(kind), project.takeIf { it.isNotBlank() }?.let { localized(projectLabel(it)) }, relativeTime(updatedAt)).joinToString(" · ")
 
 @Composable
 private fun MemoryDetailScreen(detail: MemoryDetail?, onBack: () -> Unit, modifier: Modifier) {
   Column(modifier.fillMaxSize().safeDrawingPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-      TextButton(onClick = onBack) { Text("‹ Back", color = PiCodeColors.Accent, style = MaterialTheme.typography.titleMedium) }
+      TextButton(onClick = onBack) { Text(stringResource(R.string.action_back), color = PiCodeColors.Accent, style = MaterialTheme.typography.titleMedium) }
     }
     if (detail == null) {
-      Centered("Opening…")
+      Centered(stringResource(R.string.status_opening))
       return@Column
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -167,7 +173,7 @@ private fun MemoryDetailScreen(detail: MemoryDetail?, onBack: () -> Unit, modifi
       Text(meta(detail.kind, detail.project, detail.updatedAt), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
       MarkdownText(detail.content)
       if (detail.truncated) {
-        Text("This memory is long, so only the first part is shown here.", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(R.string.mem_long), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 16.dp))
       }
       Box(Modifier.padding(bottom = 24.dp))
     }

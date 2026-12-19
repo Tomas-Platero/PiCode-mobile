@@ -1,5 +1,12 @@
 package dev.picode.mobile.ui.performance
 
+import dev.picode.mobile.i18n.text
+import dev.picode.mobile.i18n.uptimeOf
+import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,7 +42,6 @@ import dev.picode.mobile.performance.Level
 import dev.picode.mobile.performance.PerformanceState
 import dev.picode.mobile.performance.Reading
 import dev.picode.mobile.performance.formatMemory
-import dev.picode.mobile.performance.formatUptime
 import dev.picode.mobile.performance.levelFor
 import dev.picode.mobile.ui.theme.PiCodeColors
 
@@ -55,15 +61,15 @@ fun PerformanceScreen(
 ) {
   BackHandler(onBack = onBack)
   Column(modifier.fillMaxWidth().fillMaxHeight().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-    Text("Performance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-    Text("How your PC is doing right now.", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-    if (state.error != null) Text(state.error, color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    Text(stringResource(R.string.nav_performance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.perf_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val latest = state.latest
     if (latest == null) {
       Box(Modifier.weight(1f).fillMaxWidth()) {
         Text(
-          if (state.error == null) "Waiting for your PC…" else "",
+          if (state.error == null) stringResource(R.string.perf_waiting) else "",
           color = PiCodeColors.Muted,
           modifier = Modifier.align(Alignment.Center).padding(24.dp),
           style = MaterialTheme.typography.bodyLarge,
@@ -75,17 +81,17 @@ fun PerformanceScreen(
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       val cpuLevel = levelFor(latest.cpuPercent)
       MeterCard(
-        title = "Processor",
+        title = stringResource(R.string.perf_processor),
         big = "${latest.cpuPercent.toInt()}%",
-        note = "${latest.cores} ${if (latest.cores == 1) "core" else "cores"}",
+        note = pluralStringResource(R.plurals.perf_cores, latest.cores, latest.cores),
         fraction = latest.cpuPercent / 100.0,
         level = cpuLevel,
       )
       val memoryLevel = levelFor(latest.memoryPercent)
       MeterCard(
-        title = "Memory",
+        title = stringResource(R.string.perf_memory),
         big = "${latest.memoryPercent.toInt()}%",
-        note = "${formatMemory(latest.memoryUsed)} of ${formatMemory(latest.memoryTotal)} in use",
+        note = stringResource(R.string.perf_memory_in_use, formatMemory(latest.memoryUsed, Locale.getDefault()), formatMemory(latest.memoryTotal, Locale.getDefault())),
         fraction = latest.memoryPercent / 100.0,
         level = memoryLevel,
       )
@@ -93,12 +99,12 @@ fun PerformanceScreen(
         InfoCard(
           "PiCode",
           buildString {
-            append("Using ${formatMemory(latest.picodeMemory)} of memory")
-            latest.picodeProcesses?.let { append(" across $it ${if (it == 1) "program" else "programs"}") }
+            append(stringResource(R.string.perf_using, formatMemory(latest.picodeMemory, Locale.getDefault())))
+            latest.picodeProcesses?.let { append(" "); append(pluralStringResource(R.plurals.perf_programs, it, it)) }
           },
         )
       }
-      InfoCard("Your PC", "On for ${formatUptime(latest.uptimeSec)}")
+      InfoCard(stringResource(R.string.perf_your_pc), stringResource(R.string.perf_on_for, uptimeOf(latest.uptimeSec).text()))
       HistoryCard(state.readings)
       ProcessesSection(state, onFilter, onSort)
       Box(Modifier.height(8.dp))
@@ -128,8 +134,8 @@ private fun MeterCard(title: String, big: String, note: String, fraction: Double
       Box(Modifier.fillMaxWidth(fraction.coerceIn(0.0, 1.0).toFloat()).fillMaxHeight().clip(track).background(color))
     }
     when (level) {
-      Level.Warning -> Text("Getting busy.", color = color, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-      Level.Critical -> Text("Almost full.", color = color, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+      Level.Warning -> Text(stringResource(R.string.perf_busy), color = color, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+      Level.Critical -> Text(stringResource(R.string.perf_full), color = color, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
       Level.Normal -> Unit
     }
   }
@@ -147,7 +153,7 @@ private fun InfoCard(title: String, text: String) {
 @Composable
 private fun HistoryCard(readings: List<Reading>) {
   Card {
-    Text("Recent activity", color = PiCodeColors.Muted, style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.perf_recent), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelLarge)
     Canvas(Modifier.padding(top = 12.dp).fillMaxWidth().height(96.dp)) {
       val w = size.width
       val h = size.height
@@ -169,8 +175,8 @@ private fun HistoryCard(readings: List<Reading>) {
       line(PiCodeColors.Accent) { it.cpuPercent }
     }
     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-      Legend(PiCodeColors.Accent, "Processor")
-      Legend(PiCodeColors.Disabled, "Memory")
+      Legend(PiCodeColors.Accent, stringResource(R.string.perf_processor))
+      Legend(PiCodeColors.Disabled, stringResource(R.string.perf_memory))
     }
   }
 }

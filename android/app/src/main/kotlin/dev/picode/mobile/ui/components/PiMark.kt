@@ -134,7 +134,7 @@ fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp, mood: PiMood = PiMo
     modifier =
       modifier
         .size(size)
-        .semantics { contentDescription = mood.label }
+        .semantics { contentDescription = context.getString(mood.label) }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { startWave() },
   ) {
     drawMark(w = wave.value, floatY = if (still) 0f else float.value + pose.hop, blink = blink.value, glow = glow.value, pose = pose)

@@ -78,6 +78,7 @@ class ArtifactRulesTest {
     assertEquals("900 B", formatSize(900))
     assertEquals("1.5 KB", formatSize(1536))
     assertEquals("2.0 MB", formatSize(2L * 1024 * 1024))
+    assertEquals("1,5 KB", formatSize(1536, java.util.Locale.GERMANY))
   }
 
   @Test
@@ -85,7 +86,7 @@ class ArtifactRulesTest {
     assertEquals(ArtifactKind.Image, ArtifactKind.fromWire("image"))
     assertEquals(ArtifactKind.Sheet, ArtifactKind.fromWire("sheet"))
     assertEquals(ArtifactKind.Other, ArtifactKind.fromWire("hologram"))
-    assertFalse(ArtifactKind.entries.any { it.label.isBlank() })
+    assertFalse(ArtifactKind.entries.any { it.label == 0 })
   }
 
   @Test

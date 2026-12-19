@@ -1,5 +1,6 @@
 package dev.picode.mobile.ui.artifacts
 
+import dev.picode.mobile.R
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -47,13 +48,13 @@ object ArtifactFiles {
   fun openWith(context: Context, file: ArtifactFile): Boolean {
     val uri = uriFor(context, file)
     val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    return launch(context, view, "Open with")
+    return launch(context, view, context.getString(R.string.action_open_with))
   }
 
   fun share(context: Context, file: ArtifactFile): Boolean {
     val uri = uriFor(context, file)
     val send = Intent(Intent.ACTION_SEND).setType(file.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    return launch(context, send, "Share")
+    return launch(context, send, context.getString(R.string.action_share))
   }
 
   private fun uriFor(context: Context, file: ArtifactFile) =

@@ -1,5 +1,8 @@
 package dev.picode.mobile.ui.folders
 
+import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,23 +54,23 @@ fun FolderPickerScreen(
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       TextButton(onClick = back) { Text("‹", color = PiCodeColors.Muted, style = MaterialTheme.typography.titleLarge) }
-      Text("Choose a folder", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+      Text(stringResource(R.string.folder_choose), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
     }
     Text(
-      listing?.path ?: "Folders you allowed on your PC",
+      listing?.path ?: stringResource(R.string.folder_allowed),
       style = CodeTextStyle,
       color = PiCodeColors.Muted,
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
     )
-    if (error != null) Text(error, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
+    if (error != null) Text(localized(error), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       when {
         listing == null -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = PiCodeColors.Accent)
         listing.folders.isEmpty() ->
-          Text("No sub-folders here.", color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
+          Text(stringResource(R.string.folder_empty), color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
         else ->
           LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listing.folders, key = { it.path }) { folder ->
@@ -87,7 +90,7 @@ fun FolderPickerScreen(
 
     val path = listing?.path
     Button(onClick = { path?.let(onStart) }, enabled = path != null, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-      Text(if (path == null) "Pick a folder to start" else "Start a session here")
+      Text(if (path == null) stringResource(R.string.folder_pick) else stringResource(R.string.folder_start))
     }
   }
 }

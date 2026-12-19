@@ -1,5 +1,9 @@
 package dev.picode.mobile.ui.performance
 
+import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
+import dev.picode.mobile.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,37 +62,37 @@ private fun levelColor(level: Level, normal: Color): Color = when (level) {
   Level.Critical -> PiCodeColors.Danger
 }
 
-/** "Running now": every program PiCode's editor started, read only. */
+/** stringResource(R.string.proc_title): every program PiCode's editor started, read only. */
 @Composable
 fun ProcessesSection(state: PerformanceState, onFilter: (ProcessFilter) -> Unit, onSort: (ProcessSort) -> Unit) {
   Column(Modifier.fillMaxWidth()) {
-    Text("Running now", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.proc_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
     val items = state.processes
     if (items == null) {
-      Note("Looking at what is running…")
+      Note(stringResource(R.string.proc_loading))
       return@Column
     }
     if (!state.processesAvailable) {
-      Note("Your PC would not let PiCode look at the running programs right now.")
+      Note(stringResource(R.string.proc_unavailable))
       return@Column
     }
     val totals = totalsOf(items)
     Text(
-      "${totals.count} ${if (totals.count == 1) "program" else "programs"} · ${formatCpu(totals.cpu)} processor · ${formatMemory(totals.memory)} memory",
+      "${pluralStringResource(R.plurals.proc_count, totals.count, totals.count)} · ${stringResource(R.string.proc_totals, formatCpu(totals.cpu), formatMemory(totals.memory, Locale.getDefault()))}",
       color = PiCodeColors.Muted,
       style = MaterialTheme.typography.bodyMedium,
       modifier = Modifier.padding(top = 2.dp),
     )
     Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      ProcessFilter.entries.forEach { Chip(it.label, state.filter == it) { onFilter(it) } }
+      ProcessFilter.entries.forEach { Chip(stringResource(it.label), state.filter == it) { onFilter(it) } }
     }
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("Sort by", color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
-      ProcessSort.entries.forEach { Chip(it.label, state.sort == it) { onSort(it) } }
+      Text(stringResource(R.string.proc_sort_by), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+      ProcessSort.entries.forEach { Chip(stringResource(it.label), state.sort == it) { onSort(it) } }
     }
     val shown = visible(items, state.filter, state.sort)
     if (shown.isEmpty()) {
-      Note(if (items.isEmpty()) "Nothing is running right now." else "Nothing running in this group.")
+      Note(stringResource(if (items.isEmpty()) R.string.proc_none else R.string.proc_none_group))
       return@Column
     }
     val shape = RoundedCornerShape(14.dp)
@@ -126,7 +130,7 @@ private fun ProcessRow(p: ProcessInfo) {
     Column(Modifier.width(76.dp), horizontalAlignment = Alignment.End) {
       Text(formatCpu(p.cpu), color = cpuColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
       Text(
-        formatMemory(p.memory),
+        formatMemory(p.memory, Locale.getDefault()),
         color = levelColor(programMemoryLevel(p.memory), PiCodeColors.Muted),
         style = MaterialTheme.typography.labelMedium,
         textAlign = TextAlign.End,

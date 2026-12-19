@@ -1,16 +1,19 @@
 package dev.picode.mobile.chat
 
+import androidx.annotation.StringRes
+import dev.picode.mobile.R
+
 /** What Pi, the mascot, is doing. Always a pure function of app state, so it is testable and never out of sync. */
-enum class PiMood(val label: String) {
-  Idle("PiCode is ready"),
-  Greeting("PiCode says hello"),
-  Thinking("PiCode is thinking"),
-  Working("PiCode is working"),
-  NeedsYou("PiCode needs your answer"),
-  Success("PiCode finished"),
-  Error("PiCode hit a problem"),
-  Sleeping("PiCode is waiting for your PC"),
-  Ended("This session has ended"),
+enum class PiMood(@StringRes val label: Int) {
+  Idle(R.string.mood_idle),
+  Greeting(R.string.mood_greeting),
+  Thinking(R.string.mood_thinking),
+  Working(R.string.mood_working),
+  NeedsYou(R.string.mood_needs_you),
+  Success(R.string.mood_success),
+  Error(R.string.mood_error),
+  Sleeping(R.string.mood_sleeping),
+  Ended(R.string.mood_ended),
 }
 
 /**

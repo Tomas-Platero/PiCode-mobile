@@ -1,13 +1,15 @@
 package dev.picode.mobile.nav
 
+import dev.picode.mobile.R
+import androidx.annotation.StringRes
 import dev.picode.mobile.UiState
 
 /** The places the bottom bar leads to. Adding one here (plus its icon and screen) is all a new section needs. */
-enum class Section(val label: String) {
-  Sessions("Sessions"),
-  Artifacts("Artifacts"),
-  Performance("Performance"),
-  Memory("Memory"),
+enum class Section(@StringRes val label: Int) {
+  Sessions(R.string.nav_sessions),
+  Artifacts(R.string.nav_artifacts),
+  Performance(R.string.nav_performance),
+  Memory(R.string.nav_memory),
 }
 
 val UiState.section: Section
