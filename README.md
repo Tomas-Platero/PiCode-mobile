@@ -67,6 +67,12 @@
 
 ## ✨ What it's like to use
 
+### 💬 Watch it work
+
+Ask in your own words and follow the whole story: the files it looks through, the steps it takes, and a clear answer at the end. When something needs your permission, it asks first. And if you'd like to think before building, switch on Plan mode and it will explore and come back with a plan.
+
+<p align="center"><img src="./docs/screenshots/chat.png" alt="A real session in PiCode Mobile showing tool steps and an answer" width="48%" /></p>
+
 ### 🎙️ Just say it
 
 Sometimes it's easier to say it out loud. Hold the mic, talk, and watch the words show up as you go. Pause for a moment and the recording stops by itself, leaving your text in the box so you can read it before you send.
