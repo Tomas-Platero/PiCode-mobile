@@ -27,7 +27,10 @@ fun App(vm: AppViewModel = viewModel()) {
   val session = ui.currentSession?.let { id -> ui.sessions.firstOrNull { it.sessionId == id } }
 
   // Coming back to the app is the moment the person has most likely just connected a provider on the PC.
-  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (ui.currentSession != null) vm.refreshState() }
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    vm.pairFromDebugFile() // debug builds only: lets a PC test pair the phone without a camera
+    if (ui.currentSession != null) vm.refreshState()
+  }
   // While no provider is connected, keep asking; stops by itself once a model appears or the chat is left.
   val waitingForProvider = ui.currentSession != null && ui.controls.noProvider
   LaunchedEffect(ui.currentSession, waitingForProvider) {

@@ -1,6 +1,7 @@
 package dev.picode.mobile
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.approvalResolved
 import dev.picode.mobile.data.CredentialStore
+import dev.picode.mobile.data.DebugPairFile
 import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
@@ -77,6 +79,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     connect(target)
+  }
+
+  /**
+   * Debug builds only: pair with a link a PC test left in a private file (see [DebugPairFile]). Release
+   * builds are not debuggable, so this does nothing there.
+   */
+  fun pairFromDebugFile() {
+    val app = getApplication<Application>()
+    if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+    DebugPairFile.take(app.filesDir)?.let(::pair)
   }
 
   fun unpair() {
