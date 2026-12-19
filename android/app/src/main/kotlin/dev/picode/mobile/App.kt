@@ -118,7 +118,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onCloseDetail = vm::closeMemory,
       )
     ui.bridge != null && ui.showPerformance ->
-      PerformanceScreen(state = ui.performance, onBack = vm::hidePerformance)
+      PerformanceScreen(state = ui.performance, onBack = vm::hidePerformance, onFilter = vm::filterProcesses, onSort = vm::sortProcesses)
     ui.bridge != null && ui.showArtifacts ->
       ArtifactsScreen(
         state = ui.artifacts,

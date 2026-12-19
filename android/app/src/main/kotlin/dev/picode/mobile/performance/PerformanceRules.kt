@@ -34,7 +34,15 @@ const val HISTORY_SIZE = 60
 data class PerformanceState(
   val readings: List<Reading> = emptyList(),
   val error: String? = null,
+  /** The programs running now; null until the PC answers. */
+  val processes: List<ProcessInfo>? = null,
+  /** False when the PC would not let PiCode read them, which is not the same as nothing running. */
+  val processesAvailable: Boolean = true,
+  val filter: ProcessFilter = ProcessFilter.All,
+  val sort: ProcessSort = ProcessSort.Processor,
 ) {
+  fun withProcesses(items: List<ProcessInfo>, available: Boolean) = copy(processes = items, processesAvailable = available)
+
   val latest: Reading? get() = readings.lastOrNull()
 
   fun plus(reading: Reading) = copy(readings = (readings + reading).takeLast(HISTORY_SIZE), error = null)

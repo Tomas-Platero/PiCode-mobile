@@ -44,6 +44,7 @@ import dev.picode.mobile.memory.MemoryState
 import dev.picode.mobile.memory.kindLabel
 import dev.picode.mobile.ui.chat.MarkdownText
 import dev.picode.mobile.ui.sessions.relativeTime
+import dev.picode.mobile.ui.components.Chip
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 @Composable
@@ -131,21 +132,6 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
     ),
     shape = RoundedCornerShape(12.dp),
     modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
-  )
-}
-
-@Composable
-private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
-  val shape = RoundedCornerShape(50)
-  Text(
-    label,
-    color = if (active) PiCodeColors.Foreground else PiCodeColors.Muted,
-    style = MaterialTheme.typography.labelLarge,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.clip(shape).background(if (active) PiCodeColors.Primary else PiCodeColors.Surface)
-      .border(1.dp, if (active) PiCodeColors.Primary else PiCodeColors.Border, shape)
-      .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
   )
 }
 

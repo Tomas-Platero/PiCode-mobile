@@ -102,6 +102,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun unpair() {
     reconnect?.cancel()
     performancePolling?.cancel()
+    processPolling?.cancel()
     client.close()
     store.clear()
     pendingPair = null
@@ -280,6 +281,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   // ---- performance ----
 
   private var performancePolling: Job? = null
+  private var processPolling: Job? = null
 
   /** Asks the PC for a reading every few seconds, only while the Performance screen is open. */
   fun showPerformance() {
@@ -293,11 +295,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         delay(PERFORMANCE_POLL_MS)
       }
     }
+    processPolling?.cancel()
+    processPolling = viewModelScope.launch {
+      while (_ui.value.showPerformance) {
+        client.send(ClientMessages.getProcesses()) // a failed send is already shown by the reading above
+        delay(PROCESS_POLL_MS)
+      }
+    }
   }
+
+  fun filterProcesses(filter: dev.picode.mobile.performance.ProcessFilter) = _ui.update { it.copy(performance = it.performance.copy(filter = filter)) }
+
+  fun sortProcesses(sort: dev.picode.mobile.performance.ProcessSort) = _ui.update { it.copy(performance = it.performance.copy(sort = sort)) }
 
   fun hidePerformance() {
     performancePolling?.cancel()
     performancePolling = null
+    processPolling?.cancel()
+    processPolling = null
     _ui.update { it.copy(showPerformance = false, performance = it.performance.cleared()) }
   }
 
@@ -428,3 +443,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
 /** How often the Performance screen asks the PC for a new reading. */
 private const val PERFORMANCE_POLL_MS = 3_000L
+
+/** How often it asks for the list of running programs (the PC reuses readings younger than a second). */
+private const val PROCESS_POLL_MS = 5_000L

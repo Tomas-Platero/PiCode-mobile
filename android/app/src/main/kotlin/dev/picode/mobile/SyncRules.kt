@@ -50,6 +50,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.MemoryOverview -> copy(memory = memory.withSummary(message.summary))
     is ServerMessage.MemoryList -> copy(memory = memory.withList(message.project, message.query, message.available, message.items))
     is ServerMessage.MemoryOpened -> copy(memory = memory.opened(message.memory))
+    is ServerMessage.Processes -> copy(performance = performance.withProcesses(message.items, message.available))
     is ServerMessage.Performance -> copy(performance = performance.plus(message.reading))
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this

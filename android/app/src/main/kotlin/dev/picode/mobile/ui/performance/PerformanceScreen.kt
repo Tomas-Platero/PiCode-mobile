@@ -46,7 +46,13 @@ private fun levelColor(level: Level): Color = when (level) {
 }
 
 @Composable
-fun PerformanceScreen(state: PerformanceState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun PerformanceScreen(
+  state: PerformanceState,
+  onBack: () -> Unit,
+  onFilter: (dev.picode.mobile.performance.ProcessFilter) -> Unit,
+  onSort: (dev.picode.mobile.performance.ProcessSort) -> Unit,
+  modifier: Modifier = Modifier,
+) {
   BackHandler(onBack = onBack)
   Column(modifier.fillMaxWidth().fillMaxHeight().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
     Text("Performance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -94,6 +100,8 @@ fun PerformanceScreen(state: PerformanceState, onBack: () -> Unit, modifier: Mod
       }
       InfoCard("Your PC", "On for ${formatUptime(latest.uptimeSec)}")
       HistoryCard(state.readings)
+      ProcessesSection(state, onFilter, onSort)
+      Box(Modifier.height(8.dp))
     }
   }
 }

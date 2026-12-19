@@ -43,6 +43,7 @@ import dev.picode.mobile.artifacts.projectLabel
 import dev.picode.mobile.artifacts.projectsOf
 import dev.picode.mobile.protocol.ArtifactItem
 import dev.picode.mobile.ui.sessions.relativeTime
+import dev.picode.mobile.ui.components.Chip
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 /** The files PiCode made in sessions on the PC, with a viewer on top while one is open. */
@@ -119,21 +120,6 @@ private fun ProjectChips(projects: List<String>, selected: String?, onFilter: (S
     Chip("All", selected == null) { onFilter(null) }
     projects.forEach { Chip(projectLabel(it), selected == it) { onFilter(it) } }
   }
-}
-
-@Composable
-private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
-  val shape = RoundedCornerShape(50)
-  Text(
-    label,
-    color = if (active) PiCodeColors.Foreground else PiCodeColors.Muted,
-    style = MaterialTheme.typography.labelLarge,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.clip(shape).background(if (active) PiCodeColors.Primary else PiCodeColors.Surface)
-      .border(1.dp, if (active) PiCodeColors.Primary else PiCodeColors.Border, shape)
-      .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-  )
 }
 
 @Composable

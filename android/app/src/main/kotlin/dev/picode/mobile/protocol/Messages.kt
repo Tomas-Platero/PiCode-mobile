@@ -82,6 +82,7 @@ sealed interface ServerMessage {
   data class MemoryOverview(val summary: dev.picode.mobile.memory.MemorySummary) : ServerMessage
   data class MemoryList(val project: String?, val query: String?, val available: Boolean, val items: List<dev.picode.mobile.memory.MemoryItem>) : ServerMessage
   data class MemoryOpened(val memory: dev.picode.mobile.memory.MemoryDetail) : ServerMessage
+  data class Processes(val at: Long, val available: Boolean, val items: List<dev.picode.mobile.performance.ProcessInfo>) : ServerMessage
   data class Performance(val reading: dev.picode.mobile.performance.Reading) : ServerMessage
 
   /** The bridge is stopping on purpose; the socket closes right after. */
@@ -144,6 +145,17 @@ private fun JsonObject.toMemoryDetail(): dev.picode.mobile.memory.MemoryDetail? 
     createdAt = long("createdAt") ?: 0L,
     content = string("content") ?: return null,
     truncated = bool("truncated") ?: false,
+  )
+
+private fun JsonObject.toProcessInfo(): dev.picode.mobile.performance.ProcessInfo? =
+  dev.picode.mobile.performance.ProcessInfo(
+    pid = long("pid") ?: return null,
+    kind = dev.picode.mobile.performance.ProcessKind.fromWire(string("kind")),
+    label = string("label") ?: "Program",
+    cpu = ((this["cpu"] as? JsonPrimitive)?.doubleOrNull ?: 0.0).coerceIn(0.0, 100.0),
+    memory = (long("memory") ?: 0L).coerceAtLeast(0L),
+    brand = string("brand"),
+    detail = string("detail"),
   )
 
 private fun JsonObject.toReading(): dev.picode.mobile.performance.Reading? {
@@ -256,6 +268,12 @@ fun parseServerMessage(text: String): ServerMessage? {
         (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toMemoryItem() } ?: return null,
       )
     "memory_item" -> ServerMessage.MemoryOpened(root.toMemoryDetail() ?: return null)
+    "processes" ->
+      ServerMessage.Processes(
+        root.long("at") ?: 0L,
+        root.bool("available") ?: true,
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toProcessInfo() } ?: return null,
+      )
     "performance" -> ServerMessage.Performance(root.toReading() ?: return null)
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
@@ -304,6 +322,9 @@ object ClientMessages {
   }
 
   fun getMemoryItem(id: Long) = frame { put("type", "get_memory_item"); put("id", id) }
+
+  /** The programs PiCode's editor started, read only; no fields. */
+  fun getProcesses() = frame { put("type", "get_processes") }
 
   /** One reading of the PC's load and memory; no fields. */
   fun getPerformance() = frame { put("type", "get_performance") }
