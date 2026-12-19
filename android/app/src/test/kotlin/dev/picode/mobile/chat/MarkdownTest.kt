@@ -97,4 +97,69 @@ class MarkdownTest {
     assertEquals("use my_var_name here", plain((parseMarkdown("use my_var_name here").single() as Paragraph).spans))
     assertTrue((parseMarkdown("use my_var_name here").single() as Paragraph).spans.none { it.italic })
   }
+
+  // ---- tables ----
+
+  private fun cell(spans: List<Span>) = plain(spans)
+
+  @Test
+  fun aPipeTableBecomesATableBlock() {
+    val table = parseMarkdown("| Item | State |\n|---|---|\n| Relay | ok |\n| Phone | **paired** |").single() as TableBlock
+    assertEquals(listOf("Item", "State"), table.header.map(::cell))
+    assertEquals(2, table.rows.size)
+    assertEquals(listOf("Relay", "ok"), table.rows[0].map(::cell))
+    assertTrue(table.rows[1][1].single().bold)
+  }
+
+  @Test
+  fun aTableWithoutOuterPipesWorksToo() {
+    val table = parseMarkdown("a | b\n--- | ---\n1 | 2").single() as TableBlock
+    assertEquals(listOf("a", "b"), table.header.map(::cell))
+    assertEquals(listOf("1", "2"), table.rows.single().map(::cell))
+  }
+
+  @Test
+  fun columnAlignmentComesFromTheColons() {
+    val table = parseMarkdown("| a | b | c | d |\n|:--|:-:|--:|---|\n| 1 | 2 | 3 | 4 |").single() as TableBlock
+    assertEquals(listOf(ColumnAlign.Start, ColumnAlign.Center, ColumnAlign.End, ColumnAlign.Start), table.align)
+  }
+
+  @Test
+  fun shortAndLongRowsAreFittedToTheHeader() {
+    val table = parseMarkdown("| a | b |\n|---|---|\n| only |\n| 1 | 2 | 3 |").single() as TableBlock
+    assertEquals(listOf("only", ""), table.rows[0].map(::cell))
+    assertEquals(listOf("1", "2"), table.rows[1].map(::cell))
+  }
+
+  @Test
+  fun anEscapedPipeStaysInsideItsCell() {
+    val table = parseMarkdown("| a | b |\n|---|---|\n| x \\| y | z |").single() as TableBlock
+    assertEquals(listOf("x | y", "z"), table.rows.single().map(::cell))
+  }
+
+  @Test
+  fun aTableEndsAtABlankLineAndTextAroundItSurvives() {
+    val blocks = parseMarkdown("Before\n| a | b |\n|---|---|\n| 1 | 2 |\n\nAfter")
+    assertEquals(3, blocks.size)
+    assertTrue(blocks[0] is Paragraph)
+    assertTrue(blocks[1] is TableBlock)
+    assertEquals("After", plain((blocks[2] as Paragraph).spans))
+  }
+
+  @Test
+  fun aHalfReceivedTableIsStillATableNotNoise() {
+    val table = parseMarkdown("| a | b |\n|---|---|").single() as TableBlock
+    assertEquals(0, table.rows.size)
+  }
+
+  @Test
+  fun aLoneLineWithPipesIsJustAParagraph() {
+    val blocks = parseMarkdown("use a | b to pipe")
+    assertTrue(blocks.single() is Paragraph)
+  }
+
+  @Test
+  fun aHeaderWithoutADelimiterRowIsNotATable() {
+    assertTrue(parseMarkdown("| a | b |\n| 1 | 2 |").none { it is TableBlock })
+  }
 }

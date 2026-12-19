@@ -14,6 +14,11 @@ data class ListBlock(val ordered: Boolean, val items: List<List<Span>>) : MdBloc
 data class Quote(val spans: List<Span>) : MdBlock
 data object Rule : MdBlock
 
+enum class ColumnAlign { Start, Center, End }
+
+/** A pipe table. Every row has exactly as many cells as the header. */
+data class TableBlock(val header: List<List<Span>>, val align: List<ColumnAlign>, val rows: List<List<List<Span>>>) : MdBlock
+
 /** [link] is set only for http(s) URLs: model output must never get a clickable intent:/file:/javascript: link. */
 data class Span(
   val text: String,
@@ -28,6 +33,43 @@ private val RULE = Regex("^\\s{0,3}([-*_])(\\s*\\1){2,}\\s*$")
 private val BULLET = Regex("^\\s*[-*+]\\s+(.*)$")
 private val NUMBERED = Regex("^\\s*\\d+[.)]\\s+(.*)$")
 private val QUOTE = Regex("^\\s*>\\s?(.*)$")
+private val TABLE_DELIMITER_CELL = Regex("^:?-+:?$")
+
+/** `a | b` style row to its cells; `\\|` keeps a pipe inside a cell. */
+private fun splitRow(line: String): List<String> {
+  val cells = mutableListOf<String>()
+  val cell = StringBuilder()
+  var i = 0
+  val t = line.trim()
+  while (i < t.length) {
+    val c = t[i]
+    when {
+      c == '\\' && i + 1 < t.length && t[i + 1] == '|' -> { cell.append('|'); i++ }
+      c == '|' -> { cells += cell.toString().trim(); cell.setLength(0) }
+      else -> cell.append(c)
+    }
+    i++
+  }
+  cells += cell.toString().trim()
+  // A leading or trailing pipe makes an empty first/last piece that is not a column.
+  if (t.startsWith("|")) cells.removeAt(0)
+  if (t.endsWith("|") && !t.endsWith("\\|") && cells.isNotEmpty()) cells.removeAt(cells.size - 1)
+  return cells
+}
+
+/** The delimiter row `|---|:-:|` of a table, as column alignments; null when the line is not one. */
+private fun delimiterRow(line: String): List<ColumnAlign>? {
+  if ('-' !in line || !line.contains('|') && !TABLE_DELIMITER_CELL.matches(line.trim())) return null
+  val cells = splitRow(line)
+  if (cells.isEmpty() || !cells.all { TABLE_DELIMITER_CELL.matches(it) }) return null
+  return cells.map {
+    when {
+      it.startsWith(":") && it.endsWith(":") -> ColumnAlign.Center
+      it.endsWith(":") -> ColumnAlign.End
+      else -> ColumnAlign.Start
+    }
+  }
+}
 
 fun parseMarkdown(text: String): List<MdBlock> {
   val blocks = mutableListOf<MdBlock>()
@@ -63,6 +105,21 @@ fun parseMarkdown(text: String): List<MdBlock> {
         flushParagraph()
         val m = HEADING.matchEntire(line)!!
         blocks += Heading(m.groupValues[1].length, parseInline(m.groupValues[2].trim()))
+      }
+      line.contains('|') && i + 1 < lines.size && delimiterRow(lines[i + 1]) != null && splitRow(line).size == delimiterRow(lines[i + 1])!!.size -> {
+        flushParagraph()
+        val align = delimiterRow(lines[i + 1])!!
+        val columns = align.size
+        val fit = { cells: List<String> -> List(columns) { c -> parseInline(cells.getOrElse(c) { "" }) } }
+        val header = fit(splitRow(line))
+        i += 2
+        val rows = mutableListOf<List<List<Span>>>()
+        while (i < lines.size && lines[i].isNotBlank() && lines[i].contains('|')) {
+          rows += fit(splitRow(lines[i]))
+          i++
+        }
+        blocks += TableBlock(header, align, rows)
+        continue
       }
       BULLET.matches(line) || NUMBERED.matches(line) -> {
         flushParagraph()

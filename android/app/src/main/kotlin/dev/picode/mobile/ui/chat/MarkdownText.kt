@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -39,11 +40,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.chat.CodeBlock
+import dev.picode.mobile.chat.ColumnAlign
+import dev.picode.mobile.chat.TableBlock
 import dev.picode.mobile.chat.Heading
 import dev.picode.mobile.chat.ListBlock
 import dev.picode.mobile.chat.MdBlock
@@ -99,7 +103,44 @@ private fun Block(block: MdBlock) {
           modifier = Modifier.padding(start = 12.dp),
         )
       }
+    is TableBlock -> TableCard(block)
     Rule -> HorizontalDivider(color = PiCodeColors.Border)
+  }
+}
+
+/** A pipe table: columns share the width, or scroll sideways when they would get too narrow to read. */
+@Composable
+private fun TableCard(block: TableBlock) {
+  val shape = RoundedCornerShape(10.dp)
+  BoxWithConstraints(Modifier.fillMaxWidth().clip(shape).border(1.dp, PiCodeColors.Border, shape)) {
+    val columns = block.header.size.coerceAtLeast(1)
+    val cellWidth = maxOf(120.dp, maxWidth / columns)
+    Column(Modifier.horizontalScroll(rememberScrollState())) {
+      TableRow(block.header, block.align, cellWidth, header = true)
+      block.rows.forEach {
+        HorizontalDivider(color = PiCodeColors.Border)
+        TableRow(it, block.align, cellWidth, header = false)
+      }
+    }
+  }
+}
+
+@Composable
+private fun TableRow(cells: List<List<Span>>, align: List<ColumnAlign>, cellWidth: androidx.compose.ui.unit.Dp, header: Boolean) {
+  Row(Modifier.background(if (header) PiCodeColors.Sidebar else PiCodeColors.Surface).height(IntrinsicSize.Min)) {
+    cells.forEachIndexed { c, spans ->
+      Text(
+        inline(spans),
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = if (header) FontWeight.SemiBold else null,
+        textAlign = when (align.getOrNull(c)) {
+          ColumnAlign.Center -> TextAlign.Center
+          ColumnAlign.End -> TextAlign.End
+          else -> TextAlign.Start
+        },
+        modifier = Modifier.width(cellWidth).padding(horizontal = 12.dp, vertical = 8.dp),
+      )
+    }
   }
 }
 
