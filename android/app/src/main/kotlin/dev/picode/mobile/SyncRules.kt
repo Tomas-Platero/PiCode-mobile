@@ -7,7 +7,6 @@ import dev.picode.mobile.chat.apply
 import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.chat.replaceWithHistory
 import dev.picode.mobile.protocol.ServerMessage
-import dev.picode.mobile.protocol.SessionOwner
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -106,7 +105,3 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }
-
-/** True while the open conversation is held by PiCode on the PC: the phone only mirrors it. */
-fun UiState.chatIsReadOnly(): Boolean =
-  currentSession?.let { id -> sessions.firstOrNull { it.sessionId == id } }?.owner == SessionOwner.Editor

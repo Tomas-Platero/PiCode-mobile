@@ -72,8 +72,6 @@
     <string name="chat_loading">Загружаем разговор…</string>
     <string name="chat_jump">К последнему ↓</string>
     <string name="chat_ended">Этот сеанс завершён.</string>
-    <string name="chat_read_only_title">Открыт в PiCode на компьютере</string>
-    <string name="chat_read_only_body">Этот разговор открыт в PiCode на компьютере, поэтому здесь его можно только читать. Чтобы отправить сообщение, перейдите в PiCode на компьютере.</string>
     <string name="chat_new_session">Новый сеанс</string>
     <string name="chat_placeholder">Напишите PiCode</string>
     <string name="chat_empty_title">Над чем поработаем?</string>

@@ -72,8 +72,6 @@
     <string name="chat_loading">Wczytywanie rozmowy…</string>
     <string name="chat_jump">Przejdź na koniec ↓</string>
     <string name="chat_ended">Ta sesja się zakończyła.</string>
-    <string name="chat_read_only_title">Otwarta w PiCode na Twoim komputerze</string>
-    <string name="chat_read_only_body">Ta rozmowa jest otwarta w PiCode na Twoim komputerze, więc tutaj możesz ją tylko czytać. Aby wysłać wiadomość, przejdź do PiCode na komputerze.</string>
     <string name="chat_new_session">Nowa sesja</string>
     <string name="chat_placeholder">Napisz do PiCode</string>
     <string name="chat_empty_title">Nad czym pracujemy?</string>

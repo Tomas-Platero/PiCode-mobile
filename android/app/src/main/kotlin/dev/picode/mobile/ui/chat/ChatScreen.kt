@@ -94,8 +94,6 @@ fun ChatScreen(
   link: LinkState,
   authed: Boolean,
   bridgeStopped: Boolean,
-  /** The conversation is open in PiCode on the PC, so this phone only mirrors it. */
-  readOnlyOnPc: Boolean = false,
   onNewSession: () -> Unit,
   onSend: (String) -> Unit,
   onAbort: () -> Unit,
@@ -153,13 +151,12 @@ fun ChatScreen(
     }
 
     if (controls?.noProvider == true) NoProviderNotice(providerHint, onOpenProviders, onCheckAgain)
-    else if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking, onCompact)
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
       if (state.items.isEmpty() && state.loadingHistory) {
         Text(stringResource(R.string.chat_loading), color = PiCodeColors.Muted, modifier = Modifier.align(Alignment.Center))
       } else if (state.items.isEmpty()) {
-        EmptyState(enabled = authed && !state.ended && controls?.noProvider != true && !readOnlyOnPc, onPick = onSend)
+        EmptyState(enabled = authed && !state.ended && controls?.noProvider != true, onPick = onSend)
       } else {
         LazyColumn(
           state = listState,
@@ -194,9 +191,17 @@ fun ChatScreen(
         Text(stringResource(R.string.chat_ended), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onNewSession, enabled = authed, shape = RoundedCornerShape(10.dp)) { Text(stringResource(R.string.chat_new_session)) }
       }
-    } else if (readOnlyOnPc) {
-      ReadOnlyNotice()
     } else {
+      if (controls != null && controls.noProvider != true) {
+        ControlsBar(
+          controls = controls,
+          enabled = authed,
+          onOpenModels = onOpenModels,
+          onSetModel = onSetModel,
+          onSetThinking = onSetThinking,
+          onCompact = onCompact,
+        )
+      }
       val suggestions = slashSuggestions(draft, controls?.commands.orEmpty())
       if (suggestions.isNotEmpty()) SlashSuggestions(suggestions, onPick = { draft = "/" + it.name + " " })
       Composer(
@@ -230,21 +235,6 @@ private fun SlashSuggestions(items: List<SlashCommand>, onPick: (SlashCommand) -
         }
       }
     }
-  }
-}
-
-
-/** The conversation is open in PiCode on the PC: say so instead of offering a composer that cannot send. */
-@Composable
-private fun ReadOnlyNotice() {
-  val shape = RoundedCornerShape(12.dp)
-  Column(
-    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(shape)
-      .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).padding(14.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
-  ) {
-    Text(stringResource(R.string.chat_read_only_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-    Text(stringResource(R.string.chat_read_only_body), style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Muted)
   }
 }
 

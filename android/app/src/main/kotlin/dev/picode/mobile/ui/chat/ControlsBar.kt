@@ -31,7 +31,7 @@ import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.ui.theme.PiCodeColors
 
-/** Two chips under the header: the model and the reasoning effort. Both open the same sheet. */
+/** Two compact chips just above the composer: the model and the reasoning effort. Both open the same sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ControlsBar(
@@ -43,7 +43,7 @@ fun ControlsBar(
   onCompact: () -> Unit,
 ) {
   var open by remember { mutableStateOf(false) }
-  Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Chip(controls.model?.name ?: stringResource(R.string.controls_model), enabled) { onOpenModels(); open = true }
     controls.thinkingLevel?.let { Chip(stringResource(R.string.controls_thinking_chip, it), enabled) { onOpenModels(); open = true } }
   }

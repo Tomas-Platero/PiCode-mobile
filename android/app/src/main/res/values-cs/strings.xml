@@ -72,8 +72,6 @@
     <string name="chat_loading">Načítání konverzace…</string>
     <string name="chat_jump">Přejít na konec ↓</string>
     <string name="chat_ended">Tato relace skončila.</string>
-    <string name="chat_read_only_title">Otevřená v PiCode na počítači</string>
-    <string name="chat_read_only_body">Tato konverzace je otevřená v PiCode na vašem počítači, takže ji zde můžete jen číst. Pro odeslání zprávy přejděte do PiCode na počítači.</string>
     <string name="chat_new_session">Nová relace</string>
     <string name="chat_placeholder">Napište PiCode</string>
     <string name="chat_empty_title">Na čem budeme pracovat?</string>

@@ -72,8 +72,6 @@
     <string name="chat_loading">Konuşma yükleniyor…</string>
     <string name="chat_jump">En sona git ↓</string>
     <string name="chat_ended">Bu oturum sona erdi.</string>
-    <string name="chat_read_only_title">Bilgisayarınızdaki PiCode\'da açık</string>
-    <string name="chat_read_only_body">Bu konuşma bilgisayarınızdaki PiCode\'da açık, bu yüzden burada yalnızca okuyabilirsiniz. Mesaj göndermek için bilgisayarınızdaki PiCode\'a gidin.</string>
     <string name="chat_new_session">Yeni oturum</string>
     <string name="chat_placeholder">PiCode\'a yaz</string>
     <string name="chat_empty_title">Neyin üzerinde çalışalım?</string>

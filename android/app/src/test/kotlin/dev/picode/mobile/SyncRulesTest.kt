@@ -228,18 +228,18 @@ class SyncRulesTest {
   }
 
   @Test
-  fun aConversationHeldByTheEditorIsReadOnlyOnThePhone() {
-    val editor = inChat("a").copy(sessions = listOf(session("a", owner = SessionOwner.Editor)))
-    assertTrue(editor.chatIsReadOnly())
-    val phone = inChat("a").copy(sessions = listOf(session("a", owner = SessionOwner.Phone)))
-    assertFalse(phone.chatIsReadOnly())
+  fun editorOwnedSessionsKeepTheOwnerThatShowsTheListBadge() {
+    val listed = UiState().applyServer(
+      ServerMessage.Sessions(listOf(session("a", owner = SessionOwner.Editor), session("b", owner = SessionOwner.Phone))),
+    )
+    assertEquals(SessionOwner.Editor, listed.sessions.first { it.sessionId == "a" }.owner)
+    assertEquals(SessionOwner.Phone, listed.sessions.first { it.sessionId == "b" }.owner)
   }
 
   @Test
-  fun anOlderBridgeWithoutOwnerLeavesTheChatWritable() {
+  fun anOlderBridgeWithoutOwnerLeavesTheSessionUnmarked() {
     val older = UiState(sessions = listOf(session("a")), currentSession = "a")
     assertNull(older.sessions.single().owner)
-    assertFalse(older.chatIsReadOnly())
     assertEquals(older, older.applyServer(ServerMessage.Attached("a", 10, 1, gap = false)))
   }
 
@@ -247,12 +247,10 @@ class SyncRulesTest {
   fun attachOwnerMarksTheConversationWithoutLosingOtherSessions() {
     val listed = UiState(sessions = listOf(session("a"), session("b")), currentSession = "a")
     val editor = listed.applyServer(ServerMessage.Attached("a", 10, 1, gap = false, owner = SessionOwner.Editor))
-    assertTrue(editor.chatIsReadOnly())
     assertEquals(SessionOwner.Editor, editor.sessions.first { it.sessionId == "a" }.owner)
     assertNull(editor.sessions.first { it.sessionId == "b" }.owner)
 
     val phone = editor.applyServer(ServerMessage.Attached("a", 11, 1, gap = false, owner = SessionOwner.Phone))
-    assertFalse(phone.chatIsReadOnly())
     assertEquals(SessionOwner.Phone, phone.sessions.first { it.sessionId == "a" }.owner)
 
     // An older answer without owner does not erase what the list already said.
@@ -261,25 +259,20 @@ class SyncRulesTest {
   }
 
   @Test
-  fun sessionListAndUpdatesCarryTheOwnerToTheOpenChat() {
-    val open = UiState(currentSession = "a")
-    val listed = open.applyServer(ServerMessage.Sessions(listOf(session("a", owner = SessionOwner.Editor))))
-    assertTrue(listed.chatIsReadOnly())
+  fun sessionListAndUpdatesKeepTheOwnerUpToDateForTheBadge() {
+    val listed = UiState().applyServer(ServerMessage.Sessions(listOf(session("a", owner = SessionOwner.Editor))))
     val switched = listed.applyServer(ServerMessage.SessionUpdated(session("a", owner = SessionOwner.Phone)))
-    assertFalse(switched.chatIsReadOnly())
+    assertEquals(SessionOwner.Editor, listed.sessions.single().owner)
+    assertEquals(SessionOwner.Phone, switched.sessions.single().owner)
   }
 
   @Test
-  fun aNewEditorOwnedSessionOpensReadOnly() {
+  fun aNewEditorOwnedSessionOpensWithItsOwnerKeptAndWritable() {
     val state = UiState(resumeRequested = true).applyServer(ServerMessage.SessionCreated(session("s1", owner = SessionOwner.Editor)))
     assertEquals("s1", state.currentSession)
     assertTrue(state.chat.loadingHistory)
-    assertTrue(state.chatIsReadOnly())
-  }
-
-  @Test
-  fun noOpenChatIsNeverReadOnly() {
-    assertFalse(UiState(sessions = listOf(session("a", owner = SessionOwner.Editor))).chatIsReadOnly())
+    assertEquals(SessionOwner.Editor, state.sessions.single { it.sessionId == "s1" }.owner)
+    assertFalse(state.chat.ended)
   }
 
   @Test

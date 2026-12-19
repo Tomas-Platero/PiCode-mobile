@@ -72,8 +72,6 @@
     <string name="chat_loading">Carregando a conversa…</string>
     <string name="chat_jump">Ir para o fim ↓</string>
     <string name="chat_ended">Esta sessão foi encerrada.</string>
-    <string name="chat_read_only_title">Aberta no PiCode no seu PC</string>
-    <string name="chat_read_only_body">Esta conversa está aberta no PiCode no seu PC, então aqui você só pode lê-la. Para enviar uma mensagem, use o PiCode no seu PC.</string>
     <string name="chat_new_session">Nova sessão</string>
     <string name="chat_placeholder">Escreva para o PiCode</string>
     <string name="chat_empty_title">No que vamos trabalhar?</string>

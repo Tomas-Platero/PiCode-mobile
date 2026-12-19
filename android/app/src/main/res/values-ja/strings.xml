@@ -72,8 +72,6 @@
     <string name="chat_loading">会話を読み込み中…</string>
     <string name="chat_jump">最新へ移動 ↓</string>
     <string name="chat_ended">このセッションは終了しました。</string>
-    <string name="chat_read_only_title">PC の PiCode で開いています</string>
-    <string name="chat_read_only_body">この会話は PC の PiCode で開いているため、ここでは閲覧のみできます。メッセージを送るには、PC の PiCode で入力してください。</string>
     <string name="chat_new_session">新しいセッション</string>
     <string name="chat_placeholder">PiCode にメッセージ</string>
     <string name="chat_empty_title">何に取り組みますか</string>

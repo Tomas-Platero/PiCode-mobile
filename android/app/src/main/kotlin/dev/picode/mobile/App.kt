@@ -107,7 +107,6 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         link = ui.link,
         authed = ui.authed,
         bridgeStopped = ui.bridgeStopped,
-        readOnlyOnPc = ui.chatIsReadOnly(),
         controls = ui.controls,
         onOpenModels = vm::loadModels,
         onSetModel = vm::setModel,

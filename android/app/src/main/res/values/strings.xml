@@ -73,8 +73,6 @@
     <string name="chat_loading">Loading conversation…</string>
     <string name="chat_jump">Jump to latest ↓</string>
     <string name="chat_ended">This session has ended.</string>
-    <string name="chat_read_only_title">Open in PiCode on your PC</string>
-    <string name="chat_read_only_body">This conversation is open in PiCode on your PC, so here you can only read it. To send a message, go to PiCode on your PC.</string>
     <string name="chat_new_session">New session</string>
     <string name="chat_placeholder">Message PiCode</string>
     <string name="chat_empty_title">What should we work on?</string>
