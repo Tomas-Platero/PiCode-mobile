@@ -46,6 +46,7 @@ fun Section.barItem() = BarItem(
     Section.Artifacts -> ({ c -> fileIcon(c) })
     Section.Performance -> ({ c -> gaugeIcon(c) })
     Section.Memory -> ({ c -> memoryIcon(c) })
+    Section.Settings -> ({ c -> settingsIcon(c) })
   },
 )
 
@@ -132,4 +133,13 @@ private fun DrawScope.fileIcon(c: Color) {
   drawPath(p, c, style = stroke(1.8f * u))
   drawLine(c, Offset(8.5f * u, 13 * u), Offset(15.5f * u, 13 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
   drawLine(c, Offset(8.5f * u, 17 * u), Offset(13 * u, 17 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
+}
+
+/** Three sliders: settings. */
+private fun DrawScope.settingsIcon(c: Color) {
+  val u = size.minDimension / 24f
+  for ((y, knob) in listOf(6f to 15f, 12f to 8f, 18f to 13f)) {
+    drawLine(c, Offset(4 * u, y * u), Offset(20 * u, y * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
+    drawCircle(c, radius = 2.6f * u, center = Offset(knob * u, y * u))
+  }
 }

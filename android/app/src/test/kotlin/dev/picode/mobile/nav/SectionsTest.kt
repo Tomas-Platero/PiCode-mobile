@@ -63,6 +63,18 @@ class SectionsTest {
 
   @Test
   fun everySectionHasAPlainLabel() {
-    assertEquals(listOf("Sessions", "Artifacts", "Performance", "Memory"), Section.entries.map { it.name })
+    assertEquals(listOf("Sessions", "Artifacts", "Performance", "Memory", "Settings"), Section.entries.map { it.name })
+  }
+
+  @Test
+  fun settingsIsASectionWithTheBarUnderIt() {
+    val state = paired.copy(showSettings = true)
+    assertEquals(Section.Settings, state.section)
+    assertTrue(state.showsBottomBar)
+  }
+
+  @Test
+  fun pairingAgainTakesTheWholeScreen() {
+    assertFalse(paired.copy(showSettings = true, showPair = true).showsBottomBar)
   }
 }

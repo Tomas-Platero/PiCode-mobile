@@ -35,6 +35,10 @@ data class UiState(
   /** The artifacts list/viewer is on screen instead of the sessions list. */
   val showArtifacts: Boolean = false,
   val artifacts: ArtifactsState = ArtifactsState(),
+  /** The Settings section is on screen. */
+  val showSettings: Boolean = false,
+  /** The person's choice; the system's "remove animations" also stills the robot. */
+  val animations: Boolean = true,
   /** The Performance section is on screen. */
   val showPerformance: Boolean = false,
   /** The Memory section is on screen. */

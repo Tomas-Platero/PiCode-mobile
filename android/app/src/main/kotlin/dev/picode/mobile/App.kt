@@ -1,5 +1,8 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.ui.settings.LinkKind
+import dev.picode.mobile.ui.settings.SettingsScreen
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
@@ -77,6 +80,10 @@ fun App(vm: AppViewModel = viewModel()) {
 @Composable
 private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
   when {
+    ui.bridge != null && ui.showPair -> {
+      BackHandler { vm.showPair(false) }
+      PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
+    }
     ui.bridge != null && ui.pickingFolder ->
       FolderPickerScreen(
         listing = ui.folders,
@@ -106,6 +113,21 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onAbort = vm::abort,
         onApproval = { id, confirmed, value, cancelled -> vm.answerApproval(id, confirmed, value, cancelled) },
         onBack = vm::closeChat,
+      )
+    ui.bridge != null && ui.showSettings ->
+      SettingsScreen(
+        link = when {
+          ui.link !is LinkState.Connected || !ui.authed -> LinkKind.Off
+          ui.bridge!!.relay != null -> LinkKind.Away
+          else -> LinkKind.Direct
+        },
+        // Through the relay the host is the relay's, which means nothing to the person.
+        pcName = ui.bridge!!.host.takeIf { ui.bridge!!.relay == null },
+        animations = ui.animations,
+        onAnimations = vm::setAnimations,
+        onPairAgain = { vm.showPair(true) },
+        onUnpair = vm::unpair,
+        onBack = vm::hideSettings,
       )
     ui.bridge != null && ui.showMemory ->
       MemoryScreen(
@@ -145,7 +167,6 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onOpen = vm::openSession,
         onResume = vm::resume,
         onNew = vm::newSession,
-        onUnpair = vm::unpair,
       )
     !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)
     ui.showPair -> {

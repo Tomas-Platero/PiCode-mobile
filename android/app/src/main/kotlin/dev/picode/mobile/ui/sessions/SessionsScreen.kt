@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +48,6 @@ fun SessionsScreen(
   onOpen: (String) -> Unit,
   onResume: (HistoryItem) -> Unit,
   onNew: () -> Unit,
-  onUnpair: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Column(modifier = modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -58,7 +56,6 @@ fun SessionsScreen(
         Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         ConnectionLine(host, link, authed, bridgeStopped)
       }
-      TextButton(onClick = onUnpair) { Text(stringResource(R.string.action_unpair), color = PiCodeColors.Muted) }
     }
 
     if (error != null) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)

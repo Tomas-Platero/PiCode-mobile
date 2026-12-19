@@ -47,6 +47,7 @@ import kotlinx.serialization.json.put
 class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val store = CredentialStore(app)
   private val onboarding = OnboardingStore(app)
+  private val preferences = dev.picode.mobile.data.PreferencesStore(app)
   private val client = BridgeClient()
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -58,7 +59,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
 
   init {
-    _ui.update { it.copy(onboarded = onboarding.done) }
+    _ui.update { it.copy(onboarded = onboarding.done, animations = preferences.animations) }
     viewModelScope.launch { client.messages.collect(::onMessage) }
     viewModelScope.launch { client.state.collect(::onLink) }
     store.load()?.let { saved ->
@@ -107,7 +108,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     store.clear()
     pendingPair = null
     ArtifactFiles.clear(getApplication())
-    _ui.value = UiState(onboarded = true)
+    _ui.value = UiState(onboarded = true, animations = preferences.animations)
   }
 
   /** The guide ended (finished or skipped); [pairNow] goes straight to the pairing screen. */
@@ -220,12 +221,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (section != dev.picode.mobile.nav.Section.Artifacts && _ui.value.showArtifacts) hideArtifacts()
     if (section != dev.picode.mobile.nav.Section.Performance && _ui.value.showPerformance) hidePerformance()
     if (section != dev.picode.mobile.nav.Section.Memory && _ui.value.showMemory) hideMemory()
+    if (section != dev.picode.mobile.nav.Section.Settings && _ui.value.showSettings) hideSettings()
     when (section) {
       dev.picode.mobile.nav.Section.Artifacts -> if (!_ui.value.showArtifacts) showArtifacts()
       dev.picode.mobile.nav.Section.Performance -> if (!_ui.value.showPerformance) showPerformance()
       dev.picode.mobile.nav.Section.Memory -> if (!_ui.value.showMemory) showMemory()
+      dev.picode.mobile.nav.Section.Settings -> _ui.update { it.copy(showSettings = true, error = null) }
       dev.picode.mobile.nav.Section.Sessions -> Unit
     }
+  }
+
+  // ---- settings ----
+
+  fun hideSettings() = _ui.update { it.copy(showSettings = false) }
+
+  fun setAnimations(on: Boolean) {
+    preferences.animations = on
+    _ui.update { it.copy(animations = on) }
   }
 
   // ---- memory (read only) ----
@@ -369,9 +381,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     when (link) {
       is LinkState.Connected -> attempt = 0
       is LinkState.Failed -> {
+        val wasPairingAgain = pendingPair != null && _ui.value.bridge != null
         pendingPair = null
         _ui.update { it.copy(pairing = false) }
-        if (link.authRejected) {
+        if (link.authRejected && !wasPairingAgain) {
           store.clear()
           _ui.update { it.copy(bridge = null, error = link.reason) }
         } else {
