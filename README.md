@@ -39,14 +39,14 @@
 
 ### 🎙️
 **Talk instead of typing**<br />
-<sub>Hold the mic and say what you need. Your PC turns it into text, and you see the words appear as you speak.</sub>
+<sub>Tap the mic and say what you need. Your PC turns it into text, and you see the words appear as you speak.</sub>
 
 </td>
 <td align="center" width="33%">
 
 ### 🏠
 **Your stuff stays yours**<br />
-<sub>Everything runs on your own computer, behind a private connection and only the folders you choose.</sub>
+<sub>Everything runs on your own computer, behind a private connection and only the folders you allow in PiCode.</sub>
 
 </td>
 </tr>
@@ -57,8 +57,8 @@
 ## ⚡ Install in three steps
 
 1. **Get the app.** Download the signed `.apk` from the [latest release](https://github.com/Tomas-Platero/PiCode-mobile/releases/latest) and install it on an Android 8.0+ phone. The release page also shows the file's SHA-256 so you can check it.
-2. **Get your PC ready.** Open PiCode, go to *Settings › Remote Mobile* and turn on **Let my phone connect**. Choose the workspaces it can use, then select **Pair a phone**. The code works once and expires after two minutes.
-3. **Pair and say hello.** Open PiCode Mobile and point it at the QR code (or paste the link). Pick your workspace or project, and start a chat — or jump back into one that's already running on your PC.
+2. **Get your PC ready.** Open PiCode, go to *Settings › Remote Mobile* and turn on **Let my phone connect**. Your open workspace or project is included automatically; use **Add a folder** if you want the phone to reach more, then select **Pair a phone**. The code works once and expires after two minutes.
+3. **Pair and say hello.** Open PiCode Mobile and point it at the QR code. Pick your workspace or project, and start a chat — or jump back into one that's already running on your PC.
 
 > [!NOTE]
 > PiCode Mobile isn't on Google Play yet, so Android may ask if you want to allow installs from your browser or file manager. You'll also need PiCode on your computer with Remote Mobile switched on.
@@ -75,11 +75,11 @@ Ask in your own words and follow the whole story: the files it looks through, th
 
 ### 🎙️ Just say it
 
-Sometimes it's easier to say it out loud. Hold the mic, talk, and watch the words show up as you go. Pause for a moment and the recording stops by itself, leaving your text in the box so you can read it before you send.
+Sometimes it's easier to say it out loud. Tap the mic, talk, and watch the words show up as you go. Pause for a moment and the recording stops by itself, leaving your text in the box so you can read it before you send.
 
 - **The hard work happens on your PC.** You can use a local speech model that needs no account at all, or connect OpenAI or Deepgram if you already use them.
 - **Easy to switch off.** Turn the mic off in the app, or turn voice off for your phone from PiCode's Remote Mobile page.
-- **It speaks your language.** Follow your phone's language, or choose a different one on your PC. If you don't need the live preview while you talk, you can turn that off too.
+- **It speaks your language.** Follow your phone's language, or choose a different one on your PC. The language and the live preview while you talk are both set there.
 
 ### 🗂️ Your projects are already here
 
@@ -107,11 +107,11 @@ Settings is a simple menu, with a page for each part of the app: Connection, App
 
 ### 🏡 At home or away
 
-At home, your phone talks straight to your PC without going through anyone else's server. When you're out, the same QR code can set up a private tunnel, so it feels like you're sitting on the same network. A code only works once, and you can remove a phone from PiCode whenever you like.
+PiCode Mobile connects to your own computer, not to a cloud account. When you're on the same network, the phone can talk straight to your PC. When you're out, PiCode opens a private tunnel (OpenTunnel) and new pairing codes point your phone there, so a chat from the train feels just like one from your desk. A code only works once, and you can revoke a phone from PiCode whenever you like.
 
 ### 🔔 It gives you a nudge when it's done
 
-Sessions that are working right now sit at the top of the list, easy to spot. When you're away from the app, PiCode Mobile can let you know that a session has finished or is waiting for your answer. Tap the notification and you're back in the chat.
+Sessions that are working right now sit at the top of the list, easy to spot. When you're away from the app, PiCode Mobile can let you know that a session has finished or is waiting for your answer. Tap the notification and you're back in the app.
 
 <img src="./docs/divider.svg" width="100%" alt="" />
 
@@ -126,14 +126,14 @@ Sessions that are working right now sit at the top of the list, easy to spot. Wh
 - **Follow every step.** Watch answers arrive as they're written, open tool cards to see commands and results, and read nicely formatted messages, tables and links.
 - **Put it better.** Type a rough note, tap the sparkle in the composer menu, and PiCode rewrites it into something clearer before you send.
 - **Photos and files.** Attach up to 8 images and 4 files, and check them on your phone before they go.
-- **Later, not now.** Leave a message for tonight or tomorrow morning; PiCode keeps it for that conversation and sends it when the time comes.
+- **Later, not now.** Leave a message for ten minutes from now, in an hour, tomorrow at 9:00 or any time you pick; PiCode keeps it with that chat and sends it when the time comes, as long as PiCode is still running.
 - **Shortcuts with `/`.** Your extensions, skills and prompt templates appear as you type.
 - **Pick the brain.** Search the model list by name or provider, change how much thinking it does, or switch Plan mode on and off at any time.
 
 **Around the app**
 
-- **Things it makes.** Reports, pages, pictures, PDFs, spreadsheets and documents open in the app, or go straight to another app when you share them.
-- **How your PC is doing.** See live CPU and memory, and a searchable list of what's running on your computer.
+- **Things it makes.** Pictures, PDFs, Markdown and text files (including CSV, JSON and logs) open right in the app; pages, slides, videos, audio and other files open in another app. Any of them can be shared with one tap.
+- **How your PC is doing.** See live CPU and memory, and what's running on your computer — filter by windows, agents, tools, background work or terminals, and sort by processor or memory.
 - **What it remembers.** Search and read what PiCode has saved in its memory, project by project.
 - **Sessions that make sense.** Working chats first, clear names, folders and friendly times.
 
@@ -142,7 +142,7 @@ Sessions that are working right now sit at the top of the list, easy to spot. Wh
 - **Start the way you like.** Choose the model, reasoning level and Plan mode for new phone sessions in PiCode's Remote Mobile page; the phone picks them up straight away.
 - **Voice, your way.** PiCode's page also lets you allow or turn off dictation for your phone, pick a language, turn off live previews and see at a glance whether speech is ready on the PC.
 - **A look you like.** Dark, Light or System, cards or list, and a switch if you'd rather keep the robot and icons still.
-- **No tracking unless you say so.** Sharing anonymous usage data is off by default and lives in *Settings › About*. If you turn it on, it only tells us things like that the app was opened, a chat was started, a message was sent or voice was used, together with the app version, your language and your phone's Android version. It never sends your chats, prompts, files, folder paths or anything personal — and turning it off clears anything still waiting to be sent.
+- **No tracking unless you say so.** Sharing anonymous usage data is off by default and lives in *Settings › About*. If you turn it on, it only tells us things like that the app was opened, a chat was opened, a message was sent or voice was used, together with the app version, your language and your phone's Android version. It never sends your chats, prompts, files, folder paths or anything personal — and turning it off clears anything still waiting to be sent.
 
 </details>
 
@@ -157,7 +157,7 @@ PiCode Mobile talks to your own computer while you use it:
 
 - **Your chats and files** travel between your phone and PiCode on your PC. Something is only downloaded to your phone when you choose to open it.
 - **The AI is yours.** Prompts and voice recordings go from your PC to whichever provider you set up in PiCode. The phone never holds your provider keys.
-- **Only the folders you pick.** The phone can only start chats in the workspaces and folders you choose in PiCode's Remote Mobile page. There is no "skip permissions" switch on the phone.
+- **Only the folders you pick.** The phone can only start chats in the workspace or project open in PiCode and the extra folders you add in its Remote Mobile page. There is no "skip permissions" switch on the phone.
 - **Pairing that expires.** A QR code works once and is gone after two minutes. Each phone gets its own key, kept safely on the device, and you can remove it from PiCode whenever you want.
 - **Anonymous usage data is optional.** It's off by default and controlled in *Settings › About*. The [privacy policy](https://www.getpicode.app/legal/privacy) has the full story.
 
@@ -220,7 +220,7 @@ It uses OpenAI when `OPENAI_API_KEY` is set, then Deepgram, and otherwise local 
 
 Stuck on something, found a bug, or have an idea? We'd love to hear from you.
 
-- **Found a bug, or have an idea?** [Open an issue](https://github.com/Tomas-Platero/PiCode-mobile/issues/new/choose) and tell us about it.
+- **Found a bug, or have an idea?** [Open an issue](https://github.com/Tomas-Platero/PiCode-mobile/issues/new) and tell us about it.
 - **Found a security problem?** Please tell us privately through [GitHub security advisories](https://github.com/Tomas-Platero/PiCode-mobile/security/advisories/new).
 - **Want to see how PiCode works?** The [PiCode repository](https://github.com/Tomas-Platero/PiCode) and its [wiki](https://github.com/Tomas-Platero/PiCode/wiki) are the place to start.
 
