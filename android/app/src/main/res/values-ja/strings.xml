@@ -243,8 +243,8 @@
     <string name="attach_err_images_max">画像は最大 8 枚まで添付できます。</string>
     <string name="attach_err_files_max">ファイルは最大 4 件まで添付できます。</string>
     <string name="attach_err_image_size">画像が大きすぎます（最大 8 MB）。</string>
-    <string name="attach_err_file_size">ファイルが大きすぎます（最大 12 MB）。</string>
-    <string name="attach_err_total">添付ファイルの合計が大きすぎます（最大 20 MB）。</string>
+    <string name="attach_err_file_size">ファイルが大きすぎます（最大 10 MB）。</string>
+    <string name="attach_err_total">添付ファイルの合計が大きすぎます（最大 10 MB）。</string>
     <string name="attach_err_image_read">画像を読み込めませんでした。</string>
     <string name="attach_err_file_read">ファイルを読み込めませんでした。</string>
     <string name="voice_unavailable">この端末では音声入力を利用できません。</string>

@@ -27,10 +27,11 @@ fun PendingAttachment.asPromptFile(): PromptFile? =
 object AttachmentRules {
   const val MAX_IMAGES = 8
   const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
-  const val TARGET_IMAGE_BYTES = 4L * 1024 * 1024
+  const val TARGET_IMAGE_BYTES = 2L * 1024 * 1024
   const val MAX_FILES = 4
-  const val MAX_FILE_BYTES = 12L * 1024 * 1024
-  const val TOTAL_ATTACHMENT_BYTES = 20L * 1024 * 1024
+  const val MAX_FILE_BYTES = 10L * 1024 * 1024
+  /** One WebSocket text frame must stay under OkHttp's 16 MiB limit, so 10 MiB of raw bytes at most. */
+  const val TOTAL_ATTACHMENT_BYTES = 10L * 1024 * 1024
 
   /** Why [size] bytes of [kind] cannot be added to [existing], or null when it fits. */
   fun reject(existing: List<PendingAttachment>, kind: AttachmentKind, size: Long): AttachmentError? {
@@ -50,8 +51,8 @@ enum class AttachmentError(val message: String) {
   TooManyImages("You can attach up to 8 images."),
   TooManyFiles("You can attach up to 4 files."),
   ImageTooLarge("That image is too large (max 8 MB)."),
-  FileTooLarge("That file is too large (max 12 MB)."),
-  TotalTooLarge("Those attachments are too large together (max 20 MB)."),
+  FileTooLarge("That file is too large (max 10 MB)."),
+  TotalTooLarge("Those attachments are too large together (max 10 MB)."),
   ImageUnreadable("That image could not be read."),
   FileUnreadable("That file could not be read."),
 }

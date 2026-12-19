@@ -253,8 +253,8 @@
     <string name="attach_err_images_max">Vous pouvez joindre jusqu\'à 8 images.</string>
     <string name="attach_err_files_max">Vous pouvez joindre jusqu\'à 4 fichiers.</string>
     <string name="attach_err_image_size">Cette image est trop lourde (max. 8 Mo).</string>
-    <string name="attach_err_file_size">Ce fichier est trop lourd (max. 12 Mo).</string>
-    <string name="attach_err_total">Ces pièces jointes sont trop lourdes ensemble (max. 20 Mo).</string>
+    <string name="attach_err_file_size">Ce fichier est trop lourd (max. 10 Mo).</string>
+    <string name="attach_err_total">Ces pièces jointes sont trop lourdes ensemble (max. 10 Mo).</string>
     <string name="attach_err_image_read">Impossible de lire cette image.</string>
     <string name="attach_err_file_read">Impossible de lire ce fichier.</string>
     <string name="voice_unavailable">La saisie vocale n\'est pas disponible sur cet appareil.</string>

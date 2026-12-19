@@ -243,8 +243,8 @@
     <string name="attach_err_images_max">最多可以添加 8 张图片。</string>
     <string name="attach_err_files_max">最多可以添加 4 个文件。</string>
     <string name="attach_err_image_size">图片太大（最大 8 MB）。</string>
-    <string name="attach_err_file_size">文件太大（最大 12 MB）。</string>
-    <string name="attach_err_total">这些附件合计太大（最大 20 MB）。</string>
+    <string name="attach_err_file_size">文件太大（最大 10 MB）。</string>
+    <string name="attach_err_total">这些附件合计太大（最大 10 MB）。</string>
     <string name="attach_err_image_read">无法读取这张图片。</string>
     <string name="attach_err_file_read">无法读取这个文件。</string>
     <string name="voice_unavailable">此设备不支持语音输入。</string>

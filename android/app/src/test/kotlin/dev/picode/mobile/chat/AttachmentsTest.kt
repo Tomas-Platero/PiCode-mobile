@@ -21,10 +21,10 @@ class AttachmentsTest {
 
     assertEquals(AttachmentError.ImageTooLarge, AttachmentRules.reject(emptyList(), AttachmentKind.Image, 8L * 1024 * 1024 + 1))
     assertNull(AttachmentRules.reject(emptyList(), AttachmentKind.Image, 8L * 1024 * 1024))
-    assertEquals(AttachmentError.FileTooLarge, AttachmentRules.reject(emptyList(), AttachmentKind.File, 12L * 1024 * 1024 + 1))
-    assertNull(AttachmentRules.reject(emptyList(), AttachmentKind.File, 12L * 1024 * 1024))
+    assertEquals(AttachmentError.FileTooLarge, AttachmentRules.reject(emptyList(), AttachmentKind.File, 10L * 1024 * 1024 + 1))
+    assertNull(AttachmentRules.reject(emptyList(), AttachmentKind.File, 10L * 1024 * 1024))
 
-    val nearLimit = listOf(item("a", AttachmentKind.File, 12L * 1024 * 1024), item("b", AttachmentKind.File, 8L * 1024 * 1024 - 10))
+    val nearLimit = listOf(item("a", AttachmentKind.File, 8L * 1024 * 1024), item("b", AttachmentKind.File, 2L * 1024 * 1024 - 10))
     assertEquals(AttachmentError.TotalTooLarge, AttachmentRules.reject(nearLimit, AttachmentKind.Image, 11))
     assertNull(AttachmentRules.reject(nearLimit, AttachmentKind.Image, 10))
   }

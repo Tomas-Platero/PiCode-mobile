@@ -258,8 +258,8 @@
     <string name="attach_err_images_max">Můžete připojit až 8 obrázků.</string>
     <string name="attach_err_files_max">Můžete připojit až 4 soubory.</string>
     <string name="attach_err_image_size">Obrázek je příliš velký (max. 8 MB).</string>
-    <string name="attach_err_file_size">Soubor je příliš velký (max. 12 MB).</string>
-    <string name="attach_err_total">Přílohy jsou dohromady příliš velké (max. 20 MB).</string>
+    <string name="attach_err_file_size">Soubor je příliš velký (max. 10 MB).</string>
+    <string name="attach_err_total">Přílohy jsou dohromady příliš velké (max. 10 MB).</string>
     <string name="attach_err_image_read">Obrázek se nepodařilo načíst.</string>
     <string name="attach_err_file_read">Soubor se nepodařilo načíst.</string>
     <string name="voice_unavailable">Hlasový vstup není na tomto zařízení dostupný.</string>

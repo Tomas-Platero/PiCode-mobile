@@ -248,8 +248,8 @@
     <string name="attach_err_images_max">Du kannst bis zu 8 Bilder anhängen.</string>
     <string name="attach_err_files_max">Du kannst bis zu 4 Dateien anhängen.</string>
     <string name="attach_err_image_size">Dieses Bild ist zu groß (max. 8 MB).</string>
-    <string name="attach_err_file_size">Diese Datei ist zu groß (max. 12 MB).</string>
-    <string name="attach_err_total">Diese Anhänge sind zusammen zu groß (max. 20 MB).</string>
+    <string name="attach_err_file_size">Diese Datei ist zu groß (max. 10 MB).</string>
+    <string name="attach_err_total">Diese Anhänge sind zusammen zu groß (max. 10 MB).</string>
     <string name="attach_err_image_read">Dieses Bild konnte nicht gelesen werden.</string>
     <string name="attach_err_file_read">Diese Datei konnte nicht gelesen werden.</string>
     <string name="voice_unavailable">Spracheingabe ist auf diesem Gerät nicht verfügbar.</string>

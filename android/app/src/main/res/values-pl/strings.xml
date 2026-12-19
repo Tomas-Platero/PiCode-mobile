@@ -258,8 +258,8 @@
     <string name="attach_err_images_max">Możesz dołączyć maksymalnie 8 obrazów.</string>
     <string name="attach_err_files_max">Możesz dołączyć maksymalnie 4 pliki.</string>
     <string name="attach_err_image_size">Ten obraz jest za duży (maks. 8 MB).</string>
-    <string name="attach_err_file_size">Ten plik jest za duży (maks. 12 MB).</string>
-    <string name="attach_err_total">Te załączniki są razem za duże (maks. 20 MB).</string>
+    <string name="attach_err_file_size">Ten plik jest za duży (maks. 10 MB).</string>
+    <string name="attach_err_total">Te załączniki są razem za duże (maks. 10 MB).</string>
     <string name="attach_err_image_read">Nie udało się odczytać tego obrazu.</string>
     <string name="attach_err_file_read">Nie udało się odczytać tego pliku.</string>
     <string name="voice_unavailable">Wprowadzanie głosowe nie jest dostępne na tym urządzeniu.</string>

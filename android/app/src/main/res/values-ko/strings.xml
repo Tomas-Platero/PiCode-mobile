@@ -243,8 +243,8 @@
     <string name="attach_err_images_max">이미지는 최대 8장까지 첨부할 수 있어요.</string>
     <string name="attach_err_files_max">파일은 최대 4개까지 첨부할 수 있어요.</string>
     <string name="attach_err_image_size">이미지가 너무 커요(최대 8MB).</string>
-    <string name="attach_err_file_size">파일이 너무 커요(최대 12MB).</string>
-    <string name="attach_err_total">첨부 파일 합계가 너무 커요(최대 20MB).</string>
+    <string name="attach_err_file_size">파일이 너무 커요(최대 10MB).</string>
+    <string name="attach_err_total">첨부 파일 합계가 너무 커요(최대 10MB).</string>
     <string name="attach_err_image_read">이미지를 읽을 수 없어요.</string>
     <string name="attach_err_file_read">파일을 읽을 수 없어요.</string>
     <string name="voice_unavailable">이 기기에서는 음성 입력을 사용할 수 없어요.</string>

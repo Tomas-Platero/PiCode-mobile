@@ -253,8 +253,8 @@
     <string name="attach_err_images_max">Puedes adjuntar hasta 8 imágenes.</string>
     <string name="attach_err_files_max">Puedes adjuntar hasta 4 archivos.</string>
     <string name="attach_err_image_size">Esa imagen es demasiado grande (máx. 8 MB).</string>
-    <string name="attach_err_file_size">Ese archivo es demasiado grande (máx. 12 MB).</string>
-    <string name="attach_err_total">Esos adjuntos son demasiado grandes en total (máx. 20 MB).</string>
+    <string name="attach_err_file_size">Ese archivo es demasiado grande (máx. 10 MB).</string>
+    <string name="attach_err_total">Esos adjuntos son demasiado grandes en total (máx. 10 MB).</string>
     <string name="attach_err_image_read">No se pudo leer esa imagen.</string>
     <string name="attach_err_file_read">No se pudo leer ese archivo.</string>
     <string name="voice_unavailable">La entrada de voz no está disponible en este dispositivo.</string>

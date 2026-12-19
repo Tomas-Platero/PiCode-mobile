@@ -258,8 +258,8 @@
     <string name="attach_err_images_max">Можно прикрепить до 8 изображений.</string>
     <string name="attach_err_files_max">Можно прикрепить до 4 файлов.</string>
     <string name="attach_err_image_size">Это изображение слишком большое (макс. 8 МБ).</string>
-    <string name="attach_err_file_size">Этот файл слишком большой (макс. 12 МБ).</string>
-    <string name="attach_err_total">Вложения слишком большие вместе (макс. 20 МБ).</string>
+    <string name="attach_err_file_size">Этот файл слишком большой (макс. 10 МБ).</string>
+    <string name="attach_err_total">Вложения слишком большие вместе (макс. 10 МБ).</string>
     <string name="attach_err_image_read">Не удалось прочитать это изображение.</string>
     <string name="attach_err_file_read">Не удалось прочитать этот файл.</string>
     <string name="voice_unavailable">Голосовой ввод недоступен на этом устройстве.</string>

@@ -253,8 +253,8 @@
     <string name="attach_err_images_max">Puoi allegare fino a 8 immagini.</string>
     <string name="attach_err_files_max">Puoi allegare fino a 4 file.</string>
     <string name="attach_err_image_size">Questa immagine è troppo grande (max 8 MB).</string>
-    <string name="attach_err_file_size">Questo file è troppo grande (max 12 MB).</string>
-    <string name="attach_err_total">Questi allegati sono troppo grandi insieme (max 20 MB).</string>
+    <string name="attach_err_file_size">Questo file è troppo grande (max 10 MB).</string>
+    <string name="attach_err_total">Questi allegati sono troppo grandi insieme (max 10 MB).</string>
     <string name="attach_err_image_read">Impossibile leggere questa immagine.</string>
     <string name="attach_err_file_read">Impossibile leggere questo file.</string>
     <string name="voice_unavailable">La dettatura vocale non è disponibile su questo dispositivo.</string>
