@@ -77,6 +77,7 @@ class BridgeClient {
         when (val incoming = relay.receive(text)) {
           RelayLink.Incoming.Ready -> _state.value = LinkState.Connected
           is RelayLink.Incoming.Plain -> parseServerMessage(incoming.text)?.let { _messages.tryEmit(it) }
+          RelayLink.Incoming.Pending -> Unit
           is RelayLink.Incoming.Failed -> {
             socket = null
             webSocket.close(1008, null)
@@ -112,7 +113,8 @@ class BridgeClient {
   fun send(frame: String): Boolean {
     val open = socket ?: return false
     val link = relayLink ?: return open.send(frame)
-    return link.seal(frame)?.let(open::send) ?: false
+    val sealed = try { link.seal(frame) } catch (_: IllegalArgumentException) { null } // too big for the relay: not sent
+    return sealed != null && sealed.all(open::send)
   }
 
   fun close() {

@@ -1,5 +1,6 @@
 package dev.picode.mobile.net
 
+import com.google.crypto.tink.subtle.X25519 as TinkX25519
 import java.security.GeneralSecurityException
 import java.util.Base64
 import javax.crypto.Cipher
@@ -17,7 +18,8 @@ object RelayCrypto {
   const val HANDSHAKE_BYTES = 16
   private const val TAG_BITS = 128
   private const val TAG_BYTES = 16
-  private val INFO = "picode-relay-v1".toByteArray(Charsets.UTF_8)
+  private val INFO_V1 = "picode-relay-v1".toByteArray(Charsets.UTF_8)
+  private val INFO_V2 = "picode-relay-v2".toByteArray(Charsets.UTF_8)
   private val B64_URL_TEXT = Regex("^[A-Za-z0-9_-]*$")
 
   /** The tags of the two handshake frames and of a sealed frame. */
@@ -32,11 +34,45 @@ object RelayCrypto {
   /** Fresh keys for one relay connection: both sides add a random half, so no frame replays across connections. */
   fun deriveKeys(key: ByteArray, phoneNonce: ByteArray, hostNonce: ByteArray): Keys {
     require(key.size == KEY_BYTES) { "relay key must be 32 bytes" }
+    return hkdf(key, phoneNonce, hostNonce, INFO_V1)
+  }
+
+  /**
+   * v2 adds forward secrecy: the key also depends on an X25519 secret from throwaway keys of both sides, so
+   * someone who later steals the relay key still cannot open what was recorded before.
+   */
+  fun deriveKeysV2(key: ByteArray, phoneNonce: ByteArray, hostNonce: ByteArray, sharedSecret: ByteArray): Keys {
+    require(key.size == KEY_BYTES) { "relay key must be 32 bytes" }
+    require(sharedSecret.size == KEY_BYTES) { "shared secret must be 32 bytes" }
+    return hkdf(key + sharedSecret, phoneNonce, hostNonce, INFO_V2)
+  }
+
+  private fun hkdf(ikm: ByteArray, phoneNonce: ByteArray, hostNonce: ByteArray, info: ByteArray): Keys {
     require(phoneNonce.size == HANDSHAKE_BYTES && hostNonce.size == HANDSHAKE_BYTES) { "handshake nonces must be 16 bytes" }
-    val prk = hmac(phoneNonce + hostNonce, key) // HKDF-Extract: salt is the HMAC key, the relay key the message
-    val t1 = hmac(prk, INFO + byteArrayOf(1))
-    val t2 = hmac(prk, t1 + INFO + byteArrayOf(2))
+    val prk = hmac(phoneNonce + hostNonce, ikm) // HKDF-Extract: the salt is the HMAC key, the key material the message
+    val t1 = hmac(prk, info + byteArrayOf(1))
+    val t2 = hmac(prk, t1 + info + byteArrayOf(2))
     return Keys(phoneToHost = t1, hostToPhone = t2)
+  }
+
+  /** X25519 on throwaway keys (Tink: the platform has no implementation below Android 13). */
+  object X25519 {
+    fun generatePrivate(): ByteArray = TinkX25519.generatePrivateKey()
+
+    fun publicFrom(privateKey: ByteArray): ByteArray {
+      require(privateKey.size == 32) { "x25519 private key must be 32 bytes" }
+      return TinkX25519.publicFromPrivate(privateKey)
+    }
+
+    /** Throws [IllegalArgumentException] for a malformed key or a low-order public key (all-zero secret). */
+    fun shared(privateKey: ByteArray, peerPublic: ByteArray): ByteArray {
+      require(privateKey.size == 32 && peerPublic.size == 32) { "x25519 keys must be 32 bytes" }
+      return try {
+        TinkX25519.computeSharedSecret(privateKey, peerPublic)
+      } catch (e: GeneralSecurityException) {
+        throw IllegalArgumentException("unusable x25519 public key", e)
+      }
+    }
   }
 
   private fun hmac(key: ByteArray, data: ByteArray): ByteArray =
@@ -97,6 +133,23 @@ object RelayCrypto {
 
   /** `H1.<nonce>` from the phone, `H2.<nonce>` from the PC. */
   fun handshakeFrame(tag: String, nonce: ByteArray): String = tag + encoder.encodeToString(nonce)
+
+  /** A v2 handshake half: the nonce and the sender's throwaway X25519 public key. */
+  class HandshakeV2(val nonce: ByteArray, val publicKey: ByteArray)
+
+  /** `H1.<nonce>.<ephemeral public key>` from the phone, `H2.<nonce>.<ephemeral public key>` from the PC. */
+  fun handshakeFrameV2(tag: String, nonce: ByteArray, publicKey: ByteArray): String =
+    tag + encoder.encodeToString(nonce) + "." + encoder.encodeToString(publicKey)
+
+  /** Both fields of a v2 handshake frame with the expected [tag], or null for anything else (a v1 frame included). */
+  fun parseHandshakeV2(tag: String, frame: String): HandshakeV2? {
+    if (!frame.startsWith(tag)) return null
+    val parts = frame.substring(tag.length).split('.')
+    if (parts.size != 2 || parts.any { !B64_URL_TEXT.matches(it) }) return null
+    val nonce = try { Base64.getUrlDecoder().decode(parts[0]) } catch (_: IllegalArgumentException) { return null }
+    val pub = try { Base64.getUrlDecoder().decode(parts[1]) } catch (_: IllegalArgumentException) { return null }
+    return if (nonce.size == HANDSHAKE_BYTES && pub.size == 32) HandshakeV2(nonce, pub) else null
+  }
 
   /** The nonce of a handshake frame with the expected [tag], or null for anything else. */
   fun parseHandshake(tag: String, frame: String): ByteArray? {
