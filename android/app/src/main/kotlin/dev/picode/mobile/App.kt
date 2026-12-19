@@ -1,12 +1,21 @@
 package dev.picode.mobile
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import dev.picode.mobile.data.ThemeMode
 import dev.picode.mobile.ui.components.LocalPlayfulAnimations
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.ui.settings.LinkKind
 import dev.picode.mobile.ui.settings.SettingsScreen
-import androidx.compose.ui.res.stringResource
+import dev.picode.mobile.ui.theme.PiCodeTheme
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +54,19 @@ private const val PROVIDER_POLL_MS = 3_000L
 @Composable
 fun App(vm: AppViewModel = viewModel()) {
   val ui by vm.ui.collectAsStateWithLifecycle()
+  val dark = ui.themeMode.resolveDark(isSystemInDarkTheme())
+  val context = LocalContext.current
+
+  // The system bars follow the chosen theme: light icons on dark, dark icons on light.
+  LaunchedEffect(dark, context) {
+    val activity = context as? ComponentActivity ?: return@LaunchedEffect
+    val style = if (dark) {
+      SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+    } else {
+      SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+    }
+    activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+  }
 
   val session = ui.currentSession?.let { id -> ui.sessions.firstOrNull { it.sessionId == id } }
 
@@ -62,7 +84,11 @@ fun App(vm: AppViewModel = viewModel()) {
     }
   }
 
-  CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) { Frame(vm, ui, session) }
+  PiCodeTheme(ui.themeMode) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) { Frame(vm, ui, session) }
+    }
+  }
 }
 
 @Composable
@@ -91,6 +117,18 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       BackHandler { vm.showPair(false) }
       PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
     }
+    ui.bridge != null && ui.showNewSession ->
+      dev.picode.mobile.ui.sessions.NewSessionScreen(
+        workspaces = ui.workspaces,
+        loaded = ui.workspacesLoaded,
+        openingId = ui.openingWorkspaceId,
+        error = ui.error,
+        defaults = ui.mobileSettings,
+        onOpen = vm::createInWorkspace,
+        onBrowse = vm::browseFolders,
+        onRetry = vm::newSession,
+        onCancel = vm::cancelNewSession,
+      )
     ui.bridge != null && ui.pickingFolder ->
       FolderPickerScreen(
         listing = ui.folders,
@@ -123,10 +161,16 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onScheduleMessage = vm::scheduleMessage,
         onCancelScheduled = vm::cancelScheduled,
         onScheduledAddedConsumed = vm::consumeScheduledAdded,
+        voiceEnabled = ui.voiceAllowed,
         voiceListening = ui.voiceListening,
+        voiceTranscribing = ui.voiceTranscribing,
         voiceNotice = ui.voiceNotice,
+        voiceTranscript = ui.voiceTranscript,
+        voiceTranscriptFinal = ui.voiceTranscriptFinal,
         onVoiceListening = vm::setVoiceListening,
         onVoiceNotice = vm::setVoiceNotice,
+        onVoiceAudio = vm::transcribeVoice,
+        onVoiceTranscriptConsumed = vm::consumeVoiceTranscript,
         onOpenModels = vm::loadModels,
         onSetModel = vm::setModel,
         onSetThinking = vm::setThinking,
@@ -147,8 +191,19 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
           ui.bridge!!.tunnel -> LinkKind.Away
           else -> LinkKind.Direct
         },
+        themeMode = ui.themeMode,
+        onThemeMode = vm::setThemeMode,
         animations = ui.animations,
         onAnimations = vm::setAnimations,
+        voiceInput = ui.voiceInput,
+        onVoiceInput = vm::setVoiceInput,
+        sessionStyle = ui.sessionStyle,
+        onSessionStyle = vm::setSessionStyle,
+        notifications = ui.notifications,
+        onNotifications = vm::setNotifications,
+        telemetry = ui.telemetry,
+        onTelemetry = vm::setTelemetry,
+        mobileSettings = ui.mobileSettings,
         onPairAgain = { vm.showPair(true) },
         onUnpair = vm::unpair,
         onBack = vm::hideSettings,
@@ -190,9 +245,11 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         sessions = ui.sessions,
         history = ui.history,
         error = ui.error,
+        style = ui.sessionStyle,
         onOpen = vm::openSession,
         onResume = vm::resume,
         onNew = vm::newSession,
+        onRefresh = vm::refreshSessions,
       )
     !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)
     ui.showPair -> {

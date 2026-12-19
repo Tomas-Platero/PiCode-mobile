@@ -296,6 +296,13 @@ class SyncRulesTest {
     )
 
   @Test
+  fun aFailedModelChangeSurfacesAFriendlyErrorInsteadOfSilence() {
+    val open = inChat("s1")
+    val failed = open.applyServer(failedResponse("model:s1", "Model not found: omni/nan-providers/claude-haiku-5-5-medium"))
+    assertEquals("That model is not available on this provider. Pick another model.", failed.error)
+  }
+
+  @Test
   fun planModeTravelsInSessionsAndUpdatesFromTheResponse() {
     val listed = UiState().applyServer(ServerMessage.Sessions(listOf(session("s1", planMode = true))))
     assertTrue(listed.sessions.single().planMode)
@@ -363,6 +370,18 @@ class SyncRulesTest {
   }
 
   @Test
+  fun workspacesFillTheNewSessionChooserAndStartingOneClosesIt() {
+    val workspace = dev.picode.mobile.protocol.MobileWorkspace("w1", "Área", "workspace", listOf("C:\\a", "C:\\b"), "C:\\a", true)
+    val browsing = UiState(showNewSession = true, workspacesLoaded = false)
+    val listed = browsing.applyServer(ServerMessage.Workspaces("w1", listOf(workspace)))
+    assertTrue(listed.workspacesLoaded)
+    assertEquals(listOf(workspace), listed.workspaces)
+    val started = listed.applyServer(ServerMessage.SessionCreated(session("s1")))
+    assertFalse(started.showNewSession)
+    assertFalse(started.workspacesLoaded)
+  }
+
+  @Test
   fun switchingOrClosingTheChatClearsItsAttachmentsEnhanceScheduleAndVoice() {
     val pendingAttachment = PendingAttachment("k", AttachmentKind.File, "a.txt", "text/plain", "AAAA", 3)
     val open = inChat("s1").copy(
@@ -371,6 +390,10 @@ class SyncRulesTest {
       enhancedDraft = "improved",
       scheduled = ScheduledState(loading = true),
       voiceListening = true,
+      voiceTranscribing = true,
+      voiceRequestId = "transcribe:final:1",
+      voiceTranscript = "late",
+      voiceTranscriptFinal = true,
       voiceNotice = "Voice input could not listen. Try again.",
     )
     val switched = open.applyServer(ServerMessage.SessionCreated(session("s2")))
@@ -379,6 +402,10 @@ class SyncRulesTest {
     assertNull(switched.enhancedDraft)
     assertFalse(switched.scheduled.loading)
     assertFalse(switched.voiceListening)
+    assertFalse(switched.voiceTranscribing)
+    assertNull(switched.voiceRequestId)
+    assertNull(switched.voiceTranscript)
+    assertFalse(switched.voiceTranscriptFinal)
     assertNull(switched.voiceNotice)
 
     val closed = open.applyServer(ServerMessage.SessionClosed("s1"))
@@ -386,6 +413,77 @@ class SyncRulesTest {
     assertFalse(closed.enhancePending)
     assertNull(closed.enhancedDraft)
     assertFalse(closed.voiceListening)
+  }
+
+  @Test
+  fun voiceInterimAndFinalTranscriptsOnlyApplyToTheRequestInFlight() {
+    val recording = UiState(currentSession = "s1", voiceRequestId = "transcribe:interim:1")
+    val ignored = recording.applyServer(ServerMessage.Transcript("transcribe:interim:0", "late", "es"))
+    assertEquals("transcribe:interim:1", ignored.voiceRequestId)
+    assertNull(ignored.voiceTranscript)
+
+    val sketch = recording.applyServer(ServerMessage.Transcript("transcribe:interim:1", "¿Qué", "es"))
+    assertFalse(sketch.voiceTranscribing)
+    assertNull(sketch.voiceRequestId)
+    assertEquals("¿Qué", sketch.voiceTranscript)
+    assertFalse(sketch.voiceTranscriptFinal)
+
+    val interimFailure = recording.applyServer(ServerMessage.Error("transcribe:interim:1", "busy"))
+    assertNull(interimFailure.voiceRequestId)
+    assertNull(interimFailure.voiceNotice)
+    assertNull(interimFailure.error)
+
+    val finishing = UiState(currentSession = "s1", voiceTranscribing = true, voiceRequestId = "transcribe:final:2")
+    val done = finishing.applyServer(ServerMessage.Transcript("transcribe:final:2", "¿Qué tal?", "es"))
+    assertFalse(done.voiceTranscribing)
+    assertNull(done.voiceRequestId)
+    assertEquals("¿Qué tal?", done.voiceTranscript)
+    assertTrue(done.voiceTranscriptFinal)
+    assertNull(done.error)
+
+    val failed = finishing.applyServer(ServerMessage.Error("transcribe:final:2", "transcription failed"))
+    assertFalse(failed.voiceTranscribing)
+    assertNull(failed.voiceRequestId)
+    assertEquals("transcription failed", failed.voiceNotice)
+    assertNull(failed.error)
+  }
+
+  @Test
+  fun settingsFromPiCodeStopVoiceWhenTurnedOffAndStayAvailable() {
+    val active = UiState(
+      voiceListening = true,
+      voiceTranscribing = true,
+      voiceRequestId = "transcribe:final:1",
+      voiceTranscript = "hola",
+      voiceNotice = "Voice input could not listen. Try again.",
+    )
+    val off = active.applyServer(
+      ServerMessage.MobileSettings(
+        dev.picode.mobile.protocol.MobileSettings(
+          defaultModel = "omni/deepseek/deepseek-v4-flash",
+          defaultThinking = "high",
+          defaultPlan = true,
+          voiceEnabled = false,
+          voiceLanguage = "es",
+          voiceInterim = false,
+        ),
+      ),
+    )
+    assertFalse(off.voiceAllowed)
+    assertFalse(off.voiceListening)
+    assertFalse(off.voiceTranscribing)
+    assertNull(off.voiceRequestId)
+    assertNull(off.voiceTranscript)
+    assertNull(off.voiceNotice)
+    assertEquals("omni/deepseek/deepseek-v4-flash", off.mobileSettings?.defaultModel)
+    assertTrue(off.mobileSettings?.defaultPlan == true)
+
+    val on = UiState(voiceListening = true).applyServer(
+      ServerMessage.MobileSettings(dev.picode.mobile.protocol.MobileSettings(defaultModel = "omni/x")),
+    )
+    assertTrue(on.voiceAllowed)
+    assertTrue(on.voiceListening)
+    assertEquals("omni/x", on.mobileSettings?.defaultModel)
   }
 
   @Test

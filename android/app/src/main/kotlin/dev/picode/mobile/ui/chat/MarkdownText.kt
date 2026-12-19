@@ -149,7 +149,7 @@ private fun TableCard(block: TableBlock, body: TextStyle) {
 @Composable
 private fun TableRow(cells: List<List<Span>>, align: List<ColumnAlign>, cellWidth: androidx.compose.ui.unit.Dp, header: Boolean, body: TextStyle) {
   Row(
-    Modifier.background(if (header) Color.White.copy(alpha = 0.06f) else Color.Transparent).height(IntrinsicSize.Min),
+    Modifier.background(if (header) PiCodeColors.OverlaySurface else Color.Transparent).height(IntrinsicSize.Min),
   ) {
     cells.forEachIndexed { c, spans ->
       Text(
@@ -181,7 +181,7 @@ private fun CodeCard(block: CodeBlock) {
       .border(1.dp, PiCodeColors.GlassBorder, shape),
   ) {
     Row(
-      Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.04f)).padding(horizontal = 12.dp, vertical = 8.dp),
+      Modifier.fillMaxWidth().background(PiCodeColors.OverlaySurface.copy(alpha = 0.04f)).padding(horizontal = 12.dp, vertical = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -195,7 +195,7 @@ private fun CodeCard(block: CodeBlock) {
       )
       Box(Modifier.weight(1f))
       Box(
-        Modifier.clip(pillShape).background(Color.White.copy(alpha = 0.06f))
+        Modifier.clip(pillShape).background(PiCodeColors.OverlaySurface)
           .border(1.dp, PiCodeColors.GlassBorder, pillShape)
           .clickable {
             scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("code", block.code))) }
@@ -228,8 +228,8 @@ private fun inline(spans: List<Span>): AnnotatedString =
         fontWeight = if (span.bold) FontWeight.Bold else null,
         fontStyle = if (span.italic) FontStyle.Italic else null,
         fontFamily = if (span.code) FontFamily.Monospace else null,
-        background = if (span.code) Color(0x1F3B82F6) else Color.Unspecified,
-        color = if (span.code) Color(0xFFBFDBFE) else Color.Unspecified,
+        background = if (span.code) PiCodeColors.Accent.copy(alpha = 0.12f) else Color.Unspecified,
+        color = if (span.code) PiCodeColors.InlineCode else Color.Unspecified,
       )
       val link = span.link
       if (link != null) {

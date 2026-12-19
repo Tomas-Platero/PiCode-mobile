@@ -160,7 +160,9 @@ private fun ChatState.finishAssistant(message: JsonObject): ChatState {
 
   // A failed request (bad key, rate limit, network) ends with an empty message: say so, or the chat just sits there.
   if (message.str("stopReason") == "error") {
-    state = state.withNotice(message.str("errorMessage")?.takeIf { it.isNotBlank() } ?: "The model returned an error.", NoticeLevel.Error)
+    val raw = message.str("errorMessage")?.takeIf { it.isNotBlank() }
+    val friendly = raw?.let { modelErrorMessage(it) ?: it } ?: "The model returned an error."
+    state = state.withNotice(friendly, NoticeLevel.Error)
   }
 
   // Tool calls announced by the model, in case tool_execution_start was not seen (e.g. after a replay gap).

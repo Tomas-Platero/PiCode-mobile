@@ -1,124 +1,475 @@
 package dev.picode.mobile.ui.settings
 
-import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.components.PiScene
+import dev.picode.mobile.ui.components.Scene
+import android.Manifest
 import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.picode.mobile.R
+import dev.picode.mobile.data.SessionStyle
+import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.protocol.MobileSettings
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 /** How the phone reaches the PC, said without jargon. */
 enum class LinkKind { Direct, Away, Off }
 
+/** Every category of Settings has its own page; the root screen is a menu into them. */
+private enum class SettingsPage { Connection, Appearance, Voice, NewSessions, Sessions, Notifications, Language, Privacy, About }
+
+private const val PRIVACY_POLICY_URL = "https://www.getpicode.app/legal/privacy"
+private const val SUPPORT_URL = "https://github.com/Tomas-Platero/PiCode-mobile/issues"
+
 @Composable
 fun SettingsScreen(
   link: LinkKind,
+  themeMode: ThemeMode,
+  onThemeMode: (ThemeMode) -> Unit,
   animations: Boolean,
   onAnimations: (Boolean) -> Unit,
+  voiceInput: Boolean,
+  onVoiceInput: (Boolean) -> Unit,
+  sessionStyle: SessionStyle,
+  onSessionStyle: (SessionStyle) -> Unit,
+  notifications: Boolean,
+  onNotifications: (Boolean) -> Unit,
+  telemetry: Boolean,
+  onTelemetry: (Boolean) -> Unit,
+  mobileSettings: MobileSettings? = null,
   onPairAgain: () -> Unit,
   onUnpair: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  BackHandler(onBack = onBack)
   val context = LocalContext.current
+  var pageName by rememberSaveable { mutableStateOf<String?>(null) }
+  val page = SettingsPage.entries.firstOrNull { it.name == pageName }
   var confirmUnpair by remember { mutableStateOf(false) }
   var cacheCleared by remember { mutableStateOf(false) }
+  var notificationsAllowed by remember { mutableStateOf(canPostNotifications(context)) }
+  // True between asking for the system permission (or being blocked) and getting it granted.
+  var pendingEnable by remember { mutableStateOf(false) }
+  var permissionAsked by remember { mutableStateOf(false) }
+  val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    notificationsAllowed = granted
+    if (granted) {
+      pendingEnable = false
+      onNotifications(true)
+    }
+  }
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    val allowed = canPostNotifications(context)
+    notificationsAllowed = allowed
+    if (allowed && pendingEnable) {
+      pendingEnable = false
+      onNotifications(true)
+    }
+  }
+
+  BackHandler {
+    if (page != null) pageName = null else onBack()
+  }
 
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-      Column(Modifier.weight(1f)) {
-        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.settings_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
-      }
-      PiScene(Scene.Wrench, 80.dp, Modifier.padding(start = 12.dp))
-    }
-
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Group(stringResource(R.string.settings_connection)) {
-        Body(
-          stringResource(
-            when (link) {
-              LinkKind.Direct -> R.string.settings_link_direct
-              LinkKind.Away -> R.string.settings_link_away
-              LinkKind.Off -> R.string.settings_link_off
-            },
-          ),
-        )
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          OutlinedButton(onClick = onPairAgain) { Text(stringResource(R.string.settings_pair_again), color = PiCodeColors.Foreground) }
+    if (page == null) {
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+          Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = PiCodeColors.Foreground)
+          Text(stringResource(R.string.settings_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
         }
-        TextButton(onClick = { confirmUnpair = true }) { Text(stringResource(R.string.settings_unpair), color = PiCodeColors.Danger) }
+        PiScene(Scene.Wrench, 84.dp, Modifier.padding(start = 12.dp))
       }
 
-      Group(stringResource(R.string.settings_language)) {
-        Body(chosenLanguage(context) ?: stringResource(R.string.settings_language_now))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          OutlinedButton(onClick = { openLanguageSettings(context) }, modifier = Modifier.padding(top = 10.dp)) {
-            Text(stringResource(R.string.settings_language_change), color = PiCodeColors.Foreground)
+      Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        MenuGroup(stringResource(R.string.settings_group_preferences)) {
+          MenuRow(
+            icon = PiGlyph.Sparkle,
+            title = stringResource(R.string.settings_appearance),
+            summary = themeLabel(themeMode),
+            onClick = { pageName = SettingsPage.Appearance.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Mic,
+            title = stringResource(R.string.settings_voice),
+            summary = stringResource(if (voiceInput && mobileSettings?.voiceEnabled != false) R.string.settings_on else R.string.settings_off),
+            onClick = { pageName = SettingsPage.Voice.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.FilePlus,
+            title = stringResource(R.string.settings_new_sessions),
+            summary = newSessionDefaultsSummary(mobileSettings),
+            onClick = { pageName = SettingsPage.NewSessions.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Cards,
+            title = stringResource(R.string.settings_sessions),
+            summary = styleLabel(sessionStyle),
+            onClick = { pageName = SettingsPage.Sessions.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Bell,
+            title = stringResource(R.string.settings_notifications),
+            summary = stringResource(
+              when {
+                notifications && !notificationsAllowed -> R.string.settings_notifications_permission_off
+                notifications -> R.string.settings_on
+                else -> R.string.settings_off
+              },
+            ),
+            onClick = { pageName = SettingsPage.Notifications.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Book,
+            title = stringResource(R.string.settings_language),
+            summary = chosenLanguage(context) ?: stringResource(R.string.settings_language_now),
+            onClick = { pageName = SettingsPage.Language.name },
+          )
+        }
+
+        MenuGroup(stringResource(R.string.settings_connection)) {
+          MenuRow(
+            icon = PiGlyph.Plug,
+            title = stringResource(R.string.settings_connection),
+            summary = linkLabel(link),
+            onClick = { pageName = SettingsPage.Connection.name },
+          )
+        }
+
+        MenuGroup(stringResource(R.string.settings_group_more)) {
+          MenuRow(
+            icon = PiGlyph.Shield,
+            title = stringResource(R.string.settings_privacy),
+            summary = stringResource(R.string.settings_privacy_summary),
+            onClick = { pageName = SettingsPage.Privacy.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Info,
+            title = stringResource(R.string.settings_about),
+            summary = stringResource(R.string.settings_version, versionName(context)),
+            onClick = { pageName = SettingsPage.About.name },
+          )
+        }
+
+        Spacer(Modifier.height(4.dp))
+      }
+    } else {
+      PageHeader(
+        title = stringResource(
+          when (page) {
+            SettingsPage.Connection -> R.string.settings_connection
+            SettingsPage.Appearance -> R.string.settings_appearance
+            SettingsPage.Voice -> R.string.settings_voice
+            SettingsPage.NewSessions -> R.string.settings_new_sessions
+            SettingsPage.Sessions -> R.string.settings_sessions
+            SettingsPage.Notifications -> R.string.settings_notifications
+            SettingsPage.Language -> R.string.settings_language
+            SettingsPage.Privacy -> R.string.settings_privacy
+            SettingsPage.About -> R.string.settings_about
+          },
+        ),
+        onBack = { pageName = null },
+      )
+
+      Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        when (page) {
+          SettingsPage.Connection -> SectionCard(PiGlyph.Plug, stringResource(R.string.settings_connection)) {
+            val (dot, line) =
+              when (link) {
+                LinkKind.Direct -> PiCodeColors.Added to stringResource(R.string.settings_link_direct)
+                LinkKind.Away -> PiCodeColors.Accent to stringResource(R.string.settings_link_away)
+                LinkKind.Off -> PiCodeColors.Disabled to stringResource(R.string.settings_link_off)
+              }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+              Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
+              Text(line, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            }
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+              OutlinedButton(onClick = onPairAgain, shape = RoundedCornerShape(12.dp)) {
+                Text(stringResource(R.string.settings_pair_again), color = PiCodeColors.Foreground)
+              }
+              TextButton(onClick = { confirmUnpair = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                Text(stringResource(R.string.settings_unpair), color = PiCodeColors.Danger)
+              }
+            }
+          }
+
+          SettingsPage.Appearance -> {
+            SectionCard(PiGlyph.Sparkle, stringResource(R.string.settings_appearance)) {
+              Text(stringResource(R.string.settings_theme), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+              Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                ThemeOption(
+                  modifier = Modifier.weight(1f),
+                  mode = ThemeMode.Dark,
+                  label = stringResource(R.string.settings_theme_dark),
+                  icon = PiGlyph.Moon,
+                  selected = themeMode == ThemeMode.Dark,
+                  onClick = { onThemeMode(ThemeMode.Dark) },
+                )
+                ThemeOption(
+                  modifier = Modifier.weight(1f),
+                  mode = ThemeMode.Light,
+                  label = stringResource(R.string.settings_theme_light),
+                  icon = PiGlyph.Sun,
+                  selected = themeMode == ThemeMode.Light,
+                  onClick = { onThemeMode(ThemeMode.Light) },
+                )
+                ThemeOption(
+                  modifier = Modifier.weight(1f),
+                  mode = ThemeMode.System,
+                  label = stringResource(R.string.settings_theme_system),
+                  icon = PiGlyph.Monitor,
+                  selected = themeMode == ThemeMode.System,
+                  onClick = { onThemeMode(ThemeMode.System) },
+                )
+              }
+              Note(stringResource(R.string.settings_theme_hint))
+              CardDivider()
+              ToggleRow(
+                icon = PiGlyph.Sparkle,
+                title = stringResource(R.string.settings_animations),
+                hint = stringResource(R.string.settings_animations_hint),
+                checked = animations,
+                onCheckedChange = onAnimations,
+              )
+            }
+          }
+
+          SettingsPage.Voice -> {
+            val pcVoiceOn = mobileSettings?.voiceEnabled != false
+            val interimOn = mobileSettings?.voiceInterim != false
+            val fixedLanguage = mobileSettings?.voiceLanguage
+            SectionCard(PiGlyph.Mic, stringResource(R.string.settings_voice)) {
+              ToggleRow(
+                icon = PiGlyph.Mic,
+                title = stringResource(R.string.settings_voice_input),
+                hint = stringResource(R.string.settings_voice_hint),
+                checked = voiceInput && pcVoiceOn,
+                enabled = pcVoiceOn,
+                onCheckedChange = { if (pcVoiceOn) onVoiceInput(it) },
+              )
+              if (!pcVoiceOn) Note(stringResource(R.string.settings_voice_pc_off))
+              CardDivider()
+              InfoRow(
+                icon = PiGlyph.Book,
+                title = stringResource(R.string.settings_language),
+                value = fixedLanguage?.let { stringResource(R.string.settings_voice_language_pc, it) } ?: stringResource(R.string.settings_language_now),
+              )
+              CardDivider()
+              InfoRow(
+                icon = PiGlyph.Sparkle,
+                title = stringResource(R.string.settings_voice_interim),
+                value = stringResource(if (interimOn) R.string.settings_on else R.string.settings_off),
+              )
+            }
+          }
+
+          SettingsPage.NewSessions -> SectionCard(PiGlyph.FilePlus, stringResource(R.string.settings_new_sessions)) {
+            InfoRow(
+              icon = PiGlyph.Cube,
+              title = stringResource(R.string.controls_model),
+              value = mobileSettings?.defaultModel ?: stringResource(R.string.settings_pc_defaults),
+            )
+            CardDivider()
+            InfoRow(
+              icon = PiGlyph.Sparkle,
+              title = stringResource(R.string.new_session_reasoning),
+              value = mobileSettings?.defaultThinking ?: stringResource(R.string.settings_pc_defaults),
+            )
+            CardDivider()
+            InfoRow(
+              icon = PiGlyph.List,
+              title = stringResource(R.string.new_session_plan),
+              value = stringResource(if (mobileSettings?.defaultPlan == true) R.string.settings_on else R.string.settings_off),
+            )
+            Note(stringResource(R.string.settings_from_pc))
+          }
+
+          SettingsPage.Sessions -> SectionCard(PiGlyph.Cards, stringResource(R.string.settings_sessions)) {
+            Text(stringResource(R.string.settings_session_style), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Row(
+              Modifier.fillMaxWidth().padding(top = 10.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              StyleOption(
+                modifier = Modifier.weight(1f),
+                style = SessionStyle.Cards,
+                label = stringResource(R.string.settings_style_cards),
+                selected = sessionStyle == SessionStyle.Cards,
+                onClick = { onSessionStyle(SessionStyle.Cards) },
+              )
+              StyleOption(
+                modifier = Modifier.weight(1f),
+                style = SessionStyle.List,
+                label = stringResource(R.string.settings_style_list),
+                selected = sessionStyle == SessionStyle.List,
+                onClick = { onSessionStyle(SessionStyle.List) },
+              )
+            }
+            Note(stringResource(R.string.settings_style_hint))
+            Note(stringResource(R.string.settings_style_refresh_hint))
+          }
+
+          SettingsPage.Notifications -> SectionCard(PiGlyph.Bell, stringResource(R.string.settings_notifications)) {
+            // The switch is only on when the app toggle AND the system permission allow notifications.
+            ToggleRow(
+              icon = PiGlyph.Bell,
+              title = stringResource(R.string.settings_notifications_title),
+              hint = stringResource(R.string.settings_notifications_hint),
+              checked = notifications && notificationsAllowed,
+              onCheckedChange = { want ->
+                if (!want) {
+                  pendingEnable = false
+                  onNotifications(false)
+                } else if (canPostNotifications(context)) {
+                  pendingEnable = false
+                  onNotifications(true)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !permissionAsked) {
+                  pendingEnable = true
+                  permissionAsked = true
+                  notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                  // Already asked (or blocked): the system only lets the person allow it in its own settings.
+                  pendingEnable = true
+                  openNotificationSettings(context)
+                }
+              },
+            )
+            if (!notificationsAllowed && (notifications || pendingEnable)) {
+              Note(stringResource(R.string.settings_notifications_blocked))
+              OutlinedButton(onClick = { openNotificationSettings(context) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+                Text(stringResource(R.string.settings_notifications_open), color = PiCodeColors.Foreground)
+              }
+            }
+          }
+
+          SettingsPage.Language -> SectionCard(PiGlyph.Book, stringResource(R.string.settings_language)) {
+            Text(chosenLanguage(context) ?: stringResource(R.string.settings_language_now), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+              OutlinedButton(onClick = { openLanguageSettings(context) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 10.dp)) {
+                Text(stringResource(R.string.settings_language_change), color = PiCodeColors.Foreground)
+              }
+            }
+          }
+
+          SettingsPage.Privacy -> SectionCard(PiGlyph.Shield, stringResource(R.string.settings_privacy)) {
+            Body(stringResource(R.string.settings_privacy_note))
+            Note(stringResource(R.string.settings_perf_note))
+            OutlinedButton(onClick = { ArtifactFiles.clear(context); cacheCleared = true }, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 10.dp)) {
+              Text(stringResource(R.string.settings_clear_cache), color = PiCodeColors.Foreground)
+            }
+            if (cacheCleared) Note(stringResource(R.string.settings_cache_cleared))
+          }
+
+          SettingsPage.About -> SectionCard(PiGlyph.Info, stringResource(R.string.settings_about)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+              ) { PiIcon(PiGlyph.Cube, PiCodeColors.Accent, 22.dp) }
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text("PiCode Mobile", color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.settings_version, versionName(context)), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+              }
+            }
+            CardDivider()
+            LinkRow(
+              icon = PiGlyph.Shield,
+              title = stringResource(R.string.settings_privacy_policy),
+              hint = stringResource(R.string.settings_privacy_policy_hint),
+              onClick = { openUrl(context, PRIVACY_POLICY_URL) },
+            )
+            CardDivider()
+            LinkRow(
+              icon = PiGlyph.Bug,
+              title = stringResource(R.string.settings_support),
+              hint = stringResource(R.string.settings_support_hint),
+              onClick = { openUrl(context, SUPPORT_URL) },
+            )
+            CardDivider()
+            ToggleRow(
+              icon = PiGlyph.Sparkle,
+              title = stringResource(R.string.settings_telemetry),
+              hint = stringResource(R.string.settings_telemetry_hint),
+              checked = telemetry,
+              onCheckedChange = onTelemetry,
+            )
           }
         }
-      }
 
-      Group(stringResource(R.string.settings_appearance)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Body(stringResource(R.string.settings_animations))
-            Note(stringResource(R.string.settings_animations_hint))
-          }
-          Switch(checked = animations, onCheckedChange = onAnimations)
-        }
-      }
-
-      Group(stringResource(R.string.settings_privacy)) {
-        Body(stringResource(R.string.settings_privacy_note))
-        Note(stringResource(R.string.settings_perf_note))
-        OutlinedButton(onClick = { ArtifactFiles.clear(context); cacheCleared = true }, modifier = Modifier.padding(top = 10.dp)) {
-          Text(stringResource(R.string.settings_clear_cache), color = PiCodeColors.Foreground)
-        }
-        if (cacheCleared) Note(stringResource(R.string.settings_cache_cleared))
-      }
-
-      Group(stringResource(R.string.settings_about)) {
-        Body("PiCode Mobile")
-        Note(stringResource(R.string.settings_version, versionName(context)))
+        Spacer(Modifier.height(4.dp))
       }
     }
   }
@@ -135,6 +486,110 @@ fun SettingsScreen(
       dismissButton = { TextButton(onClick = { confirmUnpair = false }) { Text(stringResource(R.string.action_cancel), color = PiCodeColors.Muted) } },
     )
   }
+}
+
+@Composable
+private fun themeLabel(mode: ThemeMode): String = stringResource(
+  when (mode) {
+    ThemeMode.Dark -> R.string.settings_theme_dark
+    ThemeMode.Light -> R.string.settings_theme_light
+    ThemeMode.System -> R.string.settings_theme_system
+  },
+)
+
+@Composable
+private fun styleLabel(style: SessionStyle): String = stringResource(
+  when (style) {
+    SessionStyle.Cards -> R.string.settings_style_cards
+    SessionStyle.List -> R.string.settings_style_list
+  },
+)
+
+@Composable
+private fun linkLabel(link: LinkKind): String = stringResource(
+  when (link) {
+    LinkKind.Direct -> R.string.settings_link_direct
+    LinkKind.Away -> R.string.settings_link_away
+    LinkKind.Off -> R.string.settings_link_off
+  },
+)
+
+@Composable
+private fun newSessionDefaultsSummary(settings: MobileSettings?): String {
+  if (settings?.defaultPlan == true) return stringResource(R.string.new_session_plan)
+  settings?.defaultModel?.let { return it }
+  settings?.defaultThinking?.let { return it }
+  return stringResource(R.string.settings_pc_defaults)
+}
+
+@Composable
+private fun PageHeader(title: String, onBack: () -> Unit) {
+  val backLabel = stringResource(R.string.action_back)
+  Row(
+    Modifier.fillMaxWidth().padding(bottom = 2.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(40.dp).clip(CircleShape).background(PiCodeColors.GlassTranslucent)
+        .border(1.dp, PiCodeColors.GlassBorderStrong, CircleShape)
+        .semantics { contentDescription = backLabel }
+        .clickable(onClick = onBack),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(PiGlyph.Back, PiCodeColors.Foreground, 20.dp) }
+    Text(
+      title,
+      style = MaterialTheme.typography.headlineSmall,
+      fontWeight = FontWeight.SemiBold,
+      color = PiCodeColors.Foreground,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+  }
+}
+
+@Composable
+private fun MenuGroup(title: String, content: @Composable () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(
+      title.uppercase(),
+      color = PiCodeColors.Muted,
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = FontWeight.SemiBold,
+      letterSpacing = 0.8.sp,
+      modifier = Modifier.padding(start = 4.dp),
+    )
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+      Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent)
+        .border(1.dp, PiCodeColors.GlassBorder, shape),
+    ) { content() }
+  }
+}
+
+@Composable
+private fun MenuRow(icon: PiGlyph, title: String, summary: String, onClick: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Accent.copy(alpha = 0.12f)),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, PiCodeColors.Accent, 19.dp) }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+      Text(summary, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    PiIcon(PiGlyph.ChevronRight, PiCodeColors.Muted.copy(alpha = 0.7f), 18.dp)
+  }
+}
+
+@Composable
+private fun MenuDivider() {
+  HorizontalDivider(color = PiCodeColors.GlassBorder, modifier = Modifier.padding(horizontal = 14.dp))
 }
 
 /** The language the person picked for this app, named in itself; null while the app follows the phone. */
@@ -154,14 +609,229 @@ private fun openLanguageSettings(context: Context) {
   }
 }
 
+private fun openNotificationSettings(context: Context) {
+  runCatching {
+    context.startActivity(
+      Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+    )
+  }.onFailure {
+    runCatching {
+      context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+      )
+    }
+  }
+}
+
+private fun openUrl(context: Context, url: String) {
+  runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+}
+
+private fun canPostNotifications(context: Context): Boolean =
+  Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
 private fun versionName(context: Context): String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
 @Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
-  val shape = RoundedCornerShape(14.dp)
-  Column(Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).padding(16.dp)) {
-    Text(title, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
+private fun SectionCard(icon: PiGlyph, title: String, content: @Composable () -> Unit) {
+  val shape = RoundedCornerShape(20.dp)
+  Column(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent)
+      .border(1.dp, PiCodeColors.GlassBorder, shape).padding(14.dp),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      modifier = Modifier.padding(bottom = 10.dp),
+    ) {
+      Box(
+        Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+      ) { PiIcon(icon, PiCodeColors.Accent, 15.dp) }
+      Text(
+        title.uppercase(),
+        color = PiCodeColors.Muted,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp,
+      )
+    }
     content()
+  }
+}
+
+@Composable
+private fun CardDivider() {
+  HorizontalDivider(color = PiCodeColors.GlassBorder, modifier = Modifier.padding(vertical = 12.dp))
+}
+
+@Composable
+private fun ToggleRow(
+  icon: PiGlyph,
+  title: String,
+  hint: String,
+  checked: Boolean,
+  onCheckedChange: (Boolean) -> Unit,
+  enabled: Boolean = true,
+) {
+  Row(
+    Modifier.alpha(if (enabled) 1f else 0.55f),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PiCodeColors.OverlaySurface),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, PiCodeColors.Foreground.copy(alpha = 0.85f), 18.dp) }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+      Text(hint, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+    }
+    PiSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+  }
+}
+
+@Composable
+private fun PiSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+  Switch(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    colors = SwitchDefaults.colors(
+      checkedThumbColor = Color.White,
+      checkedTrackColor = PiCodeColors.Accent,
+      checkedBorderColor = PiCodeColors.Accent,
+      uncheckedThumbColor = PiCodeColors.Muted,
+      uncheckedTrackColor = PiCodeColors.OverlaySurface,
+      uncheckedBorderColor = PiCodeColors.GlassBorderStrong,
+    ),
+  )
+}
+
+@Composable
+private fun RowScope.ThemeOption(
+  mode: ThemeMode,
+  label: String,
+  icon: PiGlyph,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(15.dp)
+  val tint = if (selected) PiCodeColors.Accent else PiCodeColors.Foreground
+  Column(
+    modifier.clip(shape)
+      .background(if (selected) PiCodeColors.Accent.copy(alpha = 0.14f) else PiCodeColors.OverlaySurface)
+      .border(1.dp, if (selected) PiCodeColors.Accent.copy(alpha = 0.6f) else PiCodeColors.GlassBorder, shape)
+      .clickable(onClick = onClick).padding(vertical = 11.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    // A tiny swatch of each look: dark, light, or the system's split.
+    val swatch: Brush = when (mode) {
+      ThemeMode.Dark -> SolidColor(Color(0xFF050811))
+      ThemeMode.Light -> SolidColor(Color(0xFFF8FAFC))
+      ThemeMode.System -> Brush.horizontalGradient(listOf(Color(0xFF050811), Color(0xFFF8FAFC)))
+    }
+    Box(
+      Modifier.size(width = 30.dp, height = 17.dp).clip(RoundedCornerShape(5.dp)).background(swatch)
+        .border(1.dp, PiCodeColors.GlassBorderStrong, RoundedCornerShape(5.dp)),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, if (mode == ThemeMode.Light) Color(0xFF0F172A) else Color(0xFFF3F4F6), 11.dp) }
+    Text(label, color = tint, style = MaterialTheme.typography.labelMedium, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+  }
+}
+
+@Composable
+private fun RowScope.StyleOption(
+  style: SessionStyle,
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(15.dp)
+  val tint = if (selected) PiCodeColors.Accent else PiCodeColors.Muted
+  Row(
+    modifier.clip(shape)
+      .background(if (selected) PiCodeColors.Accent.copy(alpha = 0.14f) else PiCodeColors.OverlaySurface)
+      .border(1.dp, if (selected) PiCodeColors.Accent.copy(alpha = 0.6f) else PiCodeColors.GlassBorder, shape)
+      .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    StylePreview(style, tint)
+    Text(
+      label,
+      color = if (selected) PiCodeColors.Accent else PiCodeColors.Foreground,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+      maxLines = 1,
+    )
+  }
+}
+
+@Composable
+private fun StylePreview(style: SessionStyle, tint: Color) {
+  when (style) {
+    SessionStyle.Cards -> Column(Modifier.width(26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      repeat(2) { Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(3.dp)).background(tint.copy(alpha = 0.55f))) }
+    }
+    SessionStyle.List -> Column(Modifier.width(26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      repeat(3) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+          Box(Modifier.size(3.dp).clip(CircleShape).background(tint))
+          Box(Modifier.height(3.dp).weight(1f).clip(RoundedCornerShape(50)).background(tint))
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun LinkRow(icon: PiGlyph, title: String, hint: String, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(12.dp)
+  Row(
+    Modifier.fillMaxWidth().clip(shape).clickable(onClick = onClick).padding(vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PiCodeColors.OverlaySurface),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, PiCodeColors.Foreground.copy(alpha = 0.85f), 18.dp) }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+      Text(hint, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+    }
+    PiIcon(PiGlyph.External, PiCodeColors.Muted, 16.dp)
+  }
+}
+
+/** A read-only value owned by PiCode on the PC: label over its current value. */
+@Composable
+private fun InfoRow(icon: PiGlyph, title: String, value: String) {
+  Row(
+    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PiCodeColors.OverlaySurface),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, PiCodeColors.Foreground.copy(alpha = 0.85f), 18.dp) }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(title, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+      Text(
+        value,
+        color = PiCodeColors.Foreground,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
   }
 }
 
@@ -170,4 +840,4 @@ private fun Body(text: String) = Text(text, color = PiCodeColors.Foreground, sty
 
 @Composable
 private fun Note(text: String) =
-  Text(text, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+  Text(text, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))

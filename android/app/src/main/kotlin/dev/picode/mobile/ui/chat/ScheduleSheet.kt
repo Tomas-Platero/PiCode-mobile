@@ -47,6 +47,8 @@ import dev.picode.mobile.R
 import dev.picode.mobile.chat.ScheduleTimes
 import dev.picode.mobile.chat.ScheduledState
 import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.theme.PiCodeColors
 import java.time.Instant
 import java.time.LocalDateTime
@@ -82,7 +84,7 @@ fun ScheduleSheet(
         Box(
           Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Accent.copy(alpha = 0.16f)),
           contentAlignment = Alignment.Center,
-        ) { Text("🕒", style = MaterialTheme.typography.titleMedium) }
+        ) { PiIcon(PiGlyph.Clock, PiCodeColors.Accent, 19.dp) }
         Text(stringResource(R.string.schedule_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
       }
 
@@ -103,9 +105,9 @@ fun ScheduleSheet(
       }
 
       Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickOption("⏱", stringResource(R.string.schedule_quick_10)) { at = ScheduleTimes.inTenMinutes(System.currentTimeMillis()) }
-        QuickOption("🕐", stringResource(R.string.schedule_quick_hour)) { at = ScheduleTimes.inOneHour(System.currentTimeMillis()) }
-        QuickOption("🌅", stringResource(R.string.schedule_quick_tomorrow)) { at = ScheduleTimes.tomorrowAtNine(System.currentTimeMillis(), zone) }
+        QuickOption(PiGlyph.Clock, stringResource(R.string.schedule_quick_10)) { at = ScheduleTimes.inTenMinutes(System.currentTimeMillis()) }
+        QuickOption(PiGlyph.Clock, stringResource(R.string.schedule_quick_hour)) { at = ScheduleTimes.inOneHour(System.currentTimeMillis()) }
+        QuickOption(PiGlyph.Calendar, stringResource(R.string.schedule_quick_tomorrow)) { at = ScheduleTimes.tomorrowAtNine(System.currentTimeMillis(), zone) }
       }
 
       val customShape = RoundedCornerShape(14.dp)
@@ -135,7 +137,7 @@ fun ScheduleSheet(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        Text("🗓️", style = MaterialTheme.typography.bodyLarge)
+        PiIcon(PiGlyph.Calendar, PiCodeColors.Muted, 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(stringResource(R.string.schedule_when, ScheduleTimes.format(at, zone, locale)), style = MaterialTheme.typography.bodyMedium, color = PiCodeColors.Accent, fontWeight = FontWeight.Medium)
           Text(stringResource(R.string.schedule_custom), style = MaterialTheme.typography.labelSmall, color = PiCodeColors.Muted)
@@ -160,7 +162,7 @@ fun ScheduleSheet(
       scheduled.error?.let {
         GlassNotice(
           text = localized(it),
-          icon = "⚠️",
+          icon = PiGlyph.Warning,
           container = PiCodeColors.DangerSoft,
           content = PiCodeColors.Danger,
           modifier = Modifier.fillMaxWidth(),
@@ -170,7 +172,7 @@ fun ScheduleSheet(
       Box(Modifier.fillMaxWidth().height(1.dp).background(PiCodeColors.GlassBorder))
 
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("📨", style = MaterialTheme.typography.bodyMedium)
+        PiIcon(PiGlyph.Clock, PiCodeColors.Muted, 16.dp)
         Text(stringResource(R.string.schedule_upcoming), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
       }
       when {
@@ -190,7 +192,7 @@ fun ScheduleSheet(
               Box(
                 Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
-              ) { Text("🕒", style = MaterialTheme.typography.bodyMedium) }
+              ) { PiIcon(PiGlyph.Clock, PiCodeColors.Accent, 16.dp) }
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.message.ifBlank { stringResource(R.string.schedule_message) }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(ScheduleTimes.format(item.at, zone, locale), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall)
@@ -211,15 +213,15 @@ fun ScheduleSheet(
 }
 
 @Composable
-private fun QuickOption(icon: String, label: String, onClick: () -> Unit) {
+private fun QuickOption(glyph: PiGlyph, label: String, onClick: () -> Unit) {
   val shape = RoundedCornerShape(50)
   Row(
     Modifier.height(34.dp).clip(shape).background(PiCodeColors.OverlaySurface)
       .border(1.dp, PiCodeColors.GlassBorder, shape).clickable(onClick = onClick).padding(horizontal = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(5.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Text(icon, style = MaterialTheme.typography.labelSmall)
+    PiIcon(glyph, PiCodeColors.Muted, 14.dp)
     Text(label, style = MaterialTheme.typography.labelMedium, color = PiCodeColors.Foreground)
   }
 }

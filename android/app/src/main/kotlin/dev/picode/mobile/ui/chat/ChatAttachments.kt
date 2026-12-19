@@ -48,6 +48,8 @@ import dev.picode.mobile.chat.AttachedFile
 import dev.picode.mobile.chat.AttachmentKind
 import dev.picode.mobile.chat.ChatImage
 import dev.picode.mobile.chat.PendingAttachment
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.theme.PiCodeColors
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -83,7 +85,7 @@ fun ChatImageThumb(image: ChatImage, modifier: Modifier = Modifier) {
     Box(
       modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorderStrong, shape),
       contentAlignment = Alignment.Center,
-    ) { Text("🖼", style = MaterialTheme.typography.titleLarge) }
+    ) { PiIcon(PiGlyph.Image, PiCodeColors.Muted, 28.dp) }
   }
 }
 
@@ -116,7 +118,7 @@ fun UserFileCards(files: List<AttachedFile>, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Text("📄", style = MaterialTheme.typography.titleMedium)
+        PiIcon(PiGlyph.File, Color.White.copy(alpha = 0.9f), 18.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
           Text(file.name, style = MaterialTheme.typography.bodyMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
           if (copied) Text(stringResource(R.string.action_copied), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
@@ -151,7 +153,7 @@ fun PendingAttachmentsRow(attachments: List<PendingAttachment>, onRemove: (Strin
             Box(
               Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
               contentAlignment = Alignment.Center,
-            ) { Text("📄", style = MaterialTheme.typography.bodyMedium) }
+            ) { PiIcon(PiGlyph.File, PiCodeColors.Accent, 16.dp) }
             Column(Modifier.widthIn(max = 140.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
               Text(attachment.name, style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
               Text(formatSize(attachment.size, Locale.getDefault()), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
@@ -173,5 +175,5 @@ private fun RemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
       .semantics { contentDescription = label }
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
-  ) { Text("×", color = PiCodeColors.Foreground, style = MaterialTheme.typography.labelMedium) }
+  ) { PiIcon(PiGlyph.Close, PiCodeColors.Foreground, 12.dp) }
 }

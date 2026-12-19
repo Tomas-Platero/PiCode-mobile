@@ -138,6 +138,14 @@ fun PiMark(modifier: Modifier = Modifier, size: Dp = 160.dp, mood: PiMood = PiMo
   }
 }
 
+/** The mark at rest as a quiet avatar: same PiCode face, no motion and no tap target. */
+@Composable
+fun PiFace(modifier: Modifier = Modifier, size: Dp = 28.dp) {
+  Canvas(modifier = modifier.size(size)) {
+    drawMark(w = 0f, floatY = 0f, blink = 1f, glow = 0f, pose = Pose())
+  }
+}
+
 /** Mood-specific deviations from the idle pose. */
 private data class Pose(
   val eyeShift: Float = 0f,

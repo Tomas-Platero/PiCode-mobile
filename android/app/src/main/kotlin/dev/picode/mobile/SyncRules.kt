@@ -4,6 +4,7 @@ import dev.picode.mobile.artifacts.friendlyError
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
+import dev.picode.mobile.chat.modelErrorMessage
 import dev.picode.mobile.chat.replaceWithHistory
 import dev.picode.mobile.chat.scheduledMessageFromJson
 import dev.picode.mobile.chat.withGapNotice
@@ -30,12 +31,28 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         controls = Controls(),
         providerHint = null,
         pickingFolder = false,
+        showNewSession = false,
+        workspacesLoaded = false,
+        openingWorkspaceId = null,
         resumeRequested = false,
       ).clearSessionExtras()
     is ServerMessage.HostActionResult ->
       if (message.action == "open_providers") copy(providerHint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc) else this
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
+    is ServerMessage.Workspaces -> copy(workspaces = message.workspaces, workspacesLoaded = true)
+    is ServerMessage.MobileSettings -> {
+      // When PiCode turns voice off, anything being recorded or transcribed stops right away.
+      val voiceOn = message.settings.voiceEnabled
+      copy(
+        mobileSettings = message.settings,
+        voiceListening = if (voiceOn) voiceListening else false,
+        voiceTranscribing = if (voiceOn) voiceTranscribing else false,
+        voiceRequestId = if (voiceOn) voiceRequestId else null,
+        voiceTranscript = if (voiceOn) voiceTranscript else null,
+        voiceNotice = if (voiceOn) voiceNotice else null,
+      )
+    }
     is ServerMessage.SessionUpdated ->
       copy(sessions = if (sessions.any { it.sessionId == message.session.sessionId }) {
         sessions.map { if (it.sessionId == message.session.sessionId) message.session else it }
@@ -63,6 +80,19 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     }
     is ServerMessage.Event ->
       if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
+    is ServerMessage.Transcript ->
+      if (message.id == voiceRequestId) {
+        val final = message.id.startsWith("transcribe:final:")
+        copy(
+          voiceTranscribing = if (final) false else voiceTranscribing,
+          voiceRequestId = null,
+          voiceTranscript = message.text,
+          voiceTranscriptFinal = final,
+          voiceNotice = null,
+        )
+      } else {
+        this
+      }
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
     is ServerMessage.Artifacts -> copy(artifacts = artifacts.copy(items = message.items, loading = false, error = null))
     is ServerMessage.MemoryOverview -> copy(memory = memory.withSummary(message.summary))
@@ -73,7 +103,18 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->
-      if (showMemory && (memory.opening != null || memory.loading)) {
+      if (message.id != null && message.id == voiceRequestId) {
+        // A failed transcription belongs to the microphone button, not to the chat banner.
+        // Interim sketches fail quietly; only the final answer is worth telling the person about.
+        val final = message.id.startsWith("transcribe:final:")
+        copy(
+          voiceTranscribing = if (final) false else voiceTranscribing,
+          voiceRequestId = null,
+          voiceNotice = if (final) message.message else voiceNotice,
+        )
+      } else if (showNewSession && openingWorkspaceId != null) {
+        copy(error = message.message, openingWorkspaceId = null)
+      } else if (showMemory && (memory.opening != null || memory.loading)) {
         // A failed open or search belongs to the Memory screens; the list stays as it was.
         copy(memory = memory.copy(opening = null, loading = false, error = friendlyError(message.message)))
       } else if (artifacts.opening != null || artifacts.loading) {
@@ -102,6 +143,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           "history:${message.sessionId}" -> copy(chat = chat.copy(loadingHistory = false))
           "enhance:${message.sessionId}" -> copy(enhancePending = false, error = error)
           "plan:${message.sessionId}" -> copy(error = error)
+          "model:${message.sessionId}" -> copy(error = modelErrorMessage(error) ?: error)
           "schedule:list:${message.sessionId}" -> copy(scheduled = scheduled.copy(loading = false, error = error))
           "schedule:add:${message.sessionId}" -> copy(scheduled = scheduled.copy(adding = false, error = error))
           "schedule:cancel:${message.sessionId}" -> copy(scheduled = scheduled.copy(cancelling = null, error = error))

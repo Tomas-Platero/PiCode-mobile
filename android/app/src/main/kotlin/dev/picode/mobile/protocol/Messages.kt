@@ -51,6 +51,29 @@ data class PromptFile(val name: String, val mime: String, val data: String) {
 /** A stored pi conversation the phone may reopen (the bridge never sends file paths). */
 data class HistoryItem(val id: String, val cwd: String, val title: String, val modified: Long)
 
+/** A current or recent PiCode workspace (several folders) or project (one folder). */
+/** Settings owned by PiCode's Remote Mobile panel; the phone shows/respects them. */
+data class MobileSettings(
+  val defaultModel: String? = null,
+  val defaultThinking: String? = null,
+  val defaultPlan: Boolean = false,
+  val voiceEnabled: Boolean = true,
+  val voiceLanguage: String? = null,
+  val voiceInterim: Boolean = true,
+) {
+  /** True when the PC has pinned any default worth showing for new sessions. */
+  val hasSessionDefaults: Boolean get() = defaultModel != null || defaultThinking != null || defaultPlan
+}
+
+data class MobileWorkspace(
+  val id: String,
+  val name: String,
+  val kind: String,
+  val folders: List<String>,
+  val cwd: String,
+  val current: Boolean,
+)
+
 data class FolderEntry(val path: String, val name: String)
 
 /** [path] null = the allowed roots; [parent] null = go back to the roots. */
@@ -85,6 +108,8 @@ sealed interface ServerMessage {
   data class SessionCreated(val session: SessionInfo) : ServerMessage
   data class Folders(val listing: FolderListing) : ServerMessage
   data class History(val items: List<HistoryItem>) : ServerMessage
+  data class Workspaces(val current: String?, val workspaces: List<MobileWorkspace>) : ServerMessage
+  data class MobileSettings(val settings: dev.picode.mobile.protocol.MobileSettings) : ServerMessage
   data class Attached(
     val sessionId: String,
     val lastSeq: Long,
@@ -109,6 +134,9 @@ sealed interface ServerMessage {
   data class Processes(val at: Long, val available: Boolean, val items: List<dev.picode.mobile.performance.ProcessInfo>) : ServerMessage
   data class Performance(val reading: dev.picode.mobile.performance.Reading) : ServerMessage
 
+  /** Answer to a `transcribe` frame: the model's text, punctuation included. */
+  data class Transcript(val id: String, val text: String, val language: String?) : ServerMessage
+
   /** The bridge is stopping on purpose; the socket closes right after. */
   data object ServerClosing : ServerMessage
   data class Error(val id: String?, val message: String) : ServerMessage
@@ -129,6 +157,16 @@ private fun JsonObject.owner(): SessionOwner? =
     "phone" -> SessionOwner.Phone
     else -> null
   }
+
+private fun JsonObject.toMobileWorkspace(): MobileWorkspace? =
+  MobileWorkspace(
+    id = string("id") ?: return null,
+    name = string("name") ?: return null,
+    kind = string("kind") ?: "project",
+    folders = (this["folders"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList(),
+    cwd = string("cwd") ?: return null,
+    current = bool("current") ?: false,
+  )
 
 private fun JsonObject.toSessionInfo(): SessionInfo? =
   SessionInfo(
@@ -259,6 +297,24 @@ fun parseServerMessage(text: String): ServerMessage? {
           }
         } ?: return null,
       )
+    "workspaces" ->
+      ServerMessage.Workspaces(
+        root.string("current"),
+        (root["workspaces"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toMobileWorkspace() } ?: return null,
+      )
+    "mobile_settings" -> {
+      val settings = root["settings"] as? JsonObject
+      ServerMessage.MobileSettings(
+        MobileSettings(
+          defaultModel = settings?.string("defaultModel")?.takeIf { it.isNotBlank() },
+          defaultThinking = settings?.string("defaultThinking")?.takeIf { it.isNotBlank() },
+          defaultPlan = settings?.bool("defaultPlan") ?: false,
+          voiceEnabled = settings?.bool("voiceEnabled") ?: true,
+          voiceLanguage = settings?.string("voiceLanguage")?.takeIf { it.isNotBlank() },
+          voiceInterim = settings?.bool("voiceInterim") ?: true,
+        ),
+      )
+    }
     "attached" ->
       ServerMessage.Attached(
         root.string("sessionId") ?: return null,
@@ -309,6 +365,7 @@ fun parseServerMessage(text: String): ServerMessage? {
         (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toProcessInfo() } ?: return null,
       )
     "performance" -> ServerMessage.Performance(root.toReading() ?: return null)
+    "transcript" -> ServerMessage.Transcript(root.string("id") ?: return null, root.string("text") ?: return null, root.string("language"))
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
     else -> ServerMessage.Unknown(type)
@@ -338,7 +395,29 @@ object ClientMessages {
   /** Ask PiCode on the PC to open its provider settings (a closed list of host actions; never a command). */
   fun openProviders() = frame { put("type", "host_action"); put("action", "open_providers") }
 
+  /** Send one recorded voice clip (WAV bytes) to the PC for transcription; [interim] asks for a fast sketch model. */
+  fun transcribe(
+    id: String,
+    audio: ByteArray,
+    mime: String = "audio/wav",
+    language: String? = null,
+    interim: Boolean = false,
+  ) = frame {
+    put("type", "transcribe")
+    put("id", id)
+    put("mime", mime)
+    if (language != null) put("language", language)
+    if (interim) put("interim", true)
+    put("audio", java.util.Base64.getEncoder().encodeToString(audio))
+  }
+
   fun listHistory() = frame { put("type", "list_history") }
+
+  /** Current and recent PiCode workspaces/projects the phone may start sessions in. */
+  fun listWorkspaces() = frame { put("type", "list_workspaces") }
+
+  /** Shared settings owned by PiCode's Remote Mobile panel (defaults and voice switches). */
+  fun getMobileSettings() = frame { put("type", "get_mobile_settings") }
 
   /** The files PiCode made in sessions, optionally of one allowed folder. */
   fun listArtifacts(project: String? = null) = frame {
@@ -366,11 +445,12 @@ object ClientMessages {
   /** The phone never sends a path, only the id the list gave it. */
   fun getArtifact(id: String) = frame { put("type", "get_artifact"); put("id", id) }
 
-  fun createSession(cwd: String? = null, name: String? = null, resumeId: String? = null) = frame {
+  fun createSession(cwd: String? = null, name: String? = null, resumeId: String? = null, workspaceId: String? = null) = frame {
     put("type", "create_session")
     if (cwd != null) put("cwd", cwd)
     if (name != null) put("name", name)
     if (resumeId != null) put("resumeId", resumeId)
+    if (workspaceId != null) put("workspaceId", workspaceId)
   }
 
   fun attach(sessionId: String, since: Long = 0) = frame {

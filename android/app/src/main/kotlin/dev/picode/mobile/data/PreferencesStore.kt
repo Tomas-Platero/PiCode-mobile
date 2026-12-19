@@ -2,6 +2,36 @@ package dev.picode.mobile.data
 
 import android.content.Context
 
+/** The look chosen in Settings; [System] follows the phone's dark mode. */
+enum class ThemeMode(val stored: String) {
+  Dark("dark"),
+  Light("light"),
+  System("system"),
+  ;
+
+  fun resolveDark(systemDark: Boolean): Boolean =
+    when (this) {
+      Dark -> true
+      Light -> false
+      System -> systemDark
+    }
+
+  companion object {
+    fun parse(value: String?): ThemeMode = entries.firstOrNull { it.stored == value } ?: Dark
+  }
+}
+
+/** How the sessions list is laid out. */
+enum class SessionStyle(val stored: String) {
+  Cards("cards"),
+  List("list"),
+  ;
+
+  companion object {
+    fun parse(value: String?): SessionStyle = entries.firstOrNull { it.stored == value } ?: Cards
+  }
+}
+
 /** What the person chose in Settings. Holds no secrets. */
 class PreferencesStore(context: Context) {
   private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -9,4 +39,25 @@ class PreferencesStore(context: Context) {
   var animations: Boolean
     get() = prefs.getBoolean("animations", true)
     set(value) = prefs.edit().putBoolean("animations", value).apply()
+
+  var themeMode: ThemeMode
+    get() = ThemeMode.parse(prefs.getString("theme", null))
+    set(value) = prefs.edit().putString("theme", value.stored).apply()
+
+  var voiceInput: Boolean
+    get() = prefs.getBoolean("voice_input", true)
+    set(value) = prefs.edit().putBoolean("voice_input", value).apply()
+
+  var sessionStyle: SessionStyle
+    get() = SessionStyle.parse(prefs.getString("session_style", null))
+    set(value) = prefs.edit().putString("session_style", value.stored).apply()
+
+  var notifications: Boolean
+    get() = prefs.getBoolean("notifications", true)
+    set(value) = prefs.edit().putBoolean("notifications", value).apply()
+
+  /** Opt-in: nothing is collected or sent until the person turns it on. */
+  var telemetry: Boolean
+    get() = prefs.getBoolean("telemetry", false)
+    set(value) = prefs.edit().putBoolean("telemetry", value).apply()
 }

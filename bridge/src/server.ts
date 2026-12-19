@@ -14,6 +14,7 @@ import {
 } from "./protocol.ts";
 import type { SessionManager } from "./session-manager.ts";
 import type { Session } from "./session.ts";
+import type { Transcribe } from "./transcribe.ts";
 
 export interface BridgeServerOptions {
   host: string;
@@ -31,6 +32,8 @@ export interface BridgeServerOptions {
   onHostAction?: (action: HostAction) => boolean | Promise<boolean>;
   /** Ping interval; a device that misses a whole round without answering is dropped. */
   heartbeatMs?: number;
+  /** Turns recorded audio from the phone into text (the model lives on the PC). */
+  transcribe?: Transcribe;
 }
 
 export interface BridgeServer {
@@ -146,7 +149,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
         case "list_history":
           send({ type: "history", items: manager.history() });
           break;
+        case "list_workspaces":
+          send({ type: "workspaces", current: null, workspaces: [] });
+          break;
         case "create_session": {
+          if (message.workspaceId !== undefined) throw new Error("unknown workspace");
           const session = await manager.create({ cwd: message.cwd, name: message.name, resumeId: message.resumeId });
           send({ type: "session_created", session: session.info() });
           attach(session, 0);
@@ -183,6 +190,18 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
         case "host_action": {
           const handled = options.onHostAction ? await options.onHostAction(message.action) : false;
           send({ type: "host_action_result", action: message.action, handled });
+          break;
+        }
+        case "transcribe": {
+          if (!options.transcribe) throw new Error("transcription is not available on this PC");
+          const audio = Buffer.from(message.audio, "base64");
+          const result = await options.transcribe(audio, message.mime, message.language, message.interim);
+          send({
+            type: "transcript",
+            id: message.id,
+            text: result.text,
+            ...(result.language ? { language: result.language } : {}),
+          });
           break;
         }
         case "close_session":
@@ -231,7 +250,7 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
       }
 
       handle(parsed).catch((error: unknown) => {
-        const id = parsed.type === "command" ? parsed.id : undefined;
+        const id = parsed.type === "command" || parsed.type === "transcribe" ? parsed.id : undefined;
         send({ type: "error", id, message: error instanceof Error ? error.message : String(error) });
       });
     });

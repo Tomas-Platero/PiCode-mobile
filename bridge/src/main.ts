@@ -9,6 +9,7 @@ import { buildPairingUri } from "./pairing-uri.ts";
 import { startBridgeServer } from "./server.ts";
 import { SessionManager } from "./session-manager.ts";
 import { loadOrCreateTlsIdentity } from "./tls.ts";
+import { createTranscriber } from "./transcribe.ts";
 
 const USAGE = `Usage:
   node src/main.ts [serve] [--host <ip>] [--port <n>] [--root <dir>]... [--advertise-host <host>] [--pair]
@@ -22,6 +23,12 @@ serve options:
   --advertise-host <host>  Host the phone should connect to, if different from --host
   --pair                   Print a pairing QR code on start; type "pair" + Enter to print another
   --allow-all-interfaces   Permit --host 0.0.0.0 / :: (not recommended)
+
+Voice transcription (pick one; the phone only sends audio, the model runs here):
+  PICODE_TRANSCRIBE_PROVIDER=whisper|openai|deepgram   (default: auto by the keys below)
+  whisper:   PICODE_WHISPER_MODEL=<ggml model>, PICODE_WHISPER_BIN=<whisper-cli> (default on PATH)
+  openai:    OPENAI_API_KEY=<key>, optional PICODE_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
+  deepgram:  DEEPGRAM_API_KEY=<key>, optional PICODE_TRANSCRIBE_MODEL=nova-3
 
 State (certificate, paired devices) lives in $PICODE_MOBILE_HOME or ~/.picode-mobile.`;
 
@@ -93,6 +100,7 @@ async function serve(): Promise<void> {
     manager,
     auth,
     tls: { key: identity.key, cert: identity.cert },
+    transcribe: createTranscriber(),
   });
 
   const loopback = host === "127.0.0.1" || host === "::1" || host === "localhost";

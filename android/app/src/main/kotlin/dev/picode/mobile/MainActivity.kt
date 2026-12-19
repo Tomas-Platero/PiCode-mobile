@@ -6,25 +6,29 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import dev.picode.mobile.ui.theme.PiCodeTheme
+import androidx.activity.viewModels
 
 class MainActivity : ComponentActivity() {
+  private val vm: AppViewModel by viewModels()
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
-    // PiCode is dark: draw light system-bar icons over its dark background.
+    // Dark until the app applies the theme chosen in Settings.
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
       navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
     )
-    setContent {
-      PiCodeTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
-      }
-    }
+    setContent { App(vm) }
+  }
+
+  override fun onStart() {
+    super.onStart()
+    vm.setForeground(true)
+  }
+
+  override fun onStop() {
+    super.onStop()
+    vm.setForeground(false)
   }
 }

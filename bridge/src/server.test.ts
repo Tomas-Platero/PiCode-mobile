@@ -53,6 +53,10 @@ before(async () => {
     auth,
     authDeadlineMs: 400,
     revalidateMs: 50,
+    transcribe: async (audio, mime, language) => ({
+      text: `heard ${audio.toString("utf8")} [${mime}${language ? `/${language}` : ""}]`,
+      language: "es",
+    }),
   });
 });
 
@@ -549,4 +553,35 @@ test("host_action needs authentication like every other message", async () => {
   await c.waitFor((m) => m.type === "hello");
   c.send({ type: "host_action", action: "open_providers" });
   assert.equal((await c.closed).code, 4401);
+});
+
+test("transcribes voice audio on the PC and answers with the same id", async () => {
+  const c = await connect();
+  c.send({ type: "transcribe", id: "transcribe:1", mime: "audio/wav", audio: Buffer.from("hola").toString("base64") });
+  const reply = await c.waitFor((m) => m.type === "transcript" && m.id === "transcribe:1");
+  assert.equal(reply.text, "heard hola [audio/wav]");
+  assert.equal(reply.language, "es");
+  c.ws.close();
+});
+
+test("transcribe validates audio and needs authentication", async () => {
+  const c = await connect();
+  c.send({ type: "transcribe", id: "transcribe:2", mime: "audio/wav", audio: "not base64!" });
+  const error = await c.waitFor((m) => m.type === "error" && m.id === "transcribe:2");
+  assert.equal(error.message, "audio must be base64");
+  const raw = await connect({ raw: true });
+  await raw.waitFor((m) => m.type === "hello");
+  raw.send({ type: "transcribe", id: "transcribe:3", mime: "audio/wav", audio: Buffer.from("x").toString("base64") });
+  assert.equal((await raw.closed).code, 4401);
+  c.ws.close();
+});
+
+test("a bridge without a transcription model explains it instead of failing silently", async () => {
+  const own = await startBridgeServer({ host: "127.0.0.1", port: 0, manager, auth });
+  const c = await connect({ port: own.port });
+  c.send({ type: "transcribe", id: "transcribe:4", mime: "audio/wav", audio: Buffer.from("x").toString("base64") });
+  const error = await c.waitFor((m) => m.type === "error" && m.id === "transcribe:4");
+  assert.match(error.message, /not available/);
+  c.ws.close();
+  await own.close();
 });

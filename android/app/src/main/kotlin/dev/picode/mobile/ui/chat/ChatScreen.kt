@@ -7,7 +7,6 @@ import android.Manifest
 import android.content.ClipData
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,9 +118,13 @@ import dev.picode.mobile.chat.SlashCommand
 import dev.picode.mobile.chat.ToolCall
 import dev.picode.mobile.chat.ToolStatus
 import dev.picode.mobile.chat.UserMessage
+import dev.picode.mobile.chat.mergeVoiceDraft
 import dev.picode.mobile.chat.moodFor
 import dev.picode.mobile.chat.slashSuggestions
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.ui.components.PiFace
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.components.PiMark
 import dev.picode.mobile.ui.components.rememberMotionAllowed
 import dev.picode.mobile.ui.theme.CodeTextStyle
@@ -132,7 +135,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val SUGGESTIONS = listOf(R.string.chat_suggest_1, R.string.chat_suggest_2, R.string.chat_suggest_3)
-private val SUGGESTION_ICONS = listOf("📝", "🐞", "🗂️")
+private val SUGGESTION_ICONS = listOf(PiGlyph.File, PiGlyph.Bug, PiGlyph.Folder)
 
 @Composable
 fun ChatScreen(
@@ -165,10 +168,16 @@ fun ChatScreen(
   onScheduleMessage: (String, Long) -> Unit = { _, _ -> },
   onCancelScheduled: (String) -> Unit = {},
   onScheduledAddedConsumed: () -> Unit = {},
+  voiceEnabled: Boolean = true,
   voiceListening: Boolean = false,
+  voiceTranscribing: Boolean = false,
   voiceNotice: String? = null,
+  voiceTranscript: String? = null,
+  voiceTranscriptFinal: Boolean = false,
   onVoiceListening: (Boolean) -> Unit = {},
   onVoiceNotice: (String?) -> Unit = {},
+  onVoiceAudio: (ByteArray, Boolean) -> Unit = { _, _ -> },
+  onVoiceTranscriptConsumed: () -> Unit = {},
   onOpenModels: () -> Unit = {},
   onSetModel: (ModelOption) -> Unit = {},
   onSetThinking: (String) -> Unit = {},
@@ -199,11 +208,13 @@ fun ChatScreen(
 
   val voiceListeningState = rememberUpdatedState(onVoiceListening)
   val voiceNoticeState = rememberUpdatedState(onVoiceNotice)
+  val voiceAudioState = rememberUpdatedState(onVoiceAudio)
+  val voiceBase = remember { mutableStateOf("") }
   val voice = remember {
     VoiceInput(
       context = context,
-      onText = { text -> draftState.value = text },
       onListening = { voiceListeningState.value(it) },
+      onAudio = { audio, final -> voiceAudioState.value(audio, final) },
       onNotice = { voiceNoticeState.value(it) },
     )
   }
@@ -214,22 +225,41 @@ fun ChatScreen(
     }
   }
   val recordPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-    if (granted) voice.toggle(draftState.value)
+    if (granted) voice.toggle()
     else {
       voiceListeningState.value(false)
       voiceNoticeState.value(VoiceInput.PERMISSION_DENIED)
     }
   }
   val startVoice = {
-    when {
-      !SpeechRecognizer.isRecognitionAvailable(context) -> voiceNoticeState.value(VoiceInput.NOT_AVAILABLE)
-      ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-        voice.toggle(draftState.value)
-      else -> recordPermission.launch(Manifest.permission.RECORD_AUDIO)
+    if (!voiceEnabled) {
+      voiceNoticeState.value(null)
+    } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+      voice.toggle()
+    } else {
+      recordPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
   }
   val toggleVoice = {
     if (voiceListening) voice.stop() else startVoice()
+  }
+  // Turning voice dictation off in Settings stops a recording that is already running.
+  LaunchedEffect(voiceEnabled) {
+    if (!voiceEnabled && voiceListening) {
+      voice.stop()
+      voiceListeningState.value(false)
+    }
+  }
+  // Capture what was typed before the microphone took over; live sketches replace each other over that base.
+  LaunchedEffect(voiceListening) {
+    if (voiceListening) voiceBase.value = draftState.value
+  }
+  LaunchedEffect(voiceTranscript, voiceTranscriptFinal) {
+    if (voiceTranscript != null) {
+      draftState.value = mergeVoiceDraft(voiceBase.value, voiceTranscript)
+      if (voiceTranscriptFinal) voiceBase.value = ""
+      onVoiceTranscriptConsumed()
+    }
   }
 
   LaunchedEffect(enhancedDraft) {
@@ -339,7 +369,7 @@ fun ChatScreen(
       if (error != null) {
         GlassNotice(
           text = localized(error),
-          icon = "⚠️",
+          icon = PiGlyph.Warning,
           container = PiCodeColors.DangerSoft,
           content = PiCodeColors.Danger,
           modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
@@ -351,7 +381,7 @@ fun ChatScreen(
       if (voiceNotice != null) {
         GlassNotice(
           text = localized(voiceNotice),
-          icon = "🎤",
+          icon = PiGlyph.Mic,
           container = PiCodeColors.WarningSoft,
           content = PiCodeColors.ThinkingText,
           modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
@@ -368,7 +398,7 @@ fun ChatScreen(
             .clip(RoundedCornerShape(20.dp)).background(PiCodeColors.GlassTranslucent)
             .border(1.dp, PiCodeColors.GlassBorder, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-          Text("✓", color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+          PiIcon(PiGlyph.Check, PiCodeColors.Muted, 16.dp)
           Text(
             stringResource(R.string.chat_ended),
             color = PiCodeColors.Muted,
@@ -409,7 +439,9 @@ fun ChatScreen(
           onSetThinking = onSetThinking,
           onCompact = onCompact,
           enhancePending = enhancePending,
+          voiceEnabled = voiceEnabled,
           voiceListening = voiceListening,
+          voiceTranscribing = voiceTranscribing,
           onPickImage = { imagePicker.launch("image/*") },
           onPickFile = { filePicker.launch(arrayOf("*/*")) },
           onEnhance = { onEnhance(draft) },
@@ -463,7 +495,7 @@ private fun ChatHeader(
         .semantics { contentDescription = backLabel }
         .clickable(onClick = onBack),
       contentAlignment = Alignment.Center,
-    ) { Text("‹", color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleLarge) }
+    ) { PiIcon(PiGlyph.Back, PiCodeColors.Foreground, 20.dp) }
 
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
       Text(
@@ -535,9 +567,9 @@ private fun Item(item: ChatItem, isLast: Boolean) {
     is ToolCall -> ToolCard(item)
     is Notice -> {
       val (icon, container, content) = when (item.level) {
-        NoticeLevel.Info -> Triple("ℹ️", PiCodeColors.GlassTranslucent, PiCodeColors.Muted)
-        NoticeLevel.Warning -> Triple("⚠️", PiCodeColors.WarningSoft, PiCodeColors.ThinkingText)
-        NoticeLevel.Error -> Triple("❌", PiCodeColors.DangerSoft, PiCodeColors.Danger)
+        NoticeLevel.Info -> Triple(PiGlyph.Info, PiCodeColors.GlassTranslucent, PiCodeColors.Muted)
+        NoticeLevel.Warning -> Triple(PiGlyph.Warning, PiCodeColors.WarningSoft, PiCodeColors.ThinkingText)
+        NoticeLevel.Error -> Triple(PiGlyph.Error, PiCodeColors.DangerSoft, PiCodeColors.Danger)
       }
       GlassNotice(localized(item.text), icon, container, content, Modifier.fillMaxWidth())
     }
@@ -584,7 +616,7 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
     }
   }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    PiAvatar()
+    PiFace(Modifier.padding(top = 3.dp), size = 28.dp)
     Box(Modifier.weight(1f)) {
       Column(
         Modifier.fillMaxWidth().combinedClickable(
@@ -607,8 +639,7 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
         if (!message.streaming && message.text.isNotBlank() && isLast) {
           val copyLabel = stringResource(if (copied) R.string.action_copied else R.string.action_copy)
           Box(
-            Modifier.size(30.dp).clip(CircleShape).background(PiCodeColors.OverlaySurface)
-              .border(1.dp, if (copied) PiCodeColors.Added.copy(alpha = 0.5f) else PiCodeColors.GlassBorder, CircleShape)
+            Modifier.size(30.dp).clip(CircleShape)
               .semantics { contentDescription = copyLabel }
               .clickable {
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
@@ -617,9 +648,9 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
             contentAlignment = Alignment.Center,
           ) {
             if (copied) {
-              Text("✓", color = PiCodeColors.Added, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+              PiIcon(PiGlyph.Check, PiCodeColors.Added, 15.dp)
             } else {
-              Text("📋", style = MaterialTheme.typography.labelSmall, modifier = Modifier.alpha(0.65f))
+              PiIcon(PiGlyph.Copy, PiCodeColors.Muted, 15.dp)
             }
           }
         }
@@ -633,32 +664,6 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
           },
         )
       }
-    }
-  }
-}
-
-@Composable
-private fun PiAvatar(size: Dp = 26.dp) {
-  Box(
-    Modifier.size(size).clip(CircleShape).background(PiCodeColors.Glass)
-      .border(1.dp, PiCodeColors.GlassBorderStrong, CircleShape),
-    contentAlignment = Alignment.Center,
-  ) {
-    Canvas(Modifier.size(size * 0.56f)) {
-      val eyeW = this.size.width * 0.24f
-      val eyeH = this.size.height * 0.34f
-      val y = this.size.height * 0.44f
-      val color = PiCodeColors.MarkAccent
-      drawRoundRect(color, Offset(this.size.width * 0.16f, y), Size(eyeW, eyeH), CornerRadius(eyeW / 2f))
-      drawRoundRect(color, Offset(this.size.width * 0.60f, y), Size(eyeW, eyeH), CornerRadius(eyeW / 2f))
-      drawLine(
-        color,
-        Offset(this.size.width * 0.5f, this.size.height * 0.12f),
-        Offset(this.size.width * 0.5f, this.size.height * 0.30f),
-        strokeWidth = this.size.width * 0.08f,
-        cap = StrokeCap.Round,
-      )
-      drawCircle(color, radius = this.size.width * 0.07f, center = Offset(this.size.width * 0.5f, this.size.height * 0.08f))
     }
   }
 }
@@ -718,47 +723,34 @@ private fun ThinkingCard(message: AssistantMessage) {
     if (motion && message.streaming) {
       val transition = rememberInfiniteTransition(label = "thinking")
       transition.animateFloat(
-        0.45f, 1f,
+        0.35f, 1f,
         infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "thinkingPulse",
       ).value
-    } else 0.72f
-  val shape = RoundedCornerShape(14.dp)
-  Row(
-    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent)
-      .border(1.dp, PiCodeColors.GlassBorder, shape).height(IntrinsicSize.Min),
-  ) {
-    Box(
-      Modifier.width(3.dp).fillMaxHeight()
-        .background(PiCodeColors.Warning.copy(alpha = if (message.streaming) pulse else 0.55f)),
-    )
-    Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp)) {
-      Row(
-        Modifier.fillMaxWidth().clickable { open = !open },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Text(if (message.thinking.isEmpty()) "✨" else "🧠", style = MaterialTheme.typography.labelLarge)
-        Text(
-          stringResource(if (message.streaming && message.text.isEmpty()) R.string.chat_thinking else R.string.chat_thought),
-          color = PiCodeColors.ThinkingText,
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Medium,
-          modifier = Modifier.weight(1f),
-        )
-        if (message.streaming) {
-          Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Warning.copy(alpha = pulse)))
-        }
-        Text(if (open) "▾" else "▸", color = PiCodeColors.ThinkingText.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+    } else 0.7f
+  Column(Modifier.fillMaxWidth()) {
+    Row(
+      Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Text(
+        stringResource(if (message.streaming && message.text.isEmpty()) R.string.chat_thinking else R.string.chat_thought),
+        color = PiCodeColors.Muted,
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      if (message.streaming) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(PiCodeColors.Accent.copy(alpha = pulse)))
       }
-      if (open) {
-        Text(
-          message.thinking,
-          color = PiCodeColors.ThinkingText.copy(alpha = 0.84f),
-          style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
-          modifier = Modifier.padding(top = 6.dp),
-        )
-      }
+      PiIcon(if (open) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted.copy(alpha = 0.8f), 15.dp)
+    }
+    if (open) {
+      Text(
+        message.thinking,
+        color = PiCodeColors.Muted.copy(alpha = 0.85f),
+        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
+        modifier = Modifier.padding(start = 2.dp, top = 2.dp, bottom = 6.dp, end = 8.dp),
+      )
     }
   }
 }
@@ -801,9 +793,9 @@ private fun LoadingSkeleton() {
       infiniteRepeatable(tween(900), RepeatMode.Reverse),
       label = "skeletonAlpha",
     )
-    SkeletonBody(Color.White.copy(alpha = 0.06f + 0.08f * alpha))
+    SkeletonBody(PiCodeColors.Skeleton.copy(alpha = PiCodeColors.Skeleton.alpha * (0.55f + 0.45f * alpha)))
   } else {
-    SkeletonBody(Color.White.copy(alpha = 0.10f))
+    SkeletonBody(PiCodeColors.Skeleton)
   }
 }
 
@@ -871,7 +863,7 @@ private fun EmptyState(enabled: Boolean, onPick: (String) -> Unit) {
       SUGGESTIONS.forEachIndexed { index, id ->
         val suggestion = stringResource(id)
         SuggestionCard(
-          icon = SUGGESTION_ICONS.getOrElse(index) { "✨" },
+          icon = SUGGESTION_ICONS.getOrElse(index) { PiGlyph.Sparkle },
           text = suggestion,
           enabled = enabled,
           onClick = { onPick(suggestion) },
@@ -882,10 +874,10 @@ private fun EmptyState(enabled: Boolean, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun SuggestionCard(icon: String, text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun SuggestionCard(icon: PiGlyph, text: String, enabled: Boolean, onClick: () -> Unit) {
   val shape = RoundedCornerShape(16.dp)
   Row(
-    Modifier.fillMaxWidth().clip(shape).background(Color.White.copy(alpha = if (enabled) 0.05f else 0.025f))
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.OverlaySurface.copy(alpha = if (enabled) 0.05f else 0.025f))
       .border(1.dp, PiCodeColors.GlassBorder, shape)
       .clickable(enabled = enabled, onClick = onClick)
       .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -895,7 +887,7 @@ private fun SuggestionCard(icon: String, text: String, enabled: Boolean, onClick
     Box(
       Modifier.size(34.dp).clip(CircleShape).background(PiCodeColors.Accent.copy(alpha = 0.15f)),
       contentAlignment = Alignment.Center,
-    ) { Text(icon, style = MaterialTheme.typography.bodyMedium) }
+    ) { PiIcon(icon, if (enabled) PiCodeColors.Accent else PiCodeColors.Disabled, 18.dp) }
     Text(
       text,
       color = if (enabled) PiCodeColors.Foreground else PiCodeColors.Disabled,
@@ -903,7 +895,7 @@ private fun SuggestionCard(icon: String, text: String, enabled: Boolean, onClick
       fontWeight = FontWeight.Medium,
       modifier = Modifier.weight(1f),
     )
-    Text("›", color = if (enabled) PiCodeColors.Accent else PiCodeColors.Disabled, style = MaterialTheme.typography.titleMedium)
+    PiIcon(PiGlyph.ChevronRight, if (enabled) PiCodeColors.Accent else PiCodeColors.Disabled, 18.dp)
   }
 }
 
@@ -920,15 +912,15 @@ private fun describe(tool: ToolCall): Pair<String, String> =
     else -> tool.name to tool.args
   }
 
-private fun toolIcon(name: String): String =
+private fun toolIcon(name: String): PiGlyph =
   when (name) {
-    "bash" -> "💻"
-    "read" -> "📖"
-    "write" -> "✍️"
-    "edit" -> "✏️"
-    "grep", "find" -> "🔍"
-    "ls" -> "📁"
-    else -> "🛠️"
+    "bash" -> PiGlyph.Terminal
+    "read" -> PiGlyph.Book
+    "write" -> PiGlyph.FilePlus
+    "edit" -> PiGlyph.Pencil
+    "grep", "find" -> PiGlyph.Search
+    "ls" -> PiGlyph.Folder
+    else -> PiGlyph.Cube
   }
 
 @Composable
@@ -937,45 +929,39 @@ private fun ToolCard(tool: ToolCall) {
   var copied by remember(tool.key) { mutableStateOf(false) }
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
-  val shape = RoundedCornerShape(16.dp)
   val (verb, target) = describe(tool)
   val output = tool.output.orEmpty().trimEnd()
   val expandable = output.isNotEmpty() || tool.images.isNotEmpty()
 
-  Column(
-    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent)
-      .border(1.dp, PiCodeColors.GlassBorder, shape),
-  ) {
+  Column(Modifier.fillMaxWidth()) {
     Row(
-      Modifier.fillMaxWidth().clickable(enabled = expandable) { expanded = !expanded }
-        .padding(horizontal = 12.dp, vertical = 10.dp),
+      Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled = expandable) { expanded = !expanded }
+        .padding(vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Box(
-        Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PiCodeColors.Accent.copy(alpha = 0.12f))
-          .border(1.dp, PiCodeColors.GlassBorder, RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-      ) { Text(toolIcon(tool.name), style = MaterialTheme.typography.bodyMedium) }
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(verb, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (target.isNotBlank()) {
-          Text(target, style = CodeTextStyle.copy(fontSize = 12.sp, lineHeight = 17.sp), color = PiCodeColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-      }
+      PiIcon(toolIcon(tool.name), PiCodeColors.Muted, 16.dp)
+      Text(
+        if (target.isNotBlank()) "$verb · $target" else verb,
+        style = MaterialTheme.typography.bodyMedium,
+        color = PiCodeColors.Muted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         when (tool.status) {
           ToolStatus.Running -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
-          ToolStatus.Done -> Box(Modifier.size(8.dp).clip(CircleShape).background(PiCodeColors.Added))
-          ToolStatus.Failed -> Box(Modifier.size(8.dp).clip(CircleShape).background(PiCodeColors.Danger))
+          ToolStatus.Done -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Added))
+          ToolStatus.Failed -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Danger))
         }
         tool.durationMs?.let { Text("$it ms", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall) }
-        if (expandable) Text(if (expanded) "▾" else "▸", color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+        if (expandable) PiIcon(if (expanded) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted, 15.dp)
       }
     }
 
     if (expanded) {
-      Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(Modifier.padding(start = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (output.isNotEmpty()) {
           val panelShape = RoundedCornerShape(12.dp)
           Column(
@@ -1020,7 +1006,7 @@ private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Bo
   when {
     bridgeStopped -> GlassNotice(
       text = stringResource(R.string.chat_bridge_stopped),
-      icon = "⚠️",
+      icon = PiGlyph.Warning,
       container = PiCodeColors.DangerSoft,
       content = PiCodeColors.Danger,
       modifier = modifier,
@@ -1028,21 +1014,21 @@ private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Bo
     link is LinkState.Connected && authed -> Unit
     link is LinkState.Failed && link.authRejected -> GlassNotice(
       text = link.reason,
-      icon = "⚠️",
+      icon = PiGlyph.Warning,
       container = PiCodeColors.DangerSoft,
       content = PiCodeColors.Danger,
       modifier = modifier,
     )
     link is LinkState.Failed -> GlassNotice(
       text = stringResource(R.string.chat_offline),
-      icon = "🔌",
+      icon = PiGlyph.Plug,
       container = PiCodeColors.WarningSoft,
       content = PiCodeColors.ThinkingText,
       modifier = modifier,
     )
     else -> GlassNotice(
       text = stringResource(R.string.status_connecting),
-      icon = "🔌",
+      icon = PiGlyph.Plug,
       container = PiCodeColors.GlassTranslucent,
       content = PiCodeColors.Muted,
       modifier = modifier,
@@ -1071,9 +1057,9 @@ private fun ApprovalPill(
 private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, String?, Boolean?) -> Unit) {
   var text by remember(approval.id) { mutableStateOf("") }
   val icon = when (approval.method) {
-    "confirm" -> "🛡️"
-    "select" -> "📋"
-    else -> "✏️"
+    "confirm" -> PiGlyph.Shield
+    "select" -> PiGlyph.List
+    else -> PiGlyph.Pencil
   }
   AlertDialog(
     onDismissRequest = { onAnswer(approval.id, null, null, true) },
@@ -1083,7 +1069,7 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
     textContentColor = PiCodeColors.Foreground,
     title = {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(icon, style = MaterialTheme.typography.titleLarge)
+        PiIcon(icon, PiCodeColors.Accent, 22.dp)
         Text(approval.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       }
     },
@@ -1110,7 +1096,7 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-              Text("›", color = PiCodeColors.Accent, style = MaterialTheme.typography.titleMedium)
+              PiIcon(PiGlyph.ChevronRight, PiCodeColors.Accent, 18.dp)
               Text(option, style = MaterialTheme.typography.bodyLarge)
             }
           }
@@ -1172,7 +1158,7 @@ private fun NoProviderNotice(hint: ProviderHint?, onOpenProviders: () -> Unit, o
       Box(
         Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(PiCodeColors.WarningSoft),
         contentAlignment = Alignment.Center,
-      ) { Text("🔌", style = MaterialTheme.typography.bodyMedium) }
+      ) { PiIcon(PiGlyph.Plug, PiCodeColors.ThinkingText, 18.dp) }
       Text(stringResource(R.string.provider_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
     }
     Text(stringResource(R.string.provider_body), style = MaterialTheme.typography.bodyMedium, color = PiCodeColors.Muted)

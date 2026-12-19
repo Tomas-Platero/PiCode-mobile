@@ -87,6 +87,19 @@ fun providerLabel(provider: String): String {
 fun modelsForProvider(models: List<ModelOption>, provider: String?): List<ModelOption> =
   if (provider == null) models else models.filter { it.provider == provider }
 
+/** Models filtered by provider and a free-text search over name, id and provider; a blank query keeps all. */
+fun filterModels(models: List<ModelOption>, provider: String?, query: String): List<ModelOption> {
+  val pool = modelsForProvider(models, provider)
+  val needle = query.trim().lowercase()
+  if (needle.isEmpty()) return pool
+  return pool.filter { option ->
+    option.name.lowercase().contains(needle) ||
+      option.id.lowercase().contains(needle) ||
+      option.provider.lowercase().contains(needle) ||
+      providerLabel(option.provider).lowercase().contains(needle)
+  }
+}
+
 /** Filter chips for the model sheet: the current model's provider first, then the rest alphabetically. */
 fun providerFilters(models: List<ModelOption>, current: ModelOption?): List<String> {
   val providers = models.map { it.provider }.distinct()

@@ -78,6 +78,33 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Removed the relay Worker, relay crypto/chunking code and test vectors; the tunnel flag is persisted with the paired bridge and maps to `Target.Tunnel`.
 - Verified by Android unit tests only: tunnel URI parsing and rejections, payload-to-target mapping and credential toString redaction. A live pairing against a real OpenTunnel hostname has not been run yet.
 
+### New session from PiCode workspaces (bridge + phone)
+- PiCode sends only the workspace open right now to the bridge (`mobile/workspaces.json`): one folder is a project, several folders a workspace (the same projects as PiCode's Projects column); its folders join the allowed roots automatically. The settings page shows it marked “In use now”.
+- The phone asks `list_workspaces` and shows that workspace/project; tapping it starts a session with `create_session { workspaceId }` (primary folder as cwd, as in PiCode). “Choose a folder…” keeps the folder browser.
+- Unit tested on both sides (workspace snapshot validation, protocol, server routing, reducer); the phone screen was checked on the device with the current project.
+
+### Voice transcription results (bridge + phone, verified locally)
+- Dictation is server-side like Claude's: the Android app records 16 kHz mono PCM16 with `AudioRecord` into a WAV (`pcmToWav`), sends `transcribe {id,mime,audio}` and fills the draft from `transcript {id,text,language?}`. The system `SpeechRecognizer` is no longer used.
+- The model runs on the PC bridge: local whisper.cpp (`PICODE_WHISPER_MODEL`/`PICODE_WHISPER_BIN`), OpenAI `gpt-4o-mini-transcribe`, or Deepgram `nova-3` with `smart_format`; selected by env (`PICODE_TRANSCRIBE_PROVIDER` or the API keys present). The phone never holds an API key.
+- Live check with whisper.cpp (`ggml-small-q5_1`) and a Spanish TTS clip: `{"text":"¿Qué tal está el proyecto?","language":"es"}`. Bridge 70 tests and Android 281 tests passing.
+- The same handler is ported to PiCode's embedded bridge (`src/vs/code/node/picodeMobile`), configured through `<user data>/mobile/transcription.json` (or env vars); verified live through the running `PiCode.exe --type=picodeMobile` and on the phone: tap mic records, stop sends the WAV, the model returns text and it lands in the composer draft.
+- Recording stops by itself: `VoiceActivityGate` waits for speech, then ends the clip after 1.4 s of silence (8 s if nobody speaks, 60 s max) and trims the trailing silence to 300 ms. The phone sends its locale language so whisper skips auto-detection and runs on up to 16 threads; the live bridge answers a Spanish question in ~2 s instead of ~6 s.
+
+### Shared settings with PiCode's Remote Mobile panel
+- PiCode config (`picode.mobile.*`) and its Remote Mobile page now include new-session defaults (model, reasoning effort, start in plan mode) and voice controls (allow dictation, language, live transcription) plus a read-only status of the PC transcription backend (Whisper/OpenAI/Deepgram; API keys stay on the PC).
+- The bridge carries these as `mobile_settings` (sent after pair/auth and pushed live when PiCode settings change via `shared_settings` to the running child, without restarting it). New phone sessions receive `--model`/`--thinking` and the plan flag before start; resumed sessions keep their own settings.
+- The phone shows the defaults in New Session and in Settings > New sessions. Voice honours the PC master switch (hides/disables the mic and shows why), the fixed language and the interim switch; the server also rejects voice when turned off.
+- Unit tested on both sides (settings normalization, launch args, server defaults/voice/push, Android parsing and sync rules); verified live after loading the rebuilt PiCode bundle.
+
+### Settings, themes, session layout and telemetry (verified on device)
+- Settings is now a menu of categories with their own pages: Connection, Appearance, Voice, Sessions, Notifications, Language, Privacy and About.
+- Appearance has Dark, Light (same palette as PiCode Light) and System (follows the phone's dark mode) themes, persisted and applied app-wide including system-bar icons; the animations switch moved into the Appearance page.
+- Voice dictation can be turned off (persisted; the microphone button disappears and any recording stops). Session layout can be Cards or compact List rows. Both layouts support pull-to-refresh, which re-requests live sessions and stored history.
+- Notifications have a switch plus the Android 13+ permission flow; the switch reflects both the app toggle and the system permission, opens the app notification permission settings when blocked, and posts notifications when a session finishes or asks for approval while the app is in the background. Pure alert rules are unit-tested.
+- About shows version, opens the PiCode privacy policy (`getpicode.app/legal/privacy`) and GitHub issues (`Tomas-Platero/PiCode-mobile/issues`), and has the anonymous telemetry opt-in (default off, 200-event bounded queue kept while the endpoint is unavailable; endpoint pointed at `getpicode.app/api/mobile/telemetry` for the future picode-web dashboard). Pure payload/queue tests cover the allowlist and sanitisation.
+- Provider errors from pi are now friendly and actionable: missing model and rejected API key notices are localised, and a failed `set_model` shows the banner instead of being ignored.
+- Light and dark themes, settings pages, permission flow, list/cards, pull-to-refresh, voice toggle and telemetry queue were checked on the connected device; Android 307 unit tests pass and `TranslationsTest` covers all 14 locales.
+
 ## 2. Architecture
 
 ```

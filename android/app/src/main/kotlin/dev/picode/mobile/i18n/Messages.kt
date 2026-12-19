@@ -34,6 +34,8 @@ object Messages {
     "Session ended." to R.string.notice_ended,
     "You missed some earlier activity while this phone was away." to R.string.notice_gap,
     "The model returned an error." to R.string.notice_model_error,
+    "That model is not available on this provider. Pick another model." to R.string.err_model_not_found,
+    "The provider rejected the API key. Check the providers in PiCode on your PC." to R.string.err_provider_auth,
     "PiCode needs your input" to R.string.notice_needs_input,
     "Not authorised. Pair this phone again." to R.string.err_not_authorised,
     "This device was revoked on the PC." to R.string.err_revoked,
@@ -49,6 +51,7 @@ object Messages {
     "Voice input is not available on this device." to R.string.voice_unavailable,
     "Allow microphone access to use voice input." to R.string.voice_permission_denied,
     "Voice input could not listen. Try again." to R.string.voice_failed,
+    "Voice input is turned off on your PC." to R.string.voice_pc_off,
   )
 
   private val unexpectedEnd = Regex("""^Session ended unexpectedly \(exit code (.+)\)\.$""")

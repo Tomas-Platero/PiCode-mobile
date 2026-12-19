@@ -13,6 +13,22 @@ import org.junit.Test
 
 class MessagesTest {
   @Test
+  fun parsesMobileSettingsAndRequestsThem() {
+    val parsed = parseServerMessage(
+      """{"type":"mobile_settings","settings":{"defaultModel":"omni/deepseek/deepseek-v4-flash","defaultThinking":"high","defaultPlan":true,"voiceEnabled":false,"voiceLanguage":"es","voiceInterim":false}}""",
+    ) as ServerMessage.MobileSettings
+    assertEquals(MobileSettings("omni/deepseek/deepseek-v4-flash", "high", true, false, "es", false), parsed.settings)
+    assertTrue(parsed.settings.hasSessionDefaults)
+
+    val older = parseServerMessage("""{"type":"mobile_settings","settings":{"defaultPlan":false}}""") as ServerMessage.MobileSettings
+    assertEquals(MobileSettings(defaultPlan = false, voiceEnabled = true, voiceInterim = true), older.settings)
+    assertFalse(older.settings.hasSessionDefaults)
+
+    val request = Json.parseToJsonElement(ClientMessages.getMobileSettings()).jsonObject
+    assertEquals("get_mobile_settings", request["type"]?.jsonPrimitive?.content)
+  }
+
+  @Test
   fun parsesHello() {
     assertEquals(ServerMessage.Hello(1), parseServerMessage("""{"type":"hello","protocol":1}"""))
   }
@@ -237,5 +253,44 @@ class MessagesTest {
     val cancel = Json.parseToJsonElement(ClientMessages.cancelScheduled("s1", "item-1", id = "schedule:cancel:s1")).jsonObject["command"]!!.jsonObject
     assertEquals("cancel_scheduled", cancel["type"]?.jsonPrimitive?.content)
     assertEquals("item-1", cancel["id"]?.jsonPrimitive?.content)
+  }
+
+  @Test
+  fun workspacesAreParsedAndCreateSessionCanTargetOne() {
+    val frame = Json.parseToJsonElement(ClientMessages.createSession(workspaceId = "ws:1")).jsonObject
+    assertEquals("create_session", frame["type"]?.jsonPrimitive?.content)
+    assertEquals("ws:1", frame["workspaceId"]?.jsonPrimitive?.content)
+    assertEquals("list_workspaces", Json.parseToJsonElement(ClientMessages.listWorkspaces()).jsonObject["type"]?.jsonPrimitive?.content)
+
+    val parsed = parseServerMessage(
+      """{"type":"workspaces","current":"w1","workspaces":[{"id":"w1","name":"Área","kind":"workspace","folders":["C:\\a","C:\\b"],"cwd":"C:\\a","current":true},{"id":"p1","name":"App","kind":"project","folders":["C:\\app"],"cwd":"C:\\app","current":false}]}""",
+    ) as ServerMessage.Workspaces
+    assertEquals("w1", parsed.current)
+    assertEquals(listOf("w1", "p1"), parsed.workspaces.map { it.id })
+    assertEquals(listOf("C:\\a", "C:\\b"), parsed.workspaces[0].folders)
+    assertEquals("workspace", parsed.workspaces[0].kind)
+    assertEquals(true, parsed.workspaces[0].current)
+    assertEquals("C:\\app", parsed.workspaces[1].cwd)
+  }
+
+  @Test
+  fun transcribeFramesCarryBase64AudioAndParseTranscripts() {
+    val frame = Json.parseToJsonElement(ClientMessages.transcribe("transcribe:1", byteArrayOf(1, 2, 3))).jsonObject
+    assertEquals("transcribe", frame["type"]?.jsonPrimitive?.content)
+    assertEquals("transcribe:1", frame["id"]?.jsonPrimitive?.content)
+    assertEquals("audio/wav", frame["mime"]?.jsonPrimitive?.content)
+    assertEquals("AQID", frame["audio"]?.jsonPrimitive?.content)
+    assertNull(frame["interim"])
+    val sketch = Json.parseToJsonElement(ClientMessages.transcribe("transcribe:interim:1", byteArrayOf(1), interim = true)).jsonObject
+    assertEquals(JsonPrimitive(true), sketch["interim"])
+
+    assertEquals(
+      ServerMessage.Transcript("transcribe:1", "¿Qué tal?", "es"),
+      parseServerMessage("""{"type":"transcript","id":"transcribe:1","text":"¿Qué tal?","language":"es"}"""),
+    )
+    assertEquals(
+      ServerMessage.Transcript("transcribe:1", "Hi", null),
+      parseServerMessage("""{"type":"transcript","id":"transcribe:1","text":"Hi"}"""),
+    )
   }
 }

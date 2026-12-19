@@ -27,6 +27,12 @@ import dev.picode.mobile.data.CredentialStore
 import dev.picode.mobile.data.DebugPairFile
 import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
+import dev.picode.mobile.data.SessionStyle
+import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.notifications.SystemNotifications
+import dev.picode.mobile.notifications.pendingSessionAlerts
+import dev.picode.mobile.telemetry.Telemetry
+import dev.picode.mobile.telemetry.TelemetryEvents
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.net.Target
@@ -50,6 +56,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -58,6 +65,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val store = CredentialStore(app)
   private val onboarding = OnboardingStore(app)
   private val preferences = dev.picode.mobile.data.PreferencesStore(app)
+  private val telemetry = Telemetry(app, preferences)
   private val client = BridgeClient()
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui.asStateFlow()
@@ -67,10 +75,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var reconnect: Job? = null
   private var attempt = 0
   private var attachmentSeq = 0
+  private var transcribeSeq = 0
+  /** True while an activity is visible; session alerts only notify in the background. */
+  private var inForeground = true
 
 
   init {
-    _ui.update { it.copy(onboarded = onboarding.done, animations = preferences.animations) }
+    _ui.update {
+      it.copy(
+        onboarded = onboarding.done,
+        animations = preferences.animations,
+        themeMode = preferences.themeMode,
+        voiceInput = preferences.voiceInput,
+        sessionStyle = preferences.sessionStyle,
+        notifications = preferences.notifications,
+        telemetry = preferences.telemetry,
+      )
+    }
+    SystemNotifications.ensureChannel(app)
+    if (preferences.telemetry) {
+      telemetry.track(TelemetryEvents.APP_OPENED)
+      telemetry.flush(viewModelScope, force = true)
+    }
     viewModelScope.launch { client.messages.collect(::onMessage) }
     viewModelScope.launch { client.state.collect(::onLink) }
     store.load()?.let { saved ->
@@ -115,7 +141,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     store.clear()
     pendingPair = null
     ArtifactFiles.clear(getApplication())
-    _ui.value = UiState(onboarded = true, animations = preferences.animations)
+    _ui.value = UiState(
+      onboarded = true,
+      animations = preferences.animations,
+      themeMode = preferences.themeMode,
+      voiceInput = preferences.voiceInput,
+      sessionStyle = preferences.sessionStyle,
+      notifications = preferences.notifications,
+      telemetry = preferences.telemetry,
+    )
   }
 
   /** The guide ended (finished or skipped); [pairNow] goes straight to the pairing screen. */
@@ -126,11 +160,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   // ---- sessions and chat ----
 
-  /** Opens the folder picker at the allowed roots. */
+  /** Opens the new-session chooser with the current and recent PiCode workspaces/projects. */
   fun newSession() {
-    _ui.update { it.copy(pickingFolder = true, folders = null, error = null) }
-    client.send(ClientMessages.listFolders())
+    _ui.update { it.copy(showNewSession = true, pickingFolder = false, workspacesLoaded = false, error = null) }
+    if (!client.send(ClientMessages.listWorkspaces())) {
+      _ui.update { it.copy(error = "Not connected.", workspacesLoaded = true) }
+    }
   }
+
+  /** Starts a session in a workspace (its primary folder) or project picked from the chooser. */
+  fun createInWorkspace(workspace: dev.picode.mobile.protocol.MobileWorkspace) {
+    if (_ui.value.openingWorkspaceId != null) return
+    _ui.update { it.copy(error = null, openingWorkspaceId = workspace.id) }
+    if (!client.send(ClientMessages.createSession(workspaceId = workspace.id))) {
+      _ui.update { it.copy(error = "Not connected.", openingWorkspaceId = null) }
+    }
+  }
+
+  /** Leaves the workspace chooser for the folder browser (manual folder inside the allowed roots). */
+  fun browseFolders() {
+    _ui.update { it.copy(showNewSession = false, pickingFolder = true, folders = null, error = null) }
+    if (!client.send(ClientMessages.listFolders())) {
+      _ui.update { it.copy(pickingFolder = false, error = "Not connected.") }
+    }
+  }
+
+  fun cancelNewSession() = _ui.update { it.copy(showNewSession = false, error = null) }
 
   fun browseFolder(path: String?) { client.send(ClientMessages.listFolders(path)) }
 
@@ -145,6 +200,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   fun openSession(id: String) {
+    telemetry.track(TelemetryEvents.SESSION_OPENED)
+    telemetry.flush(viewModelScope)
     _ui.update {
       it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()).clearSessionExtras()
     }
@@ -206,6 +263,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.send(ClientMessages.listSessions())
   }
 
+  /** Pull-to-refresh in the sessions list: ask the PC again for live sessions and stored history. */
+  fun refreshSessions() {
+    if (!client.send(ClientMessages.listSessions())) {
+      _ui.update { it.copy(error = "Not connected.") }
+      return
+    }
+    client.send(ClientMessages.listHistory())
+    _ui.update { it.copy(error = null) }
+  }
+
   /** Sends the draft plus any pending images/files; attachments alone are allowed (empty message). */
   fun sendPrompt(text: String) {
     val id = _ui.value.currentSession ?: return
@@ -216,8 +283,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val files = attachments.mapNotNull { it.asPromptFile() }
     if (!client.send(ClientMessages.prompt(id, message, images = images, attachments = files))) {
       _ui.update { it.copy(error = "Not connected.") }
-    } else if (attachments.isNotEmpty()) {
-      _ui.update { it.copy(attachments = emptyList()) }
+    } else {
+      if (attachments.isNotEmpty()) _ui.update { it.copy(attachments = emptyList()) }
+      telemetry.track(TelemetryEvents.PROMPT_SENT)
+      telemetry.flush(viewModelScope)
     }
   }
 
@@ -304,10 +373,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update { it.copy(scheduled = it.scheduled.copy(justAdded = null)) }
 
   fun setVoiceListening(on: Boolean) =
-    _ui.update { it.copy(voiceListening = on, voiceNotice = if (on) null else it.voiceNotice) }
+    _ui.update { it.copy(voiceListening = on && it.voiceAllowed, voiceNotice = if (on) null else it.voiceNotice) }
 
   fun setVoiceNotice(text: String?) =
     _ui.update { it.copy(voiceNotice = text) }
+
+  /**
+   * Sends recorded audio to the PC bridge, where the transcription model runs. Interim sketches may
+   * skip (one in flight at a time); the final clip always goes and shows the spinner until it lands.
+   */
+  fun transcribeVoice(audio: ByteArray, final: Boolean) {
+    val current = _ui.value
+    if (!current.voiceAllowed) return
+    val shared = current.mobileSettings
+    if (!final && (shared?.voiceInterim == false || current.voiceRequestId != null || current.voiceTranscribing)) return
+    val id = if (final) "transcribe:final:${++transcribeSeq}" else "transcribe:interim:${++transcribeSeq}"
+    val language = shared?.voiceLanguage?.takeIf { it.isNotBlank() }
+      ?: java.util.Locale.getDefault().language.takeIf { it.matches(Regex("[a-zA-Z]{2,3}")) }
+    if (!client.send(ClientMessages.transcribe(id, audio, language = language, interim = !final))) {
+      if (final) _ui.update { it.copy(voiceNotice = "Voice input could not listen. Try again.") }
+      return
+    }
+    if (final) {
+      _ui.update { it.copy(voiceTranscribing = true, voiceRequestId = id, voiceNotice = null) }
+      telemetry.track(TelemetryEvents.VOICE_USED)
+      telemetry.flush(viewModelScope)
+    } else {
+      _ui.update { it.copy(voiceRequestId = id, voiceNotice = null) }
+    }
+  }
+
+  fun consumeVoiceTranscript() = _ui.update { it.copy(voiceTranscript = null) }
 
   fun abort() {
     _ui.value.currentSession?.let { client.send(ClientMessages.abort(it)) }
@@ -344,6 +440,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setAnimations(on: Boolean) {
     preferences.animations = on
     _ui.update { it.copy(animations = on) }
+    telemetry.track(TelemetryEvents.SETTINGS_CHANGED, mapOf("setting" to "animations", "value" to on.toString()))
+    telemetry.flush(viewModelScope)
+  }
+
+  fun setThemeMode(mode: ThemeMode) {
+    preferences.themeMode = mode
+    _ui.update { it.copy(themeMode = mode) }
+    telemetry.track(TelemetryEvents.THEME_CHANGED, mapOf("value" to mode.stored))
+    telemetry.flush(viewModelScope)
+  }
+
+  fun setVoiceInput(on: Boolean) {
+    preferences.voiceInput = on
+    _ui.update {
+      if (on) it.copy(voiceInput = true)
+      else it.copy(
+        voiceInput = false,
+        voiceListening = false,
+        voiceTranscribing = false,
+        voiceRequestId = null,
+        voiceTranscript = null,
+        voiceNotice = null,
+      )
+    }
+    telemetry.track(TelemetryEvents.SETTINGS_CHANGED, mapOf("setting" to "voice", "value" to on.toString()))
+    telemetry.flush(viewModelScope)
+  }
+
+  fun setSessionStyle(style: SessionStyle) {
+    preferences.sessionStyle = style
+    _ui.update { it.copy(sessionStyle = style) }
+    telemetry.track(TelemetryEvents.SESSION_STYLE_CHANGED, mapOf("value" to style.stored))
+    telemetry.flush(viewModelScope)
+  }
+
+  fun setNotifications(on: Boolean) {
+    preferences.notifications = on
+    _ui.update { it.copy(notifications = on) }
+    if (on) SystemNotifications.ensureChannel(getApplication())
+    telemetry.track(TelemetryEvents.SETTINGS_CHANGED, mapOf("setting" to "notifications", "value" to on.toString()))
+    telemetry.flush(viewModelScope)
+  }
+
+  fun setTelemetry(on: Boolean) {
+    preferences.telemetry = on
+    if (!on) telemetry.clear()
+    _ui.update { it.copy(telemetry = on) }
+    if (on) {
+      telemetry.track(TelemetryEvents.SETTINGS_CHANGED, mapOf("setting" to "telemetry", "value" to "true"))
+      telemetry.flush(viewModelScope, force = true)
+    }
+  }
+
+  /** Called by the activity so session alerts only fire while the app is in the background. */
+  fun setForeground(value: Boolean) {
+    inForeground = value
   }
 
   // ---- memory (read only) ----
@@ -529,7 +681,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   private fun onMessage(message: ServerMessage) {
-    _ui.update { it.applyServer(message) } // every state change a message causes lives in SyncRules
+    val before = _ui.value
+    val after = before.applyServer(message) // every state change a message causes lives in SyncRules
+    _ui.value = after
+    emitSessionAlerts(before, after)
+    if (message is ServerMessage.Response && message.sessionId == after.currentSession &&
+      message.id == "model:${message.sessionId}" && message.response["success"]?.let { (it as? JsonPrimitive)?.booleanOrNull } != false
+    ) {
+      telemetry.track(TelemetryEvents.MODEL_CHANGED)
+      telemetry.flush(viewModelScope)
+    }
     when (message) {
       // The overview picks a first project on a first visit; ask for its latest memories.
       is ServerMessage.MemoryOverview -> if (_ui.value.showMemory) askMemoryList()
@@ -555,6 +716,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
       }
       is ServerMessage.Authed -> {
+        if (_ui.value.showNewSession) client.send(ClientMessages.listWorkspaces())
         if (_ui.value.showArtifacts) client.send(ClientMessages.listArtifacts())
         if (_ui.value.showMemory) { client.send(ClientMessages.getMemory()) }
         client.send(ClientMessages.listSessions())
@@ -568,6 +730,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       is ServerMessage.ServerClosing -> reconnect?.cancel() // the socket closes next; onLink schedules a slow retry
       else -> Unit
     }
+  }
+
+  private fun emitSessionAlerts(before: UiState, after: UiState) {
+    val alerts = pendingSessionAlerts(before, after, after.notifications, inForeground)
+    if (alerts.isEmpty()) return
+    val app = getApplication<Application>()
+    alerts.forEach { SystemNotifications.show(app, it) }
   }
 
   override fun onCleared() {

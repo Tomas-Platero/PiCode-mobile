@@ -1,38 +1,49 @@
 package dev.picode.mobile.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import dev.picode.mobile.data.ThemeMode
 
-private val PiCodeDarkScheme =
-  darkColorScheme(
-    primary = PiCodeColors.Primary,
-    onPrimary = Color.White,
-    primaryContainer = PiCodeColors.PrimaryHover,
-    onPrimaryContainer = Color.White,
-    secondary = PiCodeColors.Accent,
-    onSecondary = Color.White,
-    tertiary = PiCodeColors.MarkAccent,
-    background = PiCodeColors.Background,
-    onBackground = PiCodeColors.Foreground,
-    surface = PiCodeColors.Background,
-    onSurface = PiCodeColors.Foreground,
-    surfaceVariant = PiCodeColors.Surface,
-    onSurfaceVariant = PiCodeColors.Muted,
-    surfaceContainerLowest = PiCodeColors.ActivityBar,
-    surfaceContainerLow = PiCodeColors.Sidebar,
-    surfaceContainer = PiCodeColors.Surface,
-    surfaceContainerHigh = PiCodeColors.Hover,
-    surfaceContainerHighest = PiCodeColors.Selection,
-    outline = PiCodeColors.Disabled,
-    outlineVariant = PiCodeColors.Border,
-    error = PiCodeColors.Danger,
-    onError = PiCodeColors.Background,
-  )
+private fun schemeOf(palette: PiCodePalette, dark: Boolean): ColorScheme {
+  fun base() = if (dark) darkColorScheme() else lightColorScheme()
+  return base().let { scheme ->
+    scheme.copy(
+      primary = palette.primary,
+      onPrimary = Color.White,
+      primaryContainer = palette.primaryHover,
+      onPrimaryContainer = Color.White,
+      secondary = palette.accent,
+      onSecondary = Color.White,
+      tertiary = palette.markAccent,
+      background = palette.background,
+      onBackground = palette.foreground,
+      surface = palette.background,
+      onSurface = palette.foreground,
+      surfaceVariant = palette.surface,
+      onSurfaceVariant = palette.muted,
+      surfaceContainerLowest = palette.activityBar,
+      surfaceContainerLow = palette.sidebar,
+      surfaceContainer = palette.surface,
+      surfaceContainerHigh = palette.hover,
+      surfaceContainerHighest = palette.selection,
+      outline = palette.disabled,
+      outlineVariant = palette.border,
+      error = palette.danger,
+      onError = if (dark) palette.background else Color.White,
+    )
+  }
+}
 
-/** PiCode is dark-first. A light variant (PiCode Light) is a later addition. */
+/** PiCode's two looks plus "follow the phone" (System). */
 @Composable
-fun PiCodeTheme(content: @Composable () -> Unit) {
-  MaterialTheme(colorScheme = PiCodeDarkScheme, typography = PiCodeTypography, content = content)
+fun PiCodeTheme(mode: ThemeMode = ThemeMode.Dark, content: @Composable () -> Unit) {
+  val dark = mode.resolveDark(isSystemInDarkTheme())
+  val palette = if (dark) PiCodeDarkPalette else PiCodeLightPalette
+  PiCodeColors.useLightMode(!dark)
+  MaterialTheme(colorScheme = schemeOf(palette, dark), typography = PiCodeTypography, content = content)
 }

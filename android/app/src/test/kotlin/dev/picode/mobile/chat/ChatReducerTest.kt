@@ -147,8 +147,33 @@ class ChatReducerTest {
     )
     val notice = state.items.single() as Notice
     assertEquals(NoticeLevel.Error, notice.level)
-    assertEquals("401 Invalid API key", notice.text)
+    assertEquals("The provider rejected the API key. Check the providers in PiCode on your PC.", notice.text)
     assertFalse(state.running)
+  }
+
+  @Test
+  fun aMissingModelErrorSuggestsPickingAnotherModel() {
+    val state = replay(
+      listOf(
+        event("""{"type":"message_start","message":{"role":"assistant"}}"""),
+        event("""{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error","errorMessage":"omni API error (404): {\"message\":\"Model not found\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}"}}"""),
+        event("""{"type":"agent_settled"}"""),
+      ),
+    )
+    val notice = state.items.single() as Notice
+    assertEquals(NoticeLevel.Error, notice.level)
+    assertEquals("That model is not available on this provider. Pick another model.", notice.text)
+  }
+
+  @Test
+  fun anInvalidApiKeyErrorPointsToTheProvidersOnThePc() {
+    val state = replay(
+      listOf(
+        event("""{"type":"message_start","message":{"role":"assistant"}}"""),
+        event("""{"type":"message_end","message":{"role":"assistant","content":[],"stopReason":"error","errorMessage":"401: {\"message\":\"Invalid API key\",\"type\":\"auth_error\"}"}}"""),
+      ),
+    )
+    assertEquals("The provider rejected the API key. Check the providers in PiCode on your PC.", (state.items.single() as Notice).text)
   }
 
   @Test

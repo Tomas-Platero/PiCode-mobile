@@ -20,7 +20,7 @@ fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
   val shape = RoundedCornerShape(50)
   Text(
     label,
-    color = if (active) PiCodeColors.Foreground else PiCodeColors.Muted,
+    color = if (active) androidx.compose.ui.graphics.Color.White else PiCodeColors.Muted,
     style = MaterialTheme.typography.labelLarge,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,

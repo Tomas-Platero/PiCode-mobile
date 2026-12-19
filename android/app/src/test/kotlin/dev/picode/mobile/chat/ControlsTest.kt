@@ -138,6 +138,21 @@ class ControlsTest {
   }
 
   @Test
+  fun modelsAreFilteredBySearchAndProvider() {
+    val models = listOf(
+      ModelOption("openai", "gpt-5", "GPT-5", true),
+      ModelOption("deepseek", "deepseek-chat", "DeepSeek Chat", false),
+      ModelOption("nan", "glm-5", "GLM 5.3", true),
+    )
+    assertEquals(listOf("gpt-5"), filterModels(models, null, "  gPt ").map { it.id })
+    assertEquals(listOf("deepseek-chat"), filterModels(models, null, "deepseek-chat").map { it.id })
+    assertEquals(listOf("glm-5"), filterModels(models, null, "NaN").map { it.id })
+    assertEquals(listOf("gpt-5"), filterModels(models, "openai", "gpt").map { it.id })
+    assertEquals(emptyList<ModelOption>(), filterModels(models, "openai", "deepseek"))
+    assertEquals(3, filterModels(models, null, "   ").size)
+  }
+
+  @Test
   fun modelsAreFilteredByProvider() {
     val models = listOf(
       ModelOption("alpha", "1", "A", false),

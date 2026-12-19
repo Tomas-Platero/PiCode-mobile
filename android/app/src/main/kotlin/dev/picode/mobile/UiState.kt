@@ -9,6 +9,7 @@ import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
+import dev.picode.mobile.protocol.MobileSettings
 import dev.picode.mobile.protocol.SessionInfo
 
 data class UiState(
@@ -28,6 +29,12 @@ data class UiState(
   /** Model and reasoning effort of the open session. */
   val controls: Controls = Controls(),
   val pickingFolder: Boolean = false,
+  /** The "new session" chooser is on screen: current and recent workspaces/projects plus a folder browser. */
+  val showNewSession: Boolean = false,
+  val workspaces: List<dev.picode.mobile.protocol.MobileWorkspace> = emptyList(),
+  val workspacesLoaded: Boolean = false,
+  /** Id of the workspace whose session is being started; the chooser shows a spinner on that card. */
+  val openingWorkspaceId: String? = null,
   /** The next created session is a reopened stored conversation. */
   val resumeRequested: Boolean = false,
   /** What the PC answered when the phone asked it to open provider settings; cleared on the next session. */
@@ -41,6 +48,18 @@ data class UiState(
   val showSettings: Boolean = false,
   /** The person's choice; the system's "remove animations" also stills the robot. */
   val animations: Boolean = true,
+  /** Dark, light, or whatever the phone's dark mode says. */
+  val themeMode: dev.picode.mobile.data.ThemeMode = dev.picode.mobile.data.ThemeMode.Dark,
+  /** Voice dictation toggle; when off the composer hides its microphone. */
+  val voiceInput: Boolean = true,
+  /** Cards or compact list rows in the sessions list. */
+  val sessionStyle: dev.picode.mobile.data.SessionStyle = dev.picode.mobile.data.SessionStyle.Cards,
+  /** Session alerts in the notification shade (also needs the system permission on Android 13+). */
+  val notifications: Boolean = true,
+  /** Opt-in anonymous usage events. */
+  val telemetry: Boolean = false,
+  /** Settings pushed by PiCode's Remote Mobile panel (defaults for new sessions and voice switches). */
+  val mobileSettings: MobileSettings? = null,
   /** The Performance section is on screen. */
   val showPerformance: Boolean = false,
   /** The Memory section is on screen. */
@@ -56,13 +75,24 @@ data class UiState(
   /** The improved draft the chat should put in the composer; consumed once applied. */
   val enhancedDraft: String? = null,
   val scheduled: ScheduledState = ScheduledState(),
-  /** True while the system speech recognizer is listening in the open chat. */
+  /** True while the phone is recording the voice prompt. */
   val voiceListening: Boolean = false,
+  /** True while the PC is transcribing the last clip; the mic shows a spinner until the text arrives. */
+  val voiceTranscribing: Boolean = false,
+  /** Id of the transcribe frame in flight; answers for any other id are ignored. */
+  val voiceRequestId: String? = null,
+  /** Model text waiting to be appended to the draft; consumed once applied. */
+  val voiceTranscript: String? = null,
+  /** True when [voiceTranscript] is the final answer; false while it is a live interim sketch. */
+  val voiceTranscriptFinal: Boolean = false,
   /** English notice of the last voice problem, shown translated in the chat. */
   val voiceNotice: String? = null,
   /** A message for the user; cleared by [AppViewModel.dismissError]. */
   val error: String? = null,
-)
+) {
+  /** Voice dictation is usable only when the phone toggle and PiCode's master switch allow it. */
+  val voiceAllowed: Boolean get() = voiceInput && mobileSettings?.voiceEnabled != false
+}
 
 /** Chat-only state that must not survive switching sessions. */
 fun UiState.clearSessionExtras(): UiState = copy(
@@ -71,7 +101,14 @@ fun UiState.clearSessionExtras(): UiState = copy(
   enhancedDraft = null,
   scheduled = ScheduledState(),
   voiceListening = false,
+  voiceTranscribing = false,
+  voiceRequestId = null,
+  voiceTranscript = null,
+  voiceTranscriptFinal = false,
   voiceNotice = null,
+  showNewSession = false,
+  workspacesLoaded = false,
+  openingWorkspaceId = null,
 )
 
 enum class ProviderHint { OpenedOnPc, DoItOnPc }
