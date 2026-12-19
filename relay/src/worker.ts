@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { MAX_FRAME_CHARS, encodeToHost, hashSecret, isValidRoomId, parseFromHost, secretMatches } from "./envelope.ts";
+import { FIRST_FRAME_MS, firstFrameOverdue, newBucket, take, type Bucket } from "./limits.ts";
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -28,6 +29,13 @@ export default {
     return env.ROOM.get(env.ROOM.idFromName(match[2])).fetch(forwarded);
   },
 };
+
+/** Per-phone state, kept on the socket so it survives the Durable Object hibernating. */
+interface PhoneState {
+  openedAt: number;
+  sent: boolean;
+  bucket: Bucket;
+}
 
 function randomClientId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
@@ -65,6 +73,9 @@ export class Room extends DurableObject<Env> {
     const client = randomClientId();
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1], ["phone", `p:${client}`]);
+    const now = Date.now();
+    pair[1].serializeAttachment({ openedAt: now, sent: false, bucket: newBucket(now) } satisfies PhoneState);
+    void this.ctx.storage.setAlarm(now + FIRST_FRAME_MS); // closes the phone if it never says anything
     host.send(encodeToHost({ kind: "open", client }));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -85,6 +96,11 @@ export class Room extends DurableObject<Env> {
     const client = tags.find((t) => t.startsWith("p:"))?.slice(2);
     const host = this.ctx.getWebSockets("host")[0];
     if (client === undefined || host === undefined) return void ws.close(1013, "host offline");
+    const state = ws.deserializeAttachment() as PhoneState | null;
+    const now = Date.now();
+    const bucket = take(state?.bucket ?? newBucket(now), now);
+    if (bucket === null) return void ws.close(1008, "too many frames");
+    ws.serializeAttachment({ openedAt: state?.openedAt ?? now, sent: true, bucket } satisfies PhoneState);
     host.send(encodeToHost({ kind: "message", client, data: message }));
   }
 
@@ -97,6 +113,19 @@ export class Room extends DurableObject<Env> {
     const client = tags.find((t) => t.startsWith("p:"))?.slice(2);
     const host = this.ctx.getWebSockets("host")[0];
     if (client !== undefined && host !== undefined) host.send(encodeToHost({ kind: "close", client }));
+  }
+
+  /** Drops phones that connected and then stayed silent past the first-frame deadline. */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    let waiting = false;
+    for (const phone of this.ctx.getWebSockets("phone")) {
+      const state = phone.deserializeAttachment() as PhoneState | null;
+      if (state === null || state.sent) continue;
+      if (firstFrameOverdue(state.openedAt, state.sent, now)) phone.close(1008, "no first frame");
+      else waiting = true;
+    }
+    if (waiting) await this.ctx.storage.setAlarm(now + 1_000);
   }
 
   override webSocketError(ws: WebSocket): void {

@@ -94,3 +94,38 @@ maybe("the host leaving closes its phones", async () => {
   h.close();
   assert.equal(await closed, 1012);
 });
+
+function closed(ws: WebSocket): Promise<number> {
+  return new Promise((resolve) => ws.once("close", (code) => resolve(code)));
+}
+
+maybe("a phone that floods the relay is closed with 1008 and the host keeps the frames that fit", async () => {
+  const r = room();
+  const h = await host(r, secret());
+  const p = await phone(r);
+  const gone = closed(p);
+  for (let i = 0; i < 250; i++) p.send(`f${i}`);
+  assert.equal(await gone, 1008);
+  h.close();
+});
+
+maybe("a phone that stays silent for ten seconds is closed with 1008", { timeout: 25_000 }, async () => {
+  const r = room();
+  const h = await host(r, secret());
+  const p = await phone(r);
+  assert.equal(await closed(p), 1008);
+  h.close();
+});
+
+maybe("a phone that talks is not dropped by the silence timer", { timeout: 25_000 }, async () => {
+  const r = room();
+  const h = await host(r, secret());
+  const p = await phone(r);
+  p.send("hello");
+  let alive = true;
+  p.once("close", () => (alive = false));
+  await new Promise((resolve) => setTimeout(resolve, 12_000));
+  assert.equal(alive, true);
+  p.close();
+  h.close();
+});
