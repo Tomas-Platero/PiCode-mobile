@@ -79,6 +79,9 @@ sealed interface ServerMessage {
 
   data class Artifacts(val project: String?, val items: List<ArtifactItem>) : ServerMessage
   data class ArtifactOpened(val file: ArtifactFile) : ServerMessage
+  data class MemoryOverview(val summary: dev.picode.mobile.memory.MemorySummary) : ServerMessage
+  data class MemoryList(val project: String?, val query: String?, val available: Boolean, val items: List<dev.picode.mobile.memory.MemoryItem>) : ServerMessage
+  data class MemoryOpened(val memory: dev.picode.mobile.memory.MemoryDetail) : ServerMessage
   data class Performance(val reading: dev.picode.mobile.performance.Reading) : ServerMessage
 
   /** The bridge is stopping on purpose; the socket closes right after. */
@@ -105,6 +108,42 @@ private fun JsonObject.toSessionInfo(): SessionInfo? =
     exited = bool("exited") ?: false,
     running = bool("running") ?: false,
     lastActivity = long("lastActivity") ?: 0L,
+  )
+
+private fun JsonObject.toMemoryItem(): dev.picode.mobile.memory.MemoryItem? =
+  dev.picode.mobile.memory.MemoryItem(
+    id = long("id") ?: return null,
+    title = string("title") ?: return null,
+    kind = string("kind") ?: "",
+    project = string("project") ?: "",
+    updatedAt = long("updatedAt") ?: 0L,
+    preview = string("preview"),
+  )
+
+private fun JsonObject.toMemorySummary(): dev.picode.mobile.memory.MemorySummary? =
+  when (string("state")) {
+    "stopped" -> dev.picode.mobile.memory.MemorySummary(false, 0, emptyList())
+    "ready" -> dev.picode.mobile.memory.MemorySummary(
+      true,
+      (long("total") ?: return null).toInt(),
+      (this["projects"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull {
+        val p = it as? JsonObject ?: return@mapNotNull null
+        dev.picode.mobile.memory.MemoryProject(p.string("name") ?: return@mapNotNull null, (p.long("memories") ?: 0L).toInt())
+      } ?: return null,
+    )
+    else -> null
+  }
+
+private fun JsonObject.toMemoryDetail(): dev.picode.mobile.memory.MemoryDetail? =
+  dev.picode.mobile.memory.MemoryDetail(
+    id = long("id") ?: return null,
+    title = string("title") ?: return null,
+    kind = string("kind") ?: "",
+    project = string("project") ?: "",
+    updatedAt = long("updatedAt") ?: 0L,
+    createdAt = long("createdAt") ?: 0L,
+    content = string("content") ?: return null,
+    truncated = bool("truncated") ?: false,
   )
 
 private fun JsonObject.toReading(): dev.picode.mobile.performance.Reading? {
@@ -208,6 +247,15 @@ fun parseServerMessage(text: String): ServerMessage? {
       if (data == null || id == null) ServerMessage.Error(null, "that file could not be read")
       else ServerMessage.ArtifactOpened(ArtifactFile(id, root.string("name") ?: "file", root.string("mime") ?: "application/octet-stream", data.size.toLong(), data))
     }
+    "memory" -> ServerMessage.MemoryOverview(root.toMemorySummary() ?: return null)
+    "memories" ->
+      ServerMessage.MemoryList(
+        root.string("project"),
+        root.string("query"),
+        root.bool("available") ?: true,
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toMemoryItem() } ?: return null,
+      )
+    "memory_item" -> ServerMessage.MemoryOpened(root.toMemoryDetail() ?: return null)
     "performance" -> ServerMessage.Performance(root.toReading() ?: return null)
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
@@ -245,6 +293,17 @@ object ClientMessages {
     put("type", "list_artifacts")
     if (project != null) put("project", project)
   }
+
+  /** What PiCode remembers, read only: the overview, a project's latest or a search, and one memory by id. */
+  fun getMemory() = frame { put("type", "get_memory") }
+
+  fun listMemories(project: String? = null, query: String? = null) = frame {
+    put("type", "list_memories")
+    if (project != null) put("project", project)
+    if (query != null) put("query", query)
+  }
+
+  fun getMemoryItem(id: Long) = frame { put("type", "get_memory_item"); put("id", id) }
 
   /** One reading of the PC's load and memory; no fields. */
   fun getPerformance() = frame { put("type", "get_performance") }

@@ -15,6 +15,7 @@ import dev.picode.mobile.ui.home.HomeScreen
 import dev.picode.mobile.ui.onboarding.OnboardingScreen
 import dev.picode.mobile.ui.pair.PairScreen
 import dev.picode.mobile.ui.sessions.SessionsScreen
+import dev.picode.mobile.ui.memory.MemoryScreen
 import dev.picode.mobile.ui.performance.PerformanceScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,6 +105,17 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onAbort = vm::abort,
         onApproval = { id, confirmed, value, cancelled -> vm.answerApproval(id, confirmed, value, cancelled) },
         onBack = vm::closeChat,
+      )
+    ui.bridge != null && ui.showMemory ->
+      MemoryScreen(
+        state = ui.memory,
+        authed = ui.authed,
+        onBack = vm::hideMemory,
+        onRefresh = vm::refreshMemory,
+        onProject = vm::chooseMemoryProject,
+        onSearch = vm::searchMemory,
+        onOpen = vm::openMemory,
+        onCloseDetail = vm::closeMemory,
       )
     ui.bridge != null && ui.showPerformance ->
       PerformanceScreen(state = ui.performance, onBack = vm::hidePerformance)

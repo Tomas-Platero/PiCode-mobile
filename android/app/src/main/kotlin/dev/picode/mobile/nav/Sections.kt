@@ -7,15 +7,17 @@ enum class Section(val label: String) {
   Sessions("Sessions"),
   Artifacts("Artifacts"),
   Performance("Performance"),
+  Memory("Memory"),
 }
 
 val UiState.section: Section
   get() = when {
     showPerformance -> Section.Performance
+    showMemory -> Section.Memory
     showArtifacts -> Section.Artifacts
     else -> Section.Sessions
   }
 
 /** The bar belongs to the main screens: it steps aside inside a chat, the folder picker and full-screen file views. */
 val UiState.showsBottomBar: Boolean
-  get() = bridge != null && currentSession == null && !pickingFolder && !(showArtifacts && artifacts.showViewer)
+  get() = bridge != null && currentSession == null && !pickingFolder && !(showArtifacts && artifacts.showViewer) && !(showMemory && memory.showDetail)

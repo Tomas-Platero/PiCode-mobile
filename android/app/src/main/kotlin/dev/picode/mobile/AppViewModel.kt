@@ -218,10 +218,62 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Leave whatever section is open first, so only one is ever on screen.
     if (section != dev.picode.mobile.nav.Section.Artifacts && _ui.value.showArtifacts) hideArtifacts()
     if (section != dev.picode.mobile.nav.Section.Performance && _ui.value.showPerformance) hidePerformance()
+    if (section != dev.picode.mobile.nav.Section.Memory && _ui.value.showMemory) hideMemory()
     when (section) {
       dev.picode.mobile.nav.Section.Artifacts -> if (!_ui.value.showArtifacts) showArtifacts()
       dev.picode.mobile.nav.Section.Performance -> if (!_ui.value.showPerformance) showPerformance()
+      dev.picode.mobile.nav.Section.Memory -> if (!_ui.value.showMemory) showMemory()
       dev.picode.mobile.nav.Section.Sessions -> Unit
+    }
+  }
+
+  // ---- memory (read only) ----
+
+  fun showMemory() {
+    _ui.update { it.copy(showMemory = true, memory = dev.picode.mobile.memory.MemoryState()) }
+    requestMemoryOverview()
+  }
+
+  fun refreshMemory() {
+    val m = _ui.value.memory
+    _ui.update { it.copy(memory = m.copy(error = null, loading = m.project != null || m.query.isNotEmpty())) }
+    requestMemoryOverview()
+    askMemoryList()
+  }
+
+  fun hideMemory() = _ui.update { it.copy(showMemory = false, memory = dev.picode.mobile.memory.MemoryState()) }
+
+  fun chooseMemoryProject(name: String) {
+    _ui.update { it.copy(memory = it.memory.choosing(name)) }
+    askMemoryList()
+  }
+
+  fun searchMemory(text: String) {
+    _ui.update { it.copy(memory = it.memory.searching(text)) }
+    askMemoryList()
+  }
+
+  fun openMemory(id: Long) {
+    _ui.update { it.copy(memory = it.memory.requesting(id)) }
+    if (!client.send(ClientMessages.getMemoryItem(id))) {
+      _ui.update { it.copy(memory = it.memory.copy(opening = null, error = "You're not connected to your PC right now.")) }
+    }
+  }
+
+  fun closeMemory() = _ui.update { it.copy(memory = it.memory.closed()) }
+
+  private fun requestMemoryOverview() {
+    if (!client.send(ClientMessages.getMemory())) {
+      _ui.update { it.copy(memory = it.memory.copy(loading = false, error = "You're not connected to your PC right now.")) }
+    }
+  }
+
+  /** Asks for the project's latest or the search that is on screen, when there is one. */
+  private fun askMemoryList() {
+    val m = _ui.value.memory
+    if (!m.loading) return
+    if (!client.send(ClientMessages.listMemories(m.project, m.query.ifEmpty { null }))) {
+      _ui.update { it.copy(memory = it.memory.copy(loading = false, error = "You're not connected to your PC right now.")) }
     }
   }
 
@@ -330,6 +382,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun onMessage(message: ServerMessage) {
     _ui.update { it.applyServer(message) } // every state change a message causes lives in SyncRules
     when (message) {
+      // The overview picks a first project on a first visit; ask for its latest memories.
+      is ServerMessage.MemoryOverview -> if (_ui.value.showMemory) askMemoryList()
       is ServerMessage.Hello -> {
         val pending = pendingPair
         val saved = _ui.value.bridge
@@ -353,6 +407,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       }
       is ServerMessage.Authed -> {
         if (_ui.value.showArtifacts) client.send(ClientMessages.listArtifacts())
+        if (_ui.value.showMemory) { client.send(ClientMessages.getMemory()) }
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
         // After a dropped link, resume the open chat from the last event we applied.

@@ -47,11 +47,17 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
     is ServerMessage.Artifacts -> copy(artifacts = artifacts.copy(items = message.items, loading = false, error = null))
+    is ServerMessage.MemoryOverview -> copy(memory = memory.withSummary(message.summary))
+    is ServerMessage.MemoryList -> copy(memory = memory.withList(message.project, message.query, message.available, message.items))
+    is ServerMessage.MemoryOpened -> copy(memory = memory.opened(message.memory))
     is ServerMessage.Performance -> copy(performance = performance.plus(message.reading))
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->
-      if (artifacts.opening != null || artifacts.loading) {
+      if (showMemory && (memory.opening != null || memory.loading)) {
+        // A failed open or search belongs to the Memory screens; the list stays as it was.
+        copy(memory = memory.copy(opening = null, loading = false, error = friendlyError(message.message)))
+      } else if (artifacts.opening != null || artifacts.loading) {
         // A failed open or list belongs to the artifacts screens, which are the only ones waiting for it.
         copy(artifacts = artifacts.copy(opening = null, loading = false, error = friendlyError(message.message)))
       } else if (message.message == "unknown session" && currentSession != null) {

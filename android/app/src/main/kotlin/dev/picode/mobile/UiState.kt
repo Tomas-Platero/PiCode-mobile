@@ -37,6 +37,9 @@ data class UiState(
   val artifacts: ArtifactsState = ArtifactsState(),
   /** The Performance section is on screen. */
   val showPerformance: Boolean = false,
+  /** The Memory section is on screen. */
+  val showMemory: Boolean = false,
+  val memory: dev.picode.mobile.memory.MemoryState = dev.picode.mobile.memory.MemoryState(),
   val performance: dev.picode.mobile.performance.PerformanceState = dev.picode.mobile.performance.PerformanceState(),
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),

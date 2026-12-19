@@ -43,6 +43,7 @@ fun Section.barItem() = BarItem(
     Section.Sessions -> ({ c -> chatIcon(c) })
     Section.Artifacts -> ({ c -> fileIcon(c) })
     Section.Performance -> ({ c -> gaugeIcon(c) })
+    Section.Memory -> ({ c -> memoryIcon(c) })
   },
 )
 
@@ -90,6 +91,21 @@ private fun DrawScope.chatIcon(c: Color) {
     lineTo(3 * u, 6 * u); quadraticTo(3 * u, 4 * u, 5 * u, 4 * u); close()
   }
   drawPath(p, c, style = stroke(1.8f * u))
+}
+
+/** A light bulb: what PiCode has learned. */
+private fun DrawScope.memoryIcon(c: Color) {
+  val u = size.minDimension / 24f
+  val bulb = Path().apply {
+    moveTo(9 * u, 17 * u); lineTo(9 * u, 15.5f * u)
+    cubicTo(6.5f * u, 14 * u, 5.5f * u, 11.5f * u, 6 * u, 9 * u)
+    cubicTo(6.6f * u, 5.8f * u, 9.5f * u, 4 * u, 12 * u, 4 * u)
+    cubicTo(14.5f * u, 4 * u, 17.4f * u, 5.8f * u, 18 * u, 9 * u)
+    cubicTo(18.5f * u, 11.5f * u, 17.5f * u, 14 * u, 15 * u, 15.5f * u)
+    lineTo(15 * u, 17 * u); close()
+  }
+  drawPath(bulb, c, style = stroke(1.8f * u))
+  drawLine(c, Offset(9.5f * u, 20 * u), Offset(14.5f * u, 20 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
 }
 
 /** A rising line over a baseline: how busy the PC is. */
