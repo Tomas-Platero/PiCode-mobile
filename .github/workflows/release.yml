@@ -62,13 +62,18 @@ jobs:
         run: |
           chmod +x ./gradlew
           sed -i 's/\r$//' ./gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease bundleRelease
 
       - name: Verify APK signature
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+      - name: Verify AAB signature
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          jarsigner -verify "$AAB"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -77,13 +82,17 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
           ASSET="PiCode-Mobile-${TAG}.apk"
+          BUNDLE="PiCode-Mobile-${TAG}.aab"
           cp "$APK" "$ASSET"
+          cp "$AAB" "$BUNDLE"
           sha256sum "$ASSET" > "${ASSET}.sha256"
+          sha256sum "$BUNDLE" > "${BUNDLE}.sha256"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ASSET" "${ASSET}.sha256" --clobber
+            gh release upload "$TAG" "$ASSET" "${ASSET}.sha256" "$BUNDLE" "${BUNDLE}.sha256" --clobber
           else
-            gh release create "$TAG" "$ASSET" "${ASSET}.sha256" \
+            gh release create "$TAG" "$ASSET" "${ASSET}.sha256" "$BUNDLE" "${BUNDLE}.sha256" \
               --title "PiCode Mobile ${TAG}" \
-              --notes "Signed release APK for Android 8+ (minSdk 26). Pair it with PiCode on your PC over your network or away from home."
+              --notes "Signed release APK for Android 8+ (minSdk 26) and Android App Bundle (.aab) for Google Play. Pair it with PiCode on your PC over your network or away from home."
           fi

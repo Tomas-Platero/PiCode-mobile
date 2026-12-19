@@ -210,7 +210,7 @@ A few rules keep the bridge predictable: Pi answers as strict JSONL split on LF 
 
 It uses OpenAI when `OPENAI_API_KEY` is set, then Deepgram, and otherwise local whisper. `PICODE_TRANSCRIBE_PROVIDER=whisper|openai|deepgram` picks one yourself.
 
-**Releases.** Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`, commit, then push a tag like `v1.0.1`. The `Release Mobile` workflow runs the tests, builds and signs the app, checks the signature, and publishes the APK and its SHA-256 on a GitHub Release.
+**Releases.** Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`, commit, then push a tag like `v1.0.1`. The `Release Mobile` workflow runs the tests, builds and signs the app, checks the signatures, and publishes the APK, the AAB for Google Play, and their SHA-256 files on a GitHub Release.
 
 </details>
 
