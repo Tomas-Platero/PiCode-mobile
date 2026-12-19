@@ -58,8 +58,8 @@
     <string name="sessions_earlier">Earlier on your PC</string>
     <string name="sessions_new">New session</string>
     <string name="conn_stopped">Bridge stopped on your PC</string>
-    <string name="conn_connected">Connected to %1$s</string>
-    <string name="conn_connecting">Connecting to %1$s…</string>
+    <string name="conn_connected">Connected to your PC</string>
+    <string name="conn_connecting">Connecting to your PC…</string>
     <string name="conn_offline">Offline · retrying</string>
     <string name="conn_disconnected">Disconnected</string>
     <string name="session_ended">Ended</string>

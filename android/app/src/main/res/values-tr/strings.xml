@@ -57,8 +57,8 @@
     <string name="sessions_earlier">Bilgisayarında daha önce</string>
     <string name="sessions_new">Yeni oturum</string>
     <string name="conn_stopped">Bilgisayarındaki köprü durdu</string>
-    <string name="conn_connected">%1$s bağlantısı kuruldu</string>
-    <string name="conn_connecting">%1$s ile bağlanılıyor…</string>
+    <string name="conn_connected">Bilgisayarına bağlanıldı</string>
+    <string name="conn_connecting">Bilgisayarına bağlanılıyor…</string>
     <string name="conn_offline">Çevrimdışı · yeniden deneniyor</string>
     <string name="conn_disconnected">Bağlantı yok</string>
     <string name="session_ended">Bitti</string>

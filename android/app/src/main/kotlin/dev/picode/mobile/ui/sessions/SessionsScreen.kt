@@ -42,7 +42,6 @@ import dev.picode.mobile.ui.theme.PiCodeColors
 
 @Composable
 fun SessionsScreen(
-  host: String,
   link: LinkState,
   authed: Boolean,
   bridgeStopped: Boolean,
@@ -58,7 +57,7 @@ fun SessionsScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
         Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-        ConnectionLine(host, link, authed, bridgeStopped)
+        ConnectionLine(link, authed, bridgeStopped)
       }
       if (sessions.isNotEmpty() || history.isNotEmpty()) PiScene(Scene.Wave, 72.dp)
     }
@@ -88,12 +87,12 @@ fun SessionsScreen(
 }
 
 @Composable
-private fun ConnectionLine(host: String, link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
+private fun ConnectionLine(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
   val (color, label) =
     when {
       bridgeStopped -> PiCodeColors.Danger to stringResource(R.string.conn_stopped)
-      link is LinkState.Connected && authed -> PiCodeColors.Added to stringResource(R.string.conn_connected,host)
-      link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to stringResource(R.string.conn_connecting,host)
+      link is LinkState.Connected && authed -> PiCodeColors.Added to stringResource(R.string.conn_connected)
+      link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to stringResource(R.string.conn_connecting)
       link is LinkState.Failed -> PiCodeColors.Danger to stringResource(R.string.conn_offline)
       else -> PiCodeColors.Disabled to stringResource(R.string.conn_disconnected)
     }

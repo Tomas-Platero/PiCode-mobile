@@ -57,8 +57,8 @@
     <string name="sessions_earlier">PC の以前のもの</string>
     <string name="sessions_new">新しいセッション</string>
     <string name="conn_stopped">PC のブリッジが停止しています</string>
-    <string name="conn_connected">%1$s に接続しました</string>
-    <string name="conn_connecting">%1$s に接続中…</string>
+    <string name="conn_connected">PC に接続しました</string>
+    <string name="conn_connecting">PC に接続しています…</string>
     <string name="conn_offline">オフライン · 再試行中</string>
     <string name="conn_disconnected">未接続</string>
     <string name="session_ended">終了</string>

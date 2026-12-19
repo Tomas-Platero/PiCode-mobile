@@ -57,8 +57,8 @@
     <string name="sessions_earlier">电脑上较早的会话</string>
     <string name="sessions_new">新建会话</string>
     <string name="conn_stopped">电脑上的桥接已停止</string>
-    <string name="conn_connected">已连接到 %1$s</string>
-    <string name="conn_connecting">正在连接 %1$s…</string>
+    <string name="conn_connected">已连接到你的电脑</string>
+    <string name="conn_connecting">正在连接到你的电脑…</string>
     <string name="conn_offline">离线 · 正在重试</string>
     <string name="conn_disconnected">未连接</string>
     <string name="session_ended">已结束</string>

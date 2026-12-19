@@ -51,10 +51,14 @@ fun ControlsBar(
 ) {
   var open by remember { mutableStateOf(false) }
   var provider by remember { mutableStateOf<String?>(null) }
-  Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  Row(
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+  ) {
+    Chip(stringResource(R.string.controls_plan), enabled, selected = planMode) { onTogglePlan() }
     Chip(controls.model?.name ?: stringResource(R.string.controls_model), enabled) { onOpenModels(); open = true }
     controls.thinkingLevel?.let { Chip(stringResource(R.string.controls_thinking_chip, it), enabled) { onOpenModels(); open = true } }
-    Chip(stringResource(R.string.controls_plan), enabled, selected = planMode) { onTogglePlan() }
   }
 
   if (open) {

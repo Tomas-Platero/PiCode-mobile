@@ -57,8 +57,8 @@
     <string name="sessions_earlier">Plus tôt sur ton PC</string>
     <string name="sessions_new">Nouvelle session</string>
     <string name="conn_stopped">Le pont de ton PC est arrêté</string>
-    <string name="conn_connected">Connecté à %1$s</string>
-    <string name="conn_connecting">Connexion à %1$s…</string>
+    <string name="conn_connected">Connecté à votre PC</string>
+    <string name="conn_connecting">Connexion à votre PC…</string>
     <string name="conn_offline">Hors ligne · nouvel essai</string>
     <string name="conn_disconnected">Déconnecté</string>
     <string name="session_ended">Terminée</string>

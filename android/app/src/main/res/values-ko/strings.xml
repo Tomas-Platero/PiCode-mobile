@@ -57,8 +57,8 @@
     <string name="sessions_earlier">PC의 이전 세션</string>
     <string name="sessions_new">새 세션</string>
     <string name="conn_stopped">PC의 브리지가 중지됨</string>
-    <string name="conn_connected">%1$s에 연결됨</string>
-    <string name="conn_connecting">%1$s에 연결 중…</string>
+    <string name="conn_connected">PC에 연결했어요</string>
+    <string name="conn_connecting">PC에 연결하는 중…</string>
     <string name="conn_offline">오프라인 · 다시 시도 중</string>
     <string name="conn_disconnected">연결 안 됨</string>
     <string name="session_ended">종료됨</string>

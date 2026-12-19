@@ -57,8 +57,8 @@
     <string name="sessions_earlier">Раньше на компьютере</string>
     <string name="sessions_new">Новый сеанс</string>
     <string name="conn_stopped">Мост на компьютере остановлен</string>
-    <string name="conn_connected">Подключено к %1$s</string>
-    <string name="conn_connecting">Подключение к %1$s…</string>
+    <string name="conn_connected">Подключено к вашему компьютеру</string>
+    <string name="conn_connecting">Подключение к вашему компьютеру…</string>
     <string name="conn_offline">Нет связи · пробуем снова</string>
     <string name="conn_disconnected">Отключено</string>
     <string name="session_ended">Завершён</string>

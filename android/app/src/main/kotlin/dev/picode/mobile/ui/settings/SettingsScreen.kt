@@ -50,7 +50,6 @@ enum class LinkKind { Direct, Away, Off }
 @Composable
 fun SettingsScreen(
   link: LinkKind,
-  pcName: String?,
   animations: Boolean,
   onAnimations: (Boolean) -> Unit,
   onPairAgain: () -> Unit,
@@ -83,7 +82,6 @@ fun SettingsScreen(
             },
           ),
         )
-        if (pcName != null) Note("${stringResource(R.string.settings_pc)}: $pcName")
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           OutlinedButton(onClick = onPairAgain) { Text(stringResource(R.string.settings_pair_again), color = PiCodeColors.Foreground) }
         }

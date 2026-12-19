@@ -147,8 +147,6 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
           ui.bridge!!.tunnel -> LinkKind.Away
           else -> LinkKind.Direct
         },
-        // Through the tunnel the host is a generated public name the person never chose.
-        pcName = ui.bridge!!.host.takeIf { !ui.bridge!!.tunnel },
         animations = ui.animations,
         onAnimations = vm::setAnimations,
         onPairAgain = { vm.showPair(true) },
@@ -186,7 +184,6 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       )
     ui.bridge != null ->
       SessionsScreen(
-        host = ui.bridge!!.host,
         link = ui.link,
         authed = ui.authed,
         bridgeStopped = ui.bridgeStopped,

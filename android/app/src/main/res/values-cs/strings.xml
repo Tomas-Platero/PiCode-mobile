@@ -57,8 +57,8 @@
     <string name="sessions_earlier">Dříve na počítači</string>
     <string name="sessions_new">Nová relace</string>
     <string name="conn_stopped">Most na počítači je zastavený</string>
-    <string name="conn_connected">Připojeno k %1$s</string>
-    <string name="conn_connecting">Připojování k %1$s…</string>
+    <string name="conn_connected">Připojeno k vašemu počítači</string>
+    <string name="conn_connecting">Připojování k vašemu počítači…</string>
     <string name="conn_offline">Offline · zkouším znovu</string>
     <string name="conn_disconnected">Odpojeno</string>
     <string name="session_ended">Ukončeno</string>
