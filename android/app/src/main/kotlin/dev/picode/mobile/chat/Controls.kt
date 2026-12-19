@@ -69,6 +69,7 @@ private val PROVIDER_NAMES = mapOf(
   "groq" to "Groq",
   "mistral" to "Mistral",
   "ollama" to "Ollama",
+  "nan" to "NaN",
   "unknown" to "Unknown",
 )
 

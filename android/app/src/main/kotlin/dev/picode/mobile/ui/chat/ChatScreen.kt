@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -79,6 +80,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -310,7 +312,10 @@ fun ChatScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
           ) {
-            items(state.items, key = { it.key }) { Item(it) }
+            val lastAssistant = state.items.indexOfLast { it is AssistantMessage && !it.streaming }
+            itemsIndexed(state.items, key = { _, item -> item.key }) { index, item ->
+              Item(item, isLast = index == lastAssistant)
+            }
           }
         }
 
@@ -523,10 +528,10 @@ private fun ChatHeader(
 // ---- messages ----
 
 @Composable
-private fun Item(item: ChatItem) {
+private fun Item(item: ChatItem, isLast: Boolean) {
   when (item) {
     is UserMessage -> UserBubble(item)
-    is AssistantMessage -> AssistantBlock(item)
+    is AssistantMessage -> AssistantBlock(item, isLast)
     is ToolCall -> ToolCard(item)
     is Notice -> {
       val (icon, container, content) = when (item.level) {
@@ -567,11 +572,17 @@ private fun UserBubble(message: UserMessage) {
 }
 
 @Composable
-private fun AssistantBlock(message: AssistantMessage) {
+private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
   var menu by remember { mutableStateOf(false) }
   var copied by remember(message.key) { mutableStateOf(false) }
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
+  LaunchedEffect(copied) {
+    if (copied) {
+      delay(1600)
+      copied = false
+    }
+  }
   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     PiAvatar()
     Box(Modifier.weight(1f)) {
@@ -593,23 +604,23 @@ private fun AssistantBlock(message: AssistantMessage) {
           TypingDots()
         }
         if (message.images.isNotEmpty()) ChatImages(message.images)
-        if (!message.streaming && message.text.isNotBlank()) {
-          Row(
-            Modifier.clip(RoundedCornerShape(50))
+        if (!message.streaming && message.text.isNotBlank() && isLast) {
+          val copyLabel = stringResource(if (copied) R.string.action_copied else R.string.action_copy)
+          Box(
+            Modifier.size(30.dp).clip(CircleShape).background(PiCodeColors.OverlaySurface)
+              .border(1.dp, if (copied) PiCodeColors.Added.copy(alpha = 0.5f) else PiCodeColors.GlassBorder, CircleShape)
+              .semantics { contentDescription = copyLabel }
               .clickable {
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
                 copied = true
-              }
-              .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+              },
+            contentAlignment = Alignment.Center,
           ) {
-            Text("📋", style = MaterialTheme.typography.labelSmall)
-            Text(
-              stringResource(if (copied) R.string.action_copied else R.string.action_copy),
-              color = PiCodeColors.Muted,
-              style = MaterialTheme.typography.labelSmall,
-            )
+            if (copied) {
+              Text("✓", color = PiCodeColors.Added, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            } else {
+              Text("📋", style = MaterialTheme.typography.labelSmall, modifier = Modifier.alpha(0.65f))
+            }
           }
         }
       }
