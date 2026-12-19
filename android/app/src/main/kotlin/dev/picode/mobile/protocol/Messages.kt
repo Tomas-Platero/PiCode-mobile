@@ -54,6 +54,9 @@ sealed interface ServerMessage {
   data class Event(val sessionId: String, val seq: Long, val event: JsonObject) : ServerMessage
   data class Response(val sessionId: String, val id: String?, val response: JsonObject) : ServerMessage
   data class SessionClosed(val sessionId: String) : ServerMessage
+
+  /** Answer to a host action: [handled] false means no PiCode window on the PC acted on it. */
+  data class HostActionResult(val action: String, val handled: Boolean) : ServerMessage
   data class SessionUpdated(val session: SessionInfo) : ServerMessage
 
   /** The bridge is stopping on purpose; the socket closes right after. */
@@ -139,6 +142,7 @@ fun parseServerMessage(text: String): ServerMessage? {
         root.string("id"),
         root["response"] as? JsonObject ?: return null,
       )
+    "host_action_result" -> ServerMessage.HostActionResult(root.string("action") ?: return null, (root["handled"] as? JsonPrimitive)?.booleanOrNull ?: false)
     "session_closed" -> ServerMessage.SessionClosed(root.string("sessionId") ?: return null)
     "session_updated" -> ServerMessage.SessionUpdated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
     "server_closing" -> ServerMessage.ServerClosing
@@ -166,6 +170,9 @@ object ClientMessages {
     put("type", "list_folders")
     if (path != null) put("path", path)
   }
+
+  /** Ask PiCode on the PC to open its provider settings (a closed list of host actions; never a command). */
+  fun openProviders() = frame { put("type", "host_action"); put("action", "open_providers") }
 
   fun listHistory() = frame { put("type", "list_history") }
 

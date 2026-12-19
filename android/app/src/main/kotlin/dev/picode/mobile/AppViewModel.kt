@@ -131,6 +131,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "set_model"); put("provider", option.provider); put("modelId", option.id) }, id = "model:$id"))
   }
 
+  /** The chat says there is no provider: ask PiCode on the PC to open its provider settings. */
+  fun openProvidersOnPc() {
+    client.send(ClientMessages.openProviders())
+  }
+
   /** Ask pi to summarise the conversation so far and free context. */
   fun compact() {
     val id = _ui.value.currentSession ?: return

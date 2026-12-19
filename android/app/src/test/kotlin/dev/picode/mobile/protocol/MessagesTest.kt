@@ -131,4 +131,11 @@ class MessagesTest {
     assertEquals("""{"type":"list_history"}""", ClientMessages.listHistory())
     assertEquals("""{"type":"create_session","resumeId":"abc-12345"}""", ClientMessages.createSession(resumeId = "abc-12345"))
   }
+
+  @Test
+  fun hostActionResultIsParsedAndTheRequestIsASingleClosedAction() {
+    val result = parseServerMessage("""{"type":"host_action_result","action":"open_providers","handled":true}""")
+    assertEquals(ServerMessage.HostActionResult("open_providers", true), result)
+    assertEquals("""{"type":"host_action","action":"open_providers"}""", ClientMessages.openProviders())
+  }
 }

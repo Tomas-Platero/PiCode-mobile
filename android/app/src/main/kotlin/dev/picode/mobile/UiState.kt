@@ -27,6 +27,8 @@ data class UiState(
   val pickingFolder: Boolean = false,
   /** The next created session is a reopened stored conversation. */
   val resumeRequested: Boolean = false,
+  /** What the PC answered when the phone asked it to open provider settings; cleared on the next session. */
+  val providerHint: ProviderHint? = null,
   /** What the folder picker is showing; null until the bridge answers. */
   val folders: FolderListing? = null,
   val currentSession: String? = null,
@@ -34,3 +36,5 @@ data class UiState(
   /** A message for the user; cleared by [AppViewModel.dismissError]. */
   val error: String? = null,
 )
+
+enum class ProviderHint { OpenedOnPc, DoItOnPc }

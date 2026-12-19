@@ -192,4 +192,18 @@ class SyncRulesTest {
     val after = UiState(currentSession = "s1").applyServer(reply("commands:s1", """{"commands":[{"name":"nan","description":"Credits"}]}"""))
     assertEquals(listOf("nan"), after.controls.commands.map { it.name })
   }
+
+  @Test
+  fun openingProvidersOnThePcTellsThePersonWhatHappened() {
+    val opened = UiState().applyServer(ServerMessage.HostActionResult("open_providers", handled = true))
+    assertEquals(ProviderHint.OpenedOnPc, opened.providerHint)
+    val notHandled = UiState().applyServer(ServerMessage.HostActionResult("open_providers", handled = false))
+    assertEquals(ProviderHint.DoItOnPc, notHandled.providerHint)
+  }
+
+  @Test
+  fun theProviderHintGoesAwayWhenAnotherSessionOpens() {
+    val hinted = UiState(providerHint = ProviderHint.OpenedOnPc)
+    assertNull(hinted.applyServer(ServerMessage.SessionCreated(session("s2"))).providerHint)
+  }
 }

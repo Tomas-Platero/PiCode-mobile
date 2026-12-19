@@ -21,8 +21,10 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.Sessions -> copy(sessions = message.sessions)
     is ServerMessage.SessionCreated ->
       copy(sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
-        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), controls = Controls(), pickingFolder = false,
+        currentSession = message.session.sessionId, chat = ChatState(loadingHistory = resumeRequested), controls = Controls(), providerHint = null, pickingFolder = false,
         resumeRequested = false)
+    is ServerMessage.HostActionResult ->
+      if (message.action == "open_providers") copy(providerHint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc) else this
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
     is ServerMessage.SessionUpdated ->
