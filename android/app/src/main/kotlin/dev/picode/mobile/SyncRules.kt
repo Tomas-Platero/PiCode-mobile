@@ -68,7 +68,11 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         when {
           id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.replaceWithHistory(stored))
           data == null -> this
-          id == "state:${message.sessionId}" -> copy(controls = controls.withState(data))
+          id == "state:${message.sessionId}" -> {
+            val next = controls.withState(data)
+            // Once a model shows up, the "connect a provider" hint has done its job.
+            copy(controls = next, providerHint = if (next.noProvider) providerHint else null)
+          }
           id == "models:${message.sessionId}" -> copy(controls = controls.withModels(data))
           id == "levels:${message.sessionId}" -> copy(controls = controls.withLevels(data))
           id == "commands:${message.sessionId}" -> copy(controls = controls.withCommands(data))

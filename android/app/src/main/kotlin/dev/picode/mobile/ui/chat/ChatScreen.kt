@@ -105,6 +105,7 @@ fun ChatScreen(
   onCompact: () -> Unit = {},
   providerHint: ProviderHint? = null,
   onOpenProviders: () -> Unit = {},
+  onCheckAgain: () -> Unit = {},
   /** False when a parent already owns the back gesture (onboarding). */
   handlesBack: Boolean = true,
   /** Replaces the composer; used by the onboarding demo, where nothing can be sent. */
@@ -146,7 +147,7 @@ fun ChatScreen(
       PiMark(Modifier.padding(end = 8.dp), size = 40.dp, mood = mood, waveOnStart = false)
     }
 
-    if (controls?.noProvider == true) NoProviderNotice(providerHint, onOpenProviders)
+    if (controls?.noProvider == true) NoProviderNotice(providerHint, onOpenProviders, onCheckAgain)
     else if (controls != null) ControlsBar(controls, enabled = authed && !state.ended, onOpenModels, onSetModel, onSetThinking, onCompact)
 
     Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -455,7 +456,7 @@ private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, Stri
 
 /** PiCode on the PC has no AI provider yet, so nothing can be sent. Say so before the person tries, and offer the way out. */
 @Composable
-private fun NoProviderNotice(hint: ProviderHint?, onOpenProviders: () -> Unit) {
+private fun NoProviderNotice(hint: ProviderHint?, onOpenProviders: () -> Unit, onCheckAgain: () -> Unit) {
   Column(
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp))
       .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, RoundedCornerShape(12.dp)).padding(14.dp),
@@ -468,8 +469,9 @@ private fun NoProviderNotice(hint: ProviderHint?, onOpenProviders: () -> Unit) {
       color = PiCodeColors.Muted,
     )
     Button(onClick = onOpenProviders, shape = RoundedCornerShape(10.dp)) { Text("Open provider settings on my PC") }
+    TextButton(onClick = onCheckAgain) { Text("Check again") }
     when (hint) {
-      ProviderHint.OpenedOnPc -> Text("Opened on your PC. Connect a provider there, then come back to this chat.", style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Muted)
+      ProviderHint.OpenedOnPc -> Text("Opened on your PC. Connect a provider there; this chat notices by itself.", style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Muted)
       ProviderHint.DoItOnPc -> Text("PiCode could not open it for you. On your PC, open PiCode and choose Connect a provider.", style = MaterialTheme.typography.bodySmall, color = PiCodeColors.Danger)
       null -> Unit
     }

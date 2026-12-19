@@ -2,7 +2,10 @@ package dev.picode.mobile
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.picode.mobile.ui.chat.ChatScreen
@@ -11,6 +14,10 @@ import dev.picode.mobile.ui.home.HomeScreen
 import dev.picode.mobile.ui.onboarding.OnboardingScreen
 import dev.picode.mobile.ui.pair.PairScreen
 import dev.picode.mobile.ui.sessions.SessionsScreen
+import kotlinx.coroutines.delay
+
+/** How often the chat re-checks for a model while the PC has no provider (the PC restarts pi on the first answer, ~2-3 s). */
+private const val PROVIDER_POLL_MS = 3_000L
 
 /** Which screen shows is a function of state: no back stack to get out of sync with the connection. */
 @Composable
@@ -18,6 +25,18 @@ fun App(vm: AppViewModel = viewModel()) {
   val ui by vm.ui.collectAsStateWithLifecycle()
 
   val session = ui.currentSession?.let { id -> ui.sessions.firstOrNull { it.sessionId == id } }
+
+  // Coming back to the app is the moment the person has most likely just connected a provider on the PC.
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (ui.currentSession != null) vm.refreshState() }
+  // While no provider is connected, keep asking; stops by itself once a model appears or the chat is left.
+  val waitingForProvider = ui.currentSession != null && ui.controls.noProvider
+  LaunchedEffect(ui.currentSession, waitingForProvider) {
+    while (waitingForProvider) {
+      delay(PROVIDER_POLL_MS)
+      vm.refreshState()
+    }
+  }
+
   when {
     ui.bridge != null && ui.pickingFolder ->
       FolderPickerScreen(
@@ -42,6 +61,7 @@ fun App(vm: AppViewModel = viewModel()) {
         onCompact = vm::compact,
         providerHint = ui.providerHint,
         onOpenProviders = vm::openProvidersOnPc,
+        onCheckAgain = vm::refreshState,
         onNewSession = vm::newSession,
         onSend = vm::sendPrompt,
         onAbort = vm::abort,

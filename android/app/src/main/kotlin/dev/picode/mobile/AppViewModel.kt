@@ -119,6 +119,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
   }
 
+  /**
+   * Ask pi again which model the open chat runs. A person who connects a provider on the PC never touches
+   * the phone, so the "connect a provider" notice has to notice that by itself (see [applyServer]).
+   */
+  fun refreshState() {
+    val id = _ui.value.currentSession ?: return
+    client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_state") }, id = "state:$id"))
+  }
+
   /** The model catalogue is large, so it is only fetched when the picker opens. */
   fun loadModels() {
     val id = _ui.value.currentSession ?: return

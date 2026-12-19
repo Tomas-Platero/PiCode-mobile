@@ -206,4 +206,30 @@ class SyncRulesTest {
     val hinted = UiState(providerHint = ProviderHint.OpenedOnPc)
     assertNull(hinted.applyServer(ServerMessage.SessionCreated(session("s2"))).providerHint)
   }
+
+  @Test
+  fun theProviderHintGoesAwayOnItsOwnWhenTheModelAppears() {
+    val hinted = inChat("s1").copy(
+      controls = Controls(model = ModelOption("unknown", "unknown", "unknown", false)),
+      providerHint = ProviderHint.OpenedOnPc,
+    )
+    val connected = hinted.applyServer(reply("state:s1", """{"model":{"id":"m","name":"M","provider":"nan"},"thinkingLevel":"low"}"""))
+    assertNull(connected.providerHint)
+    assertFalse(connected.controls.noProvider)
+  }
+
+  @Test
+  fun theProviderHintStaysWhileThePcStillHasNoProvider() {
+    val hinted = inChat("s1").copy(providerHint = ProviderHint.DoItOnPc)
+    val still = hinted.applyServer(reply("state:s1", """{"model":{"id":"unknown","name":"unknown","provider":"unknown"},"thinkingLevel":"off"}"""))
+    assertEquals(ProviderHint.DoItOnPc, still.providerHint)
+    assertTrue(still.controls.noProvider)
+  }
+
+  @Test
+  fun aStateAnswerOfAnotherChatNeverClearsTheHint() {
+    val hinted = inChat("s1").copy(providerHint = ProviderHint.OpenedOnPc)
+    val other = hinted.applyServer(reply("state:s2", """{"model":{"id":"m","name":"M","provider":"nan"}}""").let { ServerMessage.Response("s2", "state:s2", it.response) })
+    assertEquals(ProviderHint.OpenedOnPc, other.providerHint)
+  }
 }
