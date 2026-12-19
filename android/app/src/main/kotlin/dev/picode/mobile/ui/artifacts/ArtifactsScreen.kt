@@ -80,7 +80,6 @@ fun ArtifactsScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text("Artifacts", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text("Refresh", color = PiCodeColors.Accent) }
-      TextButton(onClick = onBack) { Text("Back", color = PiCodeColors.Muted) }
     }
     Text(
       "What PiCode made for you on your PC: images, documents, spreadsheets and more.",

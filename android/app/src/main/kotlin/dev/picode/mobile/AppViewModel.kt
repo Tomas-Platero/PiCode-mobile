@@ -212,6 +212,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   // ---- artifacts ----
 
+  /** Bottom bar: switch section without losing the connection. */
+  fun goTo(section: dev.picode.mobile.nav.Section) {
+    when (section) {
+      dev.picode.mobile.nav.Section.Artifacts -> if (!_ui.value.showArtifacts) showArtifacts()
+      dev.picode.mobile.nav.Section.Sessions -> if (_ui.value.showArtifacts) hideArtifacts()
+    }
+  }
+
   fun showArtifacts() {
     _ui.update { it.copy(showArtifacts = true, artifacts = ArtifactsState(loading = true)) }
     requestArtifacts()

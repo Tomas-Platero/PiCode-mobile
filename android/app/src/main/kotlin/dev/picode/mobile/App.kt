@@ -15,6 +15,19 @@ import dev.picode.mobile.ui.home.HomeScreen
 import dev.picode.mobile.ui.onboarding.OnboardingScreen
 import dev.picode.mobile.ui.pair.PairScreen
 import dev.picode.mobile.ui.sessions.SessionsScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.Modifier
+import dev.picode.mobile.nav.Section
+import dev.picode.mobile.nav.section
+import dev.picode.mobile.nav.showsBottomBar
+import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.ui.nav.PiBottomBar
+import dev.picode.mobile.ui.nav.barItem
 import kotlinx.coroutines.delay
 
 /** How often the chat re-checks for a model while the PC has no provider (the PC restarts pi on the first answer, ~2-3 s). */
@@ -41,6 +54,25 @@ fun App(vm: AppViewModel = viewModel()) {
     }
   }
 
+  // The bottom bar wraps the main screens only; chats, the folder picker and full-screen files own the whole window.
+  if (ui.showsBottomBar) {
+    Column(Modifier.fillMaxSize()) {
+      // The bar already sits above the system navigation area, so the screen above it must not pad for it twice.
+      Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Screens(vm, ui, session) }
+      val sections = Section.entries
+      PiBottomBar(
+        items = sections.map { it.barItem() },
+        selected = sections.indexOf(ui.section),
+        onSelect = { vm.goTo(sections[it]) },
+      )
+    }
+  } else {
+    Screens(vm, ui, session)
+  }
+}
+
+@Composable
+private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
   when {
     ui.bridge != null && ui.pickingFolder ->
       FolderPickerScreen(
@@ -97,7 +129,6 @@ fun App(vm: AppViewModel = viewModel()) {
         onOpen = vm::openSession,
         onResume = vm::resume,
         onNew = vm::newSession,
-        onArtifacts = vm::showArtifacts,
         onUnpair = vm::unpair,
       )
     !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)

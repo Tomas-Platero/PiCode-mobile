@@ -1,0 +1,100 @@
+package dev.picode.mobile.ui.nav
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.picode.mobile.nav.Section
+import dev.picode.mobile.ui.theme.PiCodeColors
+
+/** One destination of the bar: any number of them fit, each is an icon over a short label. */
+data class BarItem(val label: String, val icon: DrawScope.(Color) -> Unit)
+
+fun Section.barItem() = BarItem(label, if (this == Section.Sessions) ({ c -> chatIcon(c) }) else ({ c -> fileIcon(c) }))
+
+@Composable
+fun PiBottomBar(items: List<BarItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+  Column(modifier.fillMaxWidth().background(PiCodeColors.Sidebar).navigationBarsPadding()) {
+    HorizontalDivider(color = PiCodeColors.Border)
+    Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+      items.forEachIndexed { index, item -> BarButton(item, active = index == selected, onClick = { onSelect(index) }) }
+    }
+  }
+}
+
+@Composable
+private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Unit) {
+  val color = if (active) PiCodeColors.Accent else PiCodeColors.Muted
+  Column(
+    Modifier
+      .weight(1f)
+      .height(64.dp)
+      .clickable(onClick = onClick)
+      .semantics {
+        role = Role.Tab
+        selected = active
+        contentDescription = item.label
+      },
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Canvas(Modifier.size(24.dp)) { item.icon(this, color) }
+    Text(item.label, color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+  }
+}
+
+private fun stroke(w: Float) = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/** A speech bubble. */
+private fun DrawScope.chatIcon(c: Color) {
+  val u = size.minDimension / 24f
+  val p = Path().apply {
+    moveTo(5 * u, 4 * u); lineTo(19 * u, 4 * u); quadraticTo(21 * u, 4 * u, 21 * u, 6 * u)
+    lineTo(21 * u, 14 * u); quadraticTo(21 * u, 16 * u, 19 * u, 16 * u)
+    lineTo(11 * u, 16 * u); lineTo(6 * u, 20.5f * u); lineTo(6 * u, 16 * u)
+    lineTo(5 * u, 16 * u); quadraticTo(3 * u, 16 * u, 3 * u, 14 * u)
+    lineTo(3 * u, 6 * u); quadraticTo(3 * u, 4 * u, 5 * u, 4 * u); close()
+  }
+  drawPath(p, c, style = stroke(1.8f * u))
+}
+
+/** A sheet with a folded corner and two lines of text. */
+private fun DrawScope.fileIcon(c: Color) {
+  val u = size.minDimension / 24f
+  val p = Path().apply {
+    moveTo(6 * u, 3 * u); lineTo(14 * u, 3 * u); lineTo(19 * u, 8 * u); lineTo(19 * u, 20 * u)
+    quadraticTo(19 * u, 21 * u, 18 * u, 21 * u); lineTo(6 * u, 21 * u)
+    quadraticTo(5 * u, 21 * u, 5 * u, 20 * u); lineTo(5 * u, 4 * u); quadraticTo(5 * u, 3 * u, 6 * u, 3 * u); close()
+    moveTo(14 * u, 3 * u); lineTo(14 * u, 8 * u); lineTo(19 * u, 8 * u)
+  }
+  drawPath(p, c, style = stroke(1.8f * u))
+  drawLine(c, Offset(8.5f * u, 13 * u), Offset(15.5f * u, 13 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
+  drawLine(c, Offset(8.5f * u, 17 * u), Offset(13 * u, 17 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
+}
