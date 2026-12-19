@@ -10,6 +10,7 @@ import {
   parseClientMessage,
   type ClientMessage,
   type ServerMessage,
+  type HostAction,
 } from "./protocol.ts";
 import type { SessionManager } from "./session-manager.ts";
 import type { Session } from "./session.ts";
@@ -26,6 +27,8 @@ export interface BridgeServerOptions {
   authDeadlineMs?: number;
   /** How often live connections are re-checked against the device store (revocation). */
   revalidateMs?: number;
+  /** Lets PiCode on the PC act on a phone's request (for example open its provider settings). Return whether it did. */
+  onHostAction?: (action: HostAction) => boolean | Promise<boolean>;
   /** Ping interval; a device that misses a whole round without answering is dropped. */
   heartbeatMs?: number;
 }
@@ -175,6 +178,11 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
             ...(cancelled !== undefined ? { cancelled } : {}),
           });
           session.announceApprovalResolved(id);
+          break;
+        }
+        case "host_action": {
+          const handled = options.onHostAction ? await options.onHostAction(message.action) : false;
+          send({ type: "host_action_result", action: message.action, handled });
           break;
         }
         case "close_session":

@@ -502,3 +502,51 @@ test("resuming refuses unknown ids, ids of other folders and anything that is no
     c.ws.close();
   }
 });
+
+test("host_action open_providers is handed to the host and the answer says whether it was handled", async () => {
+  const seen: string[] = [];
+  const own = await startBridgeServer({
+    host: "127.0.0.1",
+    port: 0,
+    manager,
+    auth,
+    onHostAction: (action) => {
+      seen.push(action);
+      return true;
+    },
+  });
+  const c = await connect({ port: own.port });
+  c.send({ type: "host_action", action: "open_providers" });
+  const result = await c.waitFor((m) => m.type === "host_action_result");
+  assert.deepEqual({ action: result.action, handled: result.handled }, { action: "open_providers", handled: true });
+  assert.deepEqual(seen, ["open_providers"]);
+  c.ws.close();
+  await own.close();
+});
+
+test("a bridge without a host hook answers handled:false instead of pretending", async () => {
+  const c = await connect();
+  c.send({ type: "host_action", action: "open_providers" });
+  const result = await c.waitFor((m) => m.type === "host_action_result");
+  assert.equal(result.handled, false);
+  c.ws.close();
+});
+
+test("host actions outside the allowlist are refused and never reach the host", async () => {
+  const seen: string[] = [];
+  const own = await startBridgeServer({ host: "127.0.0.1", port: 0, manager, auth, onHostAction: (a) => (seen.push(a), true) });
+  const c = await connect({ port: own.port });
+  c.send({ type: "host_action", action: "run_command" });
+  const error = await c.waitFor((m) => m.type === "error");
+  assert.match(error.message, /action/);
+  assert.deepEqual(seen, []);
+  c.ws.close();
+  await own.close();
+});
+
+test("host_action needs authentication like every other message", async () => {
+  const c = await connect({ raw: true });
+  await c.waitFor((m) => m.type === "hello");
+  c.send({ type: "host_action", action: "open_providers" });
+  assert.equal((await c.closed).code, 4401);
+});

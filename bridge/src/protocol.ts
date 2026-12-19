@@ -63,6 +63,10 @@ export interface SessionInfo {
 /** Messages accepted before the connection is authenticated. Everything else is refused. */
 export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(["pair", "auth"]);
 
+/** Things the phone may ask the PC's PiCode to do for it. A closed list: the phone never sends a command. */
+export const HOST_ACTIONS = ["open_providers"] as const;
+export type HostAction = (typeof HOST_ACTIONS)[number];
+
 export type ClientMessage =
   | { type: "pair"; code: string; deviceName: string }
   | { type: "auth"; deviceId: string; token: string }
@@ -78,7 +82,8 @@ export type ClientMessage =
       sessionId: string;
       response: { id: string; value?: unknown; confirmed?: boolean; cancelled?: boolean };
     }
-  | { type: "close_session"; sessionId: string };
+  | { type: "close_session"; sessionId: string }
+  | { type: "host_action"; action: HostAction };
 
 export type ServerMessage =
   | { type: "hello"; protocol: number }
@@ -93,6 +98,8 @@ export type ServerMessage =
   | { type: "event"; sessionId: string; seq: number; event: JsonObject }
   | { type: "response"; sessionId: string; id?: string; response: JsonObject }
   | { type: "session_closed"; sessionId: string }
+  /** `handled` false: this bridge has no PiCode window to act (the standalone bridge); tell the person to do it on the PC. */
+  | { type: "host_action_result"; action: HostAction; handled: boolean }
   /** Pushed to every authenticated device when a session starts/stops running or exits. */
   | { type: "session_updated"; session: SessionInfo }
   /** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
@@ -172,6 +179,10 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
         sessionId,
         response: { id: r.id, value: r.value, confirmed: r.confirmed, cancelled: r.cancelled },
       };
+    }
+    case "host_action": {
+      const action = HOST_ACTIONS.find((candidate) => candidate === value.action);
+      return action ? { type: "host_action", action } : "unknown host action";
     }
     default:
       return `unknown message type: ${value.type}`;
