@@ -126,11 +126,11 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       SettingsScreen(
         link = when {
           ui.link !is LinkState.Connected || !ui.authed -> LinkKind.Off
-          ui.bridge!!.relay != null -> LinkKind.Away
+          ui.bridge!!.tunnel -> LinkKind.Away
           else -> LinkKind.Direct
         },
-        // Through the relay the host is the relay's, which means nothing to the person.
-        pcName = ui.bridge!!.host.takeIf { ui.bridge!!.relay == null },
+        // Through the tunnel the host is a generated public name the person never chose.
+        pcName = ui.bridge!!.host.takeIf { !ui.bridge!!.tunnel },
         animations = ui.animations,
         onAnimations = vm::setAnimations,
         onPairAgain = { vm.showPair(true) },

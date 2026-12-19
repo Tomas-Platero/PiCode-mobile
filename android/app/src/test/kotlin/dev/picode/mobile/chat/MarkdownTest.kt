@@ -104,10 +104,10 @@ class MarkdownTest {
 
   @Test
   fun aPipeTableBecomesATableBlock() {
-    val table = parseMarkdown("| Item | State |\n|---|---|\n| Relay | ok |\n| Phone | **paired** |").single() as TableBlock
+    val table = parseMarkdown("| Item | State |\n|---|---|\n| Tunnel | ok |\n| Phone | **paired** |").single() as TableBlock
     assertEquals(listOf("Item", "State"), table.header.map(::cell))
     assertEquals(2, table.rows.size)
-    assertEquals(listOf("Relay", "ok"), table.rows[0].map(::cell))
+    assertEquals(listOf("Tunnel", "ok"), table.rows[0].map(::cell))
     assertTrue(table.rows[1][1].single().bold)
   }
 

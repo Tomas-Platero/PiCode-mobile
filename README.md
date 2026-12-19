@@ -47,4 +47,4 @@ node src/main.ts devices list             # paired phones
 node src/main.ts devices revoke <id>      # cut a phone off
 ```
 
-The bridge is always WSS + authenticated. The phone pins the certificate fingerprint from the QR; there is no unauthenticated mode.
+The bridge is always WSS + authenticated. On the local network the phone pins the certificate fingerprint from the QR (`picode://pair?host=&port=&code=&fp=`); there is no unauthenticated mode. Away from home the QR can carry an OpenTunnel hostname (`picode://pair?tunnel=<hostname>&code=`): the phone connects to `wss://<hostname>/` on 443 with normal system TLS (the tunnel client terminates TLS on the PC with a public certificate), so there is no certificate pinning or app-layer encryption in that mode.

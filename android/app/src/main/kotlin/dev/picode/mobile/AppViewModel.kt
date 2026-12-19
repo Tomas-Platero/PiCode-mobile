@@ -20,7 +20,6 @@ import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
-import dev.picode.mobile.net.RelayCrypto
 import dev.picode.mobile.net.Target
 import dev.picode.mobile.protocol.ClientMessages
 import dev.picode.mobile.chat.Controls
@@ -80,14 +79,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     pendingPair = payload
     _ui.update { it.copy(pairing = true, error = null) }
-    val target = payload.relay?.let { route -> RelayCrypto.decodeKey(route.key)?.let { Target.Relay(payload.host, route.room, it) } }
-      ?: Target.Direct(payload.host, payload.port, payload.fingerprint).takeIf { payload.relay == null }
-    if (target == null) {
-      pendingPair = null
-      _ui.update { it.copy(pairing = false, error = "That is not a PiCode pairing code.") }
-      return
-    }
-    connect(target)
+    connect(
+      if (payload.tunnel) Target.Tunnel(payload.host)
+      else Target.Direct(payload.host, payload.port, payload.fingerprint),
+    )
   }
 
   /**
@@ -423,7 +418,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       }
       is ServerMessage.Paired -> {
         val pending = pendingPair ?: return
-        val bridge = PairedBridge(pending.host, pending.port, pending.fingerprint, message.deviceId, message.token, pending.relay)
+        val bridge = PairedBridge(pending.host, pending.port, pending.fingerprint, message.deviceId, message.token, pending.tunnel)
         store.save(bridge)
         pendingPair = null
         _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, error = null) }

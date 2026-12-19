@@ -13,6 +13,7 @@ class PairingUriTest {
   fun parsesAValidUri() {
     val payload = PairingUri.parse("picode://pair?host=100.64.0.7&port=8787&code=ABCDEFGHJK&fp=$fp")
     assertEquals(PairingPayload("100.64.0.7", 8787, "ABCDEFGHJK", fp), payload)
+    assertFalse(payload!!.tunnel)
   }
 
   @Test
@@ -45,40 +46,44 @@ class PairingUriTest {
     assertFalse(text.contains("SECRETCODE"))
   }
 
-  private val relayKey = "A".repeat(43)
-
   @Test
-  fun parsesARelayUri() {
-    val payload = PairingUri.parse("picode://pair?relay=picode-relay.acme.workers.dev&room=room-abcdefghijklmnopqrstuv&key=$relayKey&code=123456")
-    assertEquals("picode-relay.acme.workers.dev", payload?.host)
-    assertEquals(443, payload?.port)
-    assertEquals("123456", payload?.code)
-    assertEquals(RelayRoute("room-abcdefghijklmnopqrstuv", relayKey), payload?.relay)
+  fun parsesAnOpenTunnelUri() {
+    val payload = PairingUri.parse("picode://pair?tunnel=qbfk5ro4l7zy.opentunnel.xyz&code=123456")
+    assertEquals(
+      PairingPayload("qbfk5ro4l7zy.opentunnel.xyz", 443, "123456", fingerprint = "", tunnel = true),
+      payload,
+    )
   }
 
   @Test
-  fun aDirectUriHasNoRelayRoute() {
-    assertNull(PairingUri.parse("picode://pair?host=h&port=1&code=c&fp=$fp")?.relay)
+  fun aDirectUriIsNotATunnel() {
+    assertFalse(PairingUri.parse("picode://pair?host=h&port=1&code=c&fp=$fp")!!.tunnel)
   }
 
   @Test
-  fun rejectsMalformedRelayUris() {
+  fun rejectsMalformedTunnelUris() {
+    assertNull(PairingUri.parse("picode://pair?tunnel=https://evil.example/x&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=h.dev/path&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=h.dev:443&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=h%2Fdev&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=-h.dev&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=h.dev-&code=c"))
+    assertNull(PairingUri.parse("picode://pair?tunnel=h.dev")) // no code
+    assertNull(PairingUri.parse("picode://pair?tunnel=h.dev&code=")) // blank code
+  }
+
+  @Test
+  fun rejectsTheRetiredCloudflareRelayForm() {
     val room = "room-abcdefghijklmnopqrstuv"
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room&code=c")) // no key
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room&key=short&code=c"))
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room&key=${relayKey}A&code=c"))
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=short&key=$relayKey&code=c"))
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room!!&key=$relayKey&code=c"))
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&key=$relayKey&code=c")) // no room
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room&key=$relayKey")) // no code
-    assertNull(PairingUri.parse("picode://pair?relay=https://evil.example/x&room=$room&key=$relayKey&code=c"))
-    assertNull(PairingUri.parse("picode://pair?relay=h.dev/path&room=$room&key=$relayKey&code=c"))
+    val key = "A".repeat(43)
+    assertNull(PairingUri.parse("picode://pair?relay=h.dev&room=$room&key=$key&code=c"))
+    assertNull(PairingUri.parse("picode://pair?relay=h.dev&code=c"))
   }
 
   @Test
-  fun theRelayKeyAndTheCodeNeverAppearInToString() {
-    val payload = PairingUri.parse("picode://pair?relay=h.dev&room=room-abcdefghijklmnopqrstuv&key=${"B".repeat(43)}&code=SECRETCODE")
+  fun theTunnelCodeNeverAppearsInToString() {
+    val payload = PairingUri.parse("picode://pair?tunnel=h.dev&code=SECRETCODE")
     assertFalse(payload.toString().contains("SECRETCODE"))
-    assertFalse(payload.toString().contains("B".repeat(43)))
   }
 }

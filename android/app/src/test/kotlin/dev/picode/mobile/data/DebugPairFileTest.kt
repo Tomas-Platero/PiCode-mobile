@@ -15,8 +15,8 @@ class DebugPairFileTest {
 
   @Test
   fun readsTheLinkAndDeletesTheFile() {
-    write("  picode://pair?relay=h.dev&room=r&key=k&code=1\n")
-    assertEquals("picode://pair?relay=h.dev&room=r&key=k&code=1", DebugPairFile.take(tmp.root))
+    write("  picode://pair?tunnel=h.dev&code=1\n")
+    assertEquals("picode://pair?tunnel=h.dev&code=1", DebugPairFile.take(tmp.root))
     assertFalse(File(tmp.root, DebugPairFile.NAME).exists())
   }
 

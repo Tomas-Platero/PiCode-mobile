@@ -36,6 +36,3 @@ google-services.json
 
 # Node
 node_modules/
-
-# relay
-relay/.wrangler/

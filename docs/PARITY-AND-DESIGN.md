@@ -103,7 +103,7 @@ Deliberately **not** copied, with reasons: Claude's connectors, memory, web sear
 | F | Settings, light theme, offline cache, search, share, accessibility pass | Works offline for history; light and dark both pass contrast |
 | G | Push notifications | Phone buzzes when an approval is pending |
 | H | Multi-PC, shortcuts, tablet layout | Two PCs paired |
-| P | Free/Pro: `Entitlements`, Play Billing, paywall, server-side token check for relay features (section 7) | A free build locks Pro keys gracefully; a test purchase unlocks them |
+| P | Free/Pro: `Entitlements`, Play Billing, paywall, server-side token check for tunnel and push features (section 7) | A free build locks Pro keys gracefully; a test purchase unlocks them |
 
 Bridge work needed along the way (each with tests against recorded streams): list allowed folders, list stored
 sessions and their history, `git diff` and file read (read-only, allowlisted), push hook.
@@ -164,8 +164,8 @@ money to run.
 | Control | Default model, basic thinking level | Model picker with per-session presets, saved modes |
 | Attachments | Photos | Camera, files, bigger limits, voice dictation |
 | Changes | Per-turn changed-files summary | Full diff viewer and file viewer |
-| Notifications | Local notification while the app runs in the background | Push when the app is closed ("needs approval", "run finished") through a relay |
-| Away from home | Same Wi-Fi / Tailscale | Optional hosted relay (no VPN needed) |
+| Notifications | Local notification while the app runs in the background | Push when the app is closed ("needs approval", "run finished") through a hosted push service |
+| Away from home | Same Wi-Fi / Tailscale | OpenTunnel link (no VPN needed) |
 | Look | Dark + light | Extra PiCode themes (Neon Minimal, Slate, Sepia, Synthwave), Pi skins |
 | Widgets/shortcuts | Basic | Home-screen widget, quick shortcuts |
 
@@ -176,11 +176,11 @@ after the free experience is solid.
 
 Honest caveats:
 - Without a server, client-side gating is an honour system and the repository is public, so anyone can build the app
-  with Pro unlocked. That is acceptable for convenience features. Features that cost real money to run (push relay,
-  hosted relay) are enforced on the server side by validating the Play purchase token, which also makes them the
+  with Pro unlocked. That is acceptable for convenience features. Features that cost real money to run (push service,
+  tunnel hosting) are enforced on the server side by validating the Play purchase token, which also makes them the
   natural core of Pro.
 - Store listing needs a privacy policy, the Play data-safety form, and a clear statement that the app talks only to
-  the user's own PC unless the relay is enabled.
+  the user's own PC unless an away-from-home tunnel is paired.
 
 ## 8. Risks
 
