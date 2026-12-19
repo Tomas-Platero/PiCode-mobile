@@ -203,7 +203,7 @@ fun ComposerToolbar(
     ToolButton(
       emoji = "🕒",
       label = stringResource(R.string.schedule_title),
-      enabled = enabled && (draft.isNotBlank() || hasAttachments),
+      enabled = enabled,
       onClick = onSchedule,
     )
     ToolButton(
