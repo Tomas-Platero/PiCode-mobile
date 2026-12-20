@@ -31,7 +31,7 @@
     <string name="file_default_name">Файл</string>
     <string name="session_default_name">Сеанс</string>
     <string name="project_none">Без проекта</string>
-    <string name="home_tagline">PiCode на вашем ПК, прямо в телефоне.</string>
+    <string name="home_tagline">Общайтесь с PiCode на ПК с телефона.</string>
     <string name="home_pair">Связать с компьютером</string>
     <string name="pair_title">Свяжите с компьютером</string>
     <string name="pair_hint">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Подключить телефон». Затем наведите телефон на QR-код.</string>

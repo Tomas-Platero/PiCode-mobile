@@ -31,7 +31,7 @@
     <string name="file_default_name">Archivo</string>
     <string name="session_default_name">Sesión</string>
     <string name="project_none">Sin proyecto</string>
-    <string name="home_tagline">PiCode en tu PC, desde tu móvil.</string>
+    <string name="home_tagline">Habla con PiCode en tu PC desde el móvil.</string>
     <string name="home_pair">Emparejar con tu PC</string>
     <string name="pair_title">Empareja con tu PC</string>
     <string name="pair_hint">En PiCode, entra en Ajustes > Remote Mobile y elige Emparejar un teléfono. Luego apunta el móvil al código QR.</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Leído</string>
     <string name="tool_wrote">Escrito</string>
     <string name="tool_edited">Editado</string>
-    <string name="chat_bridge_stopped">Tu PC ha dejado de compartir con tu móvil. Se volverá a conectar cuando vuelvas a activarlo.</string>
+    <string name="chat_bridge_stopped">Tu PC ha dejado de compartir con tu móvil. Se reconectará cuando lo vuelvas a activar en el PC.</string>
     <string name="chat_offline">Sin conexión. Reconectando…</string>
     <string name="controls_model">Modelo</string>
     <string name="controls_thinking_chip">Razonamiento: %1$s</string>

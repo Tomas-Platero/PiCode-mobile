@@ -31,7 +31,7 @@
     <string name="file_default_name">ファイル</string>
     <string name="session_default_name">セッション</string>
     <string name="project_none">プロジェクトなし</string>
-    <string name="home_tagline">パソコンの PiCode を、スマートフォンから。</string>
+    <string name="home_tagline">スマートフォンから、パソコンの PiCode と話せます。</string>
     <string name="home_pair">PC とペアリング</string>
     <string name="pair_title">PC とペアリング</string>
     <string name="pair_hint">PC の PiCode で Remote Mobile を開き、スマートフォンをペアリング を選んでください。スマホを QR コードに向けます。</string>
@@ -294,7 +294,7 @@
   <string name="settings_privacy_policy">プライバシーポリシー</string>
   <string name="settings_privacy_policy_hint">PiCode がデータをどのように扱うか</string>
   <string name="settings_support">サポート</string>
-  <string name="settings_support_hint">GitHub でバグを報告するか質問する</string>
+  <string name="settings_support_hint">GitHub でバグの報告や質問ができます</string>
   <string name="settings_telemetry">匿名の使用データを共有</string>
   <string name="settings_telemetry_hint">アプリのバージョン、言語、使っている機能を共有します。チャット、メッセージ、ファイル、個人データは送りません。</string>
   <string name="notifications_channel_name">セッションの更新</string>

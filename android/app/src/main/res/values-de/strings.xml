@@ -31,7 +31,7 @@
     <string name="file_default_name">Datei</string>
     <string name="session_default_name">Sitzung</string>
     <string name="project_none">Kein Projekt</string>
-    <string name="home_tagline">PiCode auf deinem PC, jetzt auf deinem Handy.</string>
+    <string name="home_tagline">Sprich von deinem Handy aus mit PiCode auf deinem PC.</string>
     <string name="home_pair">Mit deinem PC koppeln</string>
     <string name="pair_title">Mit deinem PC koppeln</string>
     <string name="pair_hint">Öffne in PiCode auf deinem PC „Remote Mobile“ und wähle „Handy koppeln“. Richte dann dein Handy auf den QR-Code.</string>

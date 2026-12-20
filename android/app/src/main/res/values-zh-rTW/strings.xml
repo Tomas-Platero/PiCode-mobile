@@ -31,7 +31,7 @@
     <string name="file_default_name">檔案</string>
     <string name="session_default_name">工作階段</string>
     <string name="project_none">沒有專案</string>
-    <string name="home_tagline">電腦上的 PiCode，手機上也能用。</string>
+    <string name="home_tagline">在手機上和電腦上的 PiCode 聊天。</string>
     <string name="home_pair">與電腦配對</string>
     <string name="pair_title">與電腦配對</string>
     <string name="pair_hint">在電腦上的 PiCode 中開啟 Remote Mobile，選擇「配對手機」，然後把鏡頭對準 QR 碼。</string>

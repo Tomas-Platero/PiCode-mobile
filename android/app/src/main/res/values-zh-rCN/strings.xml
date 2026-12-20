@@ -31,7 +31,7 @@
     <string name="file_default_name">文件</string>
     <string name="session_default_name">会话</string>
     <string name="project_none">无项目</string>
-    <string name="home_tagline">电脑上的 PiCode，手机上也能用。</string>
+    <string name="home_tagline">在手机上跟电脑上的 PiCode 聊天。</string>
     <string name="home_pair">与电脑配对</string>
     <string name="pair_title">与电脑配对</string>
     <string name="pair_hint">在电脑上的 PiCode 中打开 Remote Mobile，选择“配对手机”，然后把手机对准二维码。</string>

@@ -31,7 +31,7 @@
     <string name="file_default_name">Soubor</string>
     <string name="session_default_name">Relace</string>
     <string name="project_none">Bez projektu</string>
-    <string name="home_tagline">PiCode na vašem PC, přímo v telefonu.</string>
+    <string name="home_tagline">Mluvte s PiCode na PC z telefonu.</string>
     <string name="home_pair">Spárovat s počítačem</string>
     <string name="pair_title">Spárujte s počítačem</string>
     <string name="pair_hint">Na PC otevřete PiCode, přejděte do Nastavení > Remote Mobile a zvolte Spárovat telefon. Pak namířte telefon na QR kód.</string>

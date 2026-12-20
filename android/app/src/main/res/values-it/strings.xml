@@ -31,7 +31,7 @@
     <string name="file_default_name">File</string>
     <string name="session_default_name">Sessione</string>
     <string name="project_none">Nessun progetto</string>
-    <string name="home_tagline">PiCode sul tuo PC, dal tuo telefono.</string>
+    <string name="home_tagline">Parla con PiCode sul tuo PC dal telefono.</string>
     <string name="home_pair">Abbina al tuo PC</string>
     <string name="pair_title">Abbina il tuo PC</string>
     <string name="pair_hint">In PiCode sul PC apri Remote Mobile e scegli Abbina un telefono. Poi inquadra il codice QR con il telefono.</string>

@@ -31,7 +31,7 @@
     <string name="file_default_name">Fichier</string>
     <string name="session_default_name">Session</string>
     <string name="project_none">Aucun projet</string>
-    <string name="home_tagline">PiCode sur votre PC, depuis votre téléphone.</string>
+    <string name="home_tagline">Parlez à PiCode sur votre PC depuis votre téléphone.</string>
     <string name="home_pair">Appairer avec votre PC</string>
     <string name="pair_title">Appairez votre PC</string>
     <string name="pair_hint">Dans PiCode sur votre PC, ouvrez Remote Mobile et choisissez Appairer un téléphone. Pointez ensuite votre téléphone vers le code QR.</string>

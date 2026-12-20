@@ -31,7 +31,7 @@
     <string name="file_default_name">Dosya</string>
     <string name="session_default_name">Oturum</string>
     <string name="project_none">Proje yok</string>
-    <string name="home_tagline">PiCode bilgisayarınızda, artık telefonunuzda.</string>
+    <string name="home_tagline">Bilgisayarınızdaki PiCode ile telefonunuzdan konuşun.</string>
     <string name="home_pair">Bilgisayarınızla eşleştir</string>
     <string name="pair_title">Bilgisayarınızla eşleştir</string>
     <string name="pair_hint">PC\'de PiCode\'u açın, Ayarlar > Remote Mobile bölümüne gidin ve Telefon eşleştir\'i seçin. Sonra telefonunuzu QR koda doğrultun.</string>

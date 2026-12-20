@@ -32,7 +32,7 @@
     <string name="file_default_name">File</string>
     <string name="session_default_name">Session</string>
     <string name="project_none">No project</string>
-    <string name="home_tagline">PiCode on your PC, from your phone.</string>
+    <string name="home_tagline">Talk to PiCode on your PC from your phone.</string>
     <string name="home_pair">Pair with your PC</string>
     <string name="pair_title">Pair with your PC</string>
     <string name="pair_hint">In PiCode on your PC, open Remote Mobile and choose Pair a phone. Then point your phone at the QR code.</string>

@@ -31,7 +31,7 @@
     <string name="file_default_name">Arquivo</string>
     <string name="session_default_name">Sessão</string>
     <string name="project_none">Sem projeto</string>
-    <string name="home_tagline">O PiCode no seu PC, direto do celular.</string>
+    <string name="home_tagline">Fale com o PiCode no seu PC pelo celular.</string>
     <string name="home_pair">Parear com o seu PC</string>
     <string name="pair_title">Pareie com o seu PC</string>
     <string name="pair_hint">No PiCode do seu PC, abra Remote Mobile e escolha Parear um celular. Depois aponte o celular para o código QR.</string>
