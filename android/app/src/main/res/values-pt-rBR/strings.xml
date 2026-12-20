@@ -325,7 +325,7 @@
   <string name="settings_from_pc">Esses padrões vêm do PiCode no seu PC.</string>
   <string name="settings_pc_defaults">Padrão do PiCode</string>
   <string name="new_session_defaults">As novas sessões começam com</string>
-  <string name="new_session_plan">Modo de planejamento</string>
+  <string name="new_session_plan">Modo plano</string>
   <string name="new_session_reasoning">Raciocínio</string>
   <string name="settings_voice_pc_off">A entrada de voz está desativada no PiCode no seu PC.</string>
   <string name="settings_voice_language_pc">Definido no PC: %1$s</string>
@@ -353,7 +353,7 @@
   <string name="whats_new_projects_body">As sessões e conversas anteriores acompanham o projeto aberto no PiCode. Se mudar de pasta no PC, o celular muda na hora.</string>
   <string name="whats_new_updates_title">Atualize pelo app</string>
   <string name="whats_new_updates_body">Quando sair uma nova versão, você pode baixá-la e instalá-la em Configurações > Sobre. O PiCode confere se o download é autêntico antes de instalar.</string>
-  <string name="whats_new_page_title">Novidades integradas</string>
+  <string name="whats_new_page_title">Novidades no app</string>
   <string name="whats_new_page_body">Esta página aparece uma vez depois de atualizar e fica sempre em Configurações.</string>
   <string name="update_err_check">Não foi possível procurar uma nova versão. Tente de novo em instantes.</string>
   <string name="update_err_download">Não foi possível baixar a atualização. Tente de novo em instantes.</string>

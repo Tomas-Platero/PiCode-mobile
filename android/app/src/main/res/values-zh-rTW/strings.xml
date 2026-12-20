@@ -273,11 +273,11 @@
     <string name="schedule_loading">正在載入排程訊息…</string>
     <string name="schedule_none">沒有排程訊息。</string>
     <string name="schedule_added">訊息已排程。</string>
-  <string name="settings_theme">主題</string>
+  <string name="settings_theme">佈景主題</string>
   <string name="settings_theme_dark">深色</string>
   <string name="settings_theme_light">淺色</string>
   <string name="settings_theme_system">跟隨系統</string>
-  <string name="settings_theme_hint">淺色和深色主題與電腦上的 PiCode 一致。「系統」跟隨手機設定。</string>
+  <string name="settings_theme_hint">淺色和深色佈景主題與電腦上的 PiCode 一致。「系統」跟隨手機設定。</string>
   <string name="settings_voice">語音</string>
   <string name="settings_voice_input">語音聽寫</string>
   <string name="settings_voice_hint">對手機說話，電腦會把它變成文字。關閉後會隱藏麥克風。</string>
@@ -343,7 +343,7 @@
   <string name="whats_new_projects_body">工作階段與先前的聊天會跟隨你在 PiCode 中開啟的專案。在電腦上換了資料夾，手機也會馬上切換。</string>
   <string name="whats_new_updates_title">在應用程式裡更新</string>
   <string name="whats_new_updates_body">有新版本時，可以在 設定 > 關於 中下載並安裝。安裝前，PiCode 會確認下載的檔案是正版。</string>
-  <string name="whats_new_page_title">新內容就在應用程式裡</string>
+  <string name="whats_new_page_title">應用程式裡的新內容</string>
   <string name="whats_new_page_body">更新後這裡會顯示一次，之後也能隨時在設定裡回看。</string>
   <string name="update_err_check">檢查新版本時出了點問題，請稍後再試。</string>
   <string name="update_err_download">更新沒能下載成功，請稍後再試。</string>

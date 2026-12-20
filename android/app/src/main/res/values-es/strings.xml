@@ -353,7 +353,7 @@
   <string name="whats_new_projects_body">Las sesiones y los chats anteriores siguen al proyecto que tienes abierto en PiCode. Si cambias de carpeta en el PC, el móvil cambia al instante.</string>
   <string name="whats_new_updates_title">Actualiza desde la app</string>
   <string name="whats_new_updates_body">Cuando sale una versión nueva, puedes descargarla e instalarla desde Ajustes > Acerca de. PiCode comprueba que la descarga es auténtica antes de instalarla.</string>
-  <string name="whats_new_page_title">Novedades integradas</string>
+  <string name="whats_new_page_title">Novedades en la app</string>
   <string name="whats_new_page_body">Esta página aparece una vez después de actualizar y la tienes siempre en Ajustes.</string>
   <string name="update_err_check">No se ha podido buscar una versión nueva. Inténtalo de nuevo en un momento.</string>
   <string name="update_err_download">No se ha podido descargar la actualización. Inténtalo de nuevo en un momento.</string>

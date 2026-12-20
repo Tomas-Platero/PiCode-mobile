@@ -122,14 +122,14 @@ Android app (Kotlin/Compose)  <--WSS/JSON-->  Bridge (Node/TS, on PC)  <--JSONL 
 - **Bridge** (`bridge/`, TypeScript): one `pi --mode rpc` child process per session; owns process lifecycle, event fan-out to N clients, replay buffer (so a reconnecting phone catches up using `get_entries since`), pairing, auth, folder allowlist, git diff endpoint.
 - **App** (`app/`, Kotlin + Jetpack Compose, MVVM/clean layers; OkHttp WebSocket; Room for cached sessions; DataStore for pairing).
 - **Protocol** (`protocol/`): app<->bridge messages are a thin envelope over Pi's RPC (`{sessionId, seq, kind: command|event|ui_request|ui_response}`) so the bridge stays mostly a transparent proxy and new Pi features need no app/bridge change. `seq` enables resume.
-- **Connectivity:** Phase 1 = Tailscale or same LAN (zero infra). Away from home = OpenTunnel tunnel (public hostname on 443, system TLS, no Worker to deploy).
+- **Connectivity:** Same LAN (zero infra). Away from home = OpenTunnel tunnel (public hostname on 443, system TLS, no Worker to deploy).
 
 ## 3. Security
 - Pairing: bridge prints QR with `{host, port, one-time code, cert fingerprint}`; code is single-use, expires in ~2 min; app exchanges it for a device token (stored in Android Keystore).
-- Transport: WSS with a self-signed cert pinned via the QR fingerprint (works on LAN); on Tailscale also WireGuard-encrypted; through OpenTunnel, WSS on 443 with a public certificate validated by the system trust store.
+- Transport: WSS with a self-signed cert pinned via the QR fingerprint (works on LAN); through OpenTunnel, WSS on 443 with a public certificate validated by the system trust store.
 - Short-lived access tokens refreshed with the device token; per-device revoke (`bridge devices revoke`).
 - Folder allowlist; no "bypass permissions" mode selectable from the phone; shell tool approvals always forwarded.
-- Bridge binds to Tailscale/LAN interface only, never 0.0.0.0 by default.
+- Bridge binds to a specific LAN interface only, never 0.0.0.0 by default.
 
 ## 4. Phases
 
@@ -157,5 +157,5 @@ Android app (Kotlin/Compose)  <--WSS/JSON-->  Bridge (Node/TS, on PC)  <--JSONL 
 
 ## 7. Open questions
 1. Target = `pi` agent CLI (assumed) or the PiCode editor's agents window?
-2. Connectivity for v1: Tailscale/LAN direct with pinned TLS, or OpenTunnel away from home with system TLS.
+2. Connectivity for v1: LAN direct with pinned TLS, or OpenTunnel away from home with system TLS.
 3. App stack: native Kotlin/Compose (recommended) vs. React Native/Expo (shares TS types with bridge).

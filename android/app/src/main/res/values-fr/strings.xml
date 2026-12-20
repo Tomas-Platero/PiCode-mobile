@@ -353,7 +353,7 @@
   <string name="whats_new_projects_body">Les sessions et les chats précédents suivent le projet ouvert dans PiCode. Changez de dossier sur votre PC et le téléphone bascule aussitôt.</string>
   <string name="whats_new_updates_title">Mettez à jour depuis l\'appli</string>
   <string name="whats_new_updates_body">Quand une nouvelle version sort, téléchargez-la et installez-la depuis Paramètres > À propos. PiCode vérifie que le téléchargement est authentique avant de l\'installer.</string>
-  <string name="whats_new_page_title">Nouveautés intégrées</string>
+  <string name="whats_new_page_title">Nouveautés dans l\'application</string>
   <string name="whats_new_page_body">Cette page s\'affiche une fois après une mise à jour et reste disponible dans Paramètres.</string>
   <string name="update_err_check">Impossible de rechercher une nouvelle version. Réessayez dans un instant.</string>
   <string name="update_err_download">Impossible de télécharger la mise à jour. Réessayez dans un instant.</string>

@@ -17,7 +17,7 @@ const USAGE = `Usage:
   node src/main.ts devices revoke <deviceId>
 
 serve options:
-  --host <ip>              Interface to bind (default 127.0.0.1). Use your Tailscale/LAN IP for the phone.
+  --host <ip>              Interface to bind (default 127.0.0.1). Use your LAN IP for the phone.
   --port <n>               Port (default 8787)
   --root <dir>             Folder sessions may start in; repeatable (default: current folder)
   --advertise-host <host>  Host the phone should connect to, if different from --host
@@ -83,7 +83,7 @@ async function serve(): Promise<void> {
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`invalid --port: ${values.port}`);
   if ((host === "0.0.0.0" || host === "::") && !values["allow-all-interfaces"]) {
-    fail(`refusing to listen on every interface (${host}). Bind a specific IP (e.g. your Tailscale address) or pass --allow-all-interfaces.`);
+    fail(`refusing to listen on every interface (${host}). Bind a specific IP (e.g. your LAN address) or pass --allow-all-interfaces.`);
   }
 
   const roots = values.root && values.root.length > 0 ? values.root : [process.cwd()];
@@ -109,7 +109,7 @@ async function serve(): Promise<void> {
   console.error(`allowed folders: ${roots.join(", ")}`);
   console.error(`certificate fingerprint (sha256): ${identity.fingerprint}`);
   if (loopback && !values["advertise-host"]) {
-    console.error("note: bound to loopback, so a phone cannot reach it. Use --host <tailscale/LAN ip> to pair a device.");
+    console.error("note: bound to loopback, so a phone cannot reach it. Use --host <LAN ip> to pair a device.");
   }
 
   const printPairing = async () => {

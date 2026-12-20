@@ -343,7 +343,7 @@
   <string name="whats_new_projects_body">会话和历史聊天会跟随你在 PiCode 中打开的项目。在电脑上换了文件夹，手机也会马上切换。</string>
   <string name="whats_new_updates_title">在应用里更新</string>
   <string name="whats_new_updates_body">有新版本时，可以在 设置 > 关于 中下载并安装。安装前，PiCode 会确认下载的文件是正版。</string>
-  <string name="whats_new_page_title">新内容就在应用里</string>
+  <string name="whats_new_page_title">应用里的新内容</string>
   <string name="whats_new_page_body">更新后这里会显示一次，之后也能随时在设置里回看。</string>
   <string name="update_err_check">检查新版本时出了点问题，请稍后再试。</string>
   <string name="update_err_download">更新没能下载成功，请稍后再试。</string>

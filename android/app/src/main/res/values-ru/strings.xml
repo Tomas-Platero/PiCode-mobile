@@ -34,7 +34,7 @@
     <string name="home_tagline">Общайтесь с PiCode на ПК с телефона.</string>
     <string name="home_pair">Связать с компьютером</string>
     <string name="pair_title">Свяжите с компьютером</string>
-    <string name="pair_hint">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Подключить телефон». Затем наведите телефон на QR-код.</string>
+    <string name="pair_hint">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Сопрячь телефон». Затем наведите телефон на QR-код.</string>
     <string name="pair_scan">Сканировать QR-код</string>
     <string name="pair_note">Код действует один раз и истекает через 2 минуты. Он работает только с вашим ПК.</string>
     <string name="pair_err_qr">Этот QR-код не является кодом сопряжения PiCode.</string>
@@ -48,7 +48,7 @@
     <string name="onb_demo_running">Записанный пример. Нажмите на карточку инструмента, чтобы раскрыть её.</string>
     <string name="onb_demo_done">Так выглядит сеанс. На вашем компьютере ничего не менялось.</string>
     <string name="onb_prepare_title">Подключить из PiCode</string>
-    <string name="onb_prepare_body">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Подключить телефон». Появится QR-код, действующий 2 минуты.</string>
+    <string name="onb_prepare_body">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Сопрячь телефон». Появится QR-код, действующий 2 минуты.</string>
     <string name="onb_ready_title">Всё готово к сопряжению</string>
     <string name="onb_ready_body">Отсканируйте QR-код из PiCode или вставьте ссылку для подключения. Камера включается только при нажатии «Сканировать».</string>
     <string name="onb_pair_my_pc">Связать с моим компьютером</string>
@@ -358,7 +358,7 @@
   <string name="whats_new_projects_body">Сессии и прошлые чаты следуют за проектом, открытым в PiCode. Смените папку на ПК — и телефон переключится сразу.</string>
   <string name="whats_new_updates_title">Обновляйтесь прямо из приложения</string>
   <string name="whats_new_updates_body">Когда выходит новая версия, её можно скачать и установить в «Настройки > О приложении». PiCode проверит, что скачанный файл настоящий, прежде чем его установить.</string>
-  <string name="whats_new_page_title">Что нового встроено</string>
+  <string name="whats_new_page_title">Что нового в приложении</string>
   <string name="whats_new_page_body">Эта страница появится один раз после обновления и останется в настройках.</string>
   <string name="update_err_check">Не удалось проверить новую версию. Попробуйте ещё раз через минуту.</string>
   <string name="update_err_download">Не удалось скачать обновление. Попробуйте ещё раз через минуту.</string>

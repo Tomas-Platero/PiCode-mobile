@@ -140,7 +140,7 @@ by doing. Pi guides every step and reacts to what the user does.
 |---|---|---|
 | 1 | Meet Pi | Tap Pi to make it wave; short value line; "I already have a PC set up" / "Show me first" |
 | 2 | See it work (demo mode) | Replays the recorded real `pi` run (the existing test fixture) in the real chat UI, with no PC needed; the user can tap a tool card, approve a fake prompt, and stop the run |
-| 3 | Prepare your PC | Short steps to open PiCode on the PC and choose Pair a phone in Settings > Remote Mobile; the QR code appears there |
+| 3 | Prepare your PC | Short steps to open PiCode on the PC, turn on Let my phone connect in Settings > Remote Mobile and choose Pair a phone; the QR code appears there |
 | 4 | Pair | Live camera QR scanner (CameraX + ML Kit) with a rationale before the permission prompt; paste-link fallback; Pi reacts: searching, found, connected; certificate fingerprint shown in short form for the security-minded |
 | 5 | First task | Pick a folder from the allowlist and send a real starter prompt ("Summarise this project"); the user watches Pi work and sees a real result |
 | 6 | Make it yours | Theme (dark/light/system), notifications opt-in with an honest explanation, approvals explained once ("Pi asks before running commands") |
@@ -165,7 +165,7 @@ money to run.
 | Attachments | Photos | Camera, files, bigger limits, voice dictation |
 | Changes | Per-turn changed-files summary | Full diff viewer and file viewer |
 | Notifications | Local notification while the app runs in the background | Push when the app is closed ("needs approval", "run finished") through a hosted push service |
-| Away from home | Same Wi-Fi / Tailscale | OpenTunnel link (no VPN needed) |
+| Away from home | Same Wi-Fi | OpenTunnel link (no VPN needed) |
 | Look | Dark + light | Extra PiCode themes (Neon Minimal, Slate, Sepia, Synthwave), Pi skins |
 | Widgets/shortcuts | Basic | Home-screen widget, quick shortcuts |
 

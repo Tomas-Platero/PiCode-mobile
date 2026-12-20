@@ -358,7 +358,7 @@
   <string name="whats_new_projects_body">Relace a dřívější chaty sledují projekt, který máte otevřený v PiCode. Když na PC změníte složku, telefon se hned přepne.</string>
   <string name="whats_new_updates_title">Aktualizujte přímo v aplikaci</string>
   <string name="whats_new_updates_body">Když vyjde nová verze, můžete ji stáhnout a nainstalovat v Nastavení > O aplikaci. PiCode před instalací ověří, že je stažený soubor pravý.</string>
-  <string name="whats_new_page_title">Novinky přímo v aplikaci</string>
+  <string name="whats_new_page_title">Novinky v aplikaci</string>
   <string name="whats_new_page_body">Tahle stránka se po aktualizaci objeví jednou a zůstane v Nastavení.</string>
   <string name="update_err_check">Novou verzi se nepodařilo zkontrolovat. Zkuste to za chvíli znovu.</string>
   <string name="update_err_download">Aktualizaci se nepodařilo stáhnout. Zkuste to za chvíli znovu.</string>

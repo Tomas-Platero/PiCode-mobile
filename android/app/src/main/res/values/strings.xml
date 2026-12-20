@@ -349,7 +349,7 @@
   <string name="whats_new_projects_body">Sessions and earlier chats follow the project you have open in PiCode. When you change folders on your PC, your phone switches right away.</string>
   <string name="whats_new_updates_title">Update from the app</string>
   <string name="whats_new_updates_body">When a new version comes out, you can download and install it from Settings > About. PiCode makes sure the download is genuine before installing it.</string>
-  <string name="whats_new_page_title">What\'s new, built in</string>
+  <string name="whats_new_page_title">What\'s new in the app</string>
   <string name="whats_new_page_body">You\'ll see this page once after an update, and you can always find it in Settings.</string>
   <string name="update_err_check">Couldn\'t check for a new version. Try again in a moment.</string>
   <string name="update_err_download">The update couldn\'t be downloaded. Try again in a moment.</string>

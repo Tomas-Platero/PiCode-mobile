@@ -358,7 +358,7 @@
   <string name="whats_new_projects_body">Sesje i wcześniejsze czaty idą za projektem otwartym w PiCode. Zmień folder na komputerze, a telefon od razu się przełączy.</string>
   <string name="whats_new_updates_title">Aktualizuj z aplikacji</string>
   <string name="whats_new_updates_body">Gdy wyjdzie nowa wersja, możesz ją pobrać i zainstalować w Ustawienia > O aplikacji. PiCode sprawdzi przed instalacją, czy pobrany plik jest prawdziwy.</string>
-  <string name="whats_new_page_title">Co nowego w środku</string>
+  <string name="whats_new_page_title">Co nowego w aplikacji</string>
   <string name="whats_new_page_body">Ta strona pokaże się raz po aktualizacji i zawsze zostanie w Ustawieniach.</string>
   <string name="update_err_check">Nie udało się sprawdzić, czy jest nowa wersja. Spróbuj ponownie za chwilę.</string>
   <string name="update_err_download">Nie udało się pobrać aktualizacji. Spróbuj ponownie za chwilę.</string>

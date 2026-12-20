@@ -348,7 +348,7 @@
   <string name="whats_new_projects_body">Oturumlar ve önceki sohbetler PiCode\'da açık olan projeyi izler. PC\'de klasörü değiştirdiğinizde telefon da hemen geçer.</string>
   <string name="whats_new_updates_title">Uygulamadan güncelleme</string>
   <string name="whats_new_updates_body">Yeni bir sürüm çıktığında Ayarlar > Hakkında bölümünden indirip yükleyebilirsiniz. PiCode yüklemeden önce indirilen dosyanın gerçek olduğunu denetler.</string>
-  <string name="whats_new_page_title">Yenilikler uygulamanın içinde</string>
+  <string name="whats_new_page_title">Uygulamadaki yenilikler</string>
   <string name="whats_new_page_body">Bu sayfa güncellemeden sonra bir kez görünür ve Ayarlar\'da hep kalır.</string>
   <string name="update_err_check">Yeni sürüm denetlenemedi. Biraz sonra yeniden deneyin.</string>
   <string name="update_err_download">Güncelleme indirilemedi. Biraz sonra yeniden deneyin.</string>

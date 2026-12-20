@@ -348,7 +348,7 @@
   <string name="whats_new_projects_body">Sitzungen und frühere Chats folgen dem Projekt, das in PiCode geöffnet ist. Wechselst du auf dem PC den Ordner, wechselt das Handy sofort mit.</string>
   <string name="whats_new_updates_title">Direkt in der App aktualisieren</string>
   <string name="whats_new_updates_body">Wenn eine neue Version erscheint, kannst du sie unter Einstellungen > Über herunterladen und installieren. PiCode prüft vorher, ob der Download echt ist.</string>
-  <string name="whats_new_page_title">Neuigkeiten eingebaut</string>
+  <string name="whats_new_page_title">Neuigkeiten in der App</string>
   <string name="whats_new_page_body">Diese Seite erscheint einmal nach einem Update und bleibt in den Einstellungen verfügbar.</string>
   <string name="update_err_check">Eine neue Version konnte nicht gesucht werden. Versuch es gleich noch einmal.</string>
   <string name="update_err_download">Das Update konnte nicht heruntergeladen werden. Versuch es gleich noch einmal.</string>

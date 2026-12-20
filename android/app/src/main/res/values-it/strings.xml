@@ -325,7 +325,7 @@
   <string name="settings_from_pc">Questi valori predefiniti arrivano da PiCode sul tuo PC.</string>
   <string name="settings_pc_defaults">Predefinito di PiCode</string>
   <string name="new_session_defaults">Le nuove sessioni partono con</string>
-  <string name="new_session_plan">Modalità pianificazione</string>
+  <string name="new_session_plan">Modalità piano</string>
   <string name="new_session_reasoning">Ragionamento</string>
   <string name="settings_voice_pc_off">L\'input vocale è disattivato in PiCode sul tuo PC.</string>
   <string name="settings_voice_language_pc">Impostato sul PC: %1$s</string>
@@ -353,7 +353,7 @@
   <string name="whats_new_projects_body">Le sessioni e le chat precedenti seguono il progetto aperto in PiCode. Se cambi cartella sul PC, il telefono si aggiorna all\'istante.</string>
   <string name="whats_new_updates_title">Aggiorna dall\'app</string>
   <string name="whats_new_updates_body">Quando esce una nuova versione, puoi scaricarla e installarla da Impostazioni > Informazioni. PiCode controlla che il download sia autentico prima di installarlo.</string>
-  <string name="whats_new_page_title">Novità integrate</string>
+  <string name="whats_new_page_title">Novità nell\'app</string>
   <string name="whats_new_page_body">Questa pagina compare una volta dopo un aggiornamento e resta sempre in Impostazioni.</string>
   <string name="update_err_check">Impossibile cercare una nuova versione. Riprova tra poco.</string>
   <string name="update_err_download">Impossibile scaricare l\'aggiornamento. Riprova tra poco.</string>

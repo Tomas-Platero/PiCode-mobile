@@ -343,7 +343,7 @@
   <string name="whats_new_projects_body">セッションと過去のチャットは、PiCode で開いているプロジェクトに合わせて切り替わります。PC でフォルダを変えると、スマホもすぐに切り替わります。</string>
   <string name="whats_new_updates_title">アプリからアップデート</string>
   <string name="whats_new_updates_body">新しいバージョンが出たら、設定 > このアプリについて からダウンロードしてインストールできます。PiCode はインストール前に、ダウンロードしたファイルが本物かどうかを確かめます。</string>
-  <string name="whats_new_page_title">新機能もアプリの中に</string>
+  <string name="whats_new_page_title">アプリの新機能</string>
   <string name="whats_new_page_body">このページはアップデート後に一度だけ表示され、設定からいつでも見返せます。</string>
   <string name="update_err_check">新しいバージョンを確認できませんでした。少ししてからもう一度お試しください。</string>
   <string name="update_err_download">アップデートをダウンロードできませんでした。少ししてからもう一度お試しください。</string>
