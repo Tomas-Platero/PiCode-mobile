@@ -31,7 +31,7 @@
     <string name="file_default_name">ファイル</string>
     <string name="session_default_name">セッション</string>
     <string name="project_none">プロジェクトなし</string>
-    <string name="home_tagline">PC のエージェントを、ポケットに。</string>
+    <string name="home_tagline">パソコンの PiCode を、スマートフォンから。</string>
     <string name="home_pair">PC とペアリング</string>
     <string name="pair_title">PC とペアリング</string>
     <string name="pair_hint">PC の PiCode で Remote Mobile を開き、スマートフォンをペアリング を選んでください。スマホを QR コードに向けます。</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">まだセッションがありません。新しく始めて、PC のエージェントと作業しましょう。</string>
     <string name="sessions_earlier">PC の以前のもの</string>
     <string name="sessions_new">新しいセッション</string>
-    <string name="conn_stopped">PC でスマホとの接続がオフになっています</string>
+    <string name="conn_stopped">PC が共有をやめました</string>
     <string name="conn_connected">PC に接続しました</string>
     <string name="conn_connecting">PC に接続しています…</string>
     <string name="conn_offline">オフライン · 再試行中</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">読み込み</string>
     <string name="tool_wrote">書き込み</string>
     <string name="tool_edited">編集</string>
-    <string name="chat_bridge_stopped">PC がスマホとの共有をやめました。戻り次第、再接続します…</string>
+    <string name="chat_bridge_stopped">PC がスマホとの共有をやめました。共有を再びオンにすると再接続します。</string>
     <string name="chat_offline">オフラインです。再接続中…</string>
     <string name="controls_model">モデル</string>
     <string name="controls_thinking_chip">思考: %1$s</string>

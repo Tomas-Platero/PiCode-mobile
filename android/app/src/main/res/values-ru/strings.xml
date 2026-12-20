@@ -31,7 +31,7 @@
     <string name="file_default_name">Файл</string>
     <string name="session_default_name">Сеанс</string>
     <string name="project_none">Без проекта</string>
-    <string name="home_tagline">Ваш агент на ПК всегда под рукой.</string>
+    <string name="home_tagline">PiCode на вашем ПК, прямо в телефоне.</string>
     <string name="home_pair">Связать с компьютером</string>
     <string name="pair_title">Свяжите с компьютером</string>
     <string name="pair_hint">На ПК откройте PiCode, зайдите в «Настройки > Remote Mobile» и выберите «Подключить телефон». Затем наведите телефон на QR-код.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Сеансов пока нет. Начните новый, чтобы работать с агентом на компьютере.</string>
     <string name="sessions_earlier">Раньше на компьютере</string>
     <string name="sessions_new">Новый сеанс</string>
-    <string name="conn_stopped">Связь с телефоном на ПК выключена</string>
+    <string name="conn_stopped">Ваш ПК перестал делиться</string>
     <string name="conn_connected">Подключено к вашему компьютеру</string>
     <string name="conn_connecting">Подключение к вашему компьютеру…</string>
     <string name="conn_offline">Нет связи · пробуем снова</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Прочитано</string>
     <string name="tool_wrote">Записано</string>
     <string name="tool_edited">Изменено</string>
-    <string name="chat_bridge_stopped">Ваш ПК перестал делиться с телефоном. Подключимся снова, когда он вернётся…</string>
+    <string name="chat_bridge_stopped">Ваш ПК перестал делиться с телефоном. Подключение вернётся, когда вы снова включите общий доступ.</string>
     <string name="chat_offline">Нет связи. Переподключение…</string>
     <string name="controls_model">Модель</string>
     <string name="controls_thinking_chip">Размышления: %1$s</string>

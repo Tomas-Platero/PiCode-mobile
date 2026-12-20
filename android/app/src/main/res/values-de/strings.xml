@@ -31,7 +31,7 @@
     <string name="file_default_name">Datei</string>
     <string name="session_default_name">Sitzung</string>
     <string name="project_none">Kein Projekt</string>
-    <string name="home_tagline">Dein Agent auf dem PC, direkt in deiner Tasche.</string>
+    <string name="home_tagline">PiCode auf deinem PC, jetzt auf deinem Handy.</string>
     <string name="home_pair">Mit deinem PC koppeln</string>
     <string name="pair_title">Mit deinem PC koppeln</string>
     <string name="pair_hint">Öffne in PiCode auf deinem PC „Remote Mobile“ und wähle „Handy koppeln“. Richte dann dein Handy auf den QR-Code.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Noch keine Sitzungen. Starte eine, um mit dem Agenten auf deinem PC zu arbeiten.</string>
     <string name="sessions_earlier">Früher auf deinem PC</string>
     <string name="sessions_new">Neue Sitzung</string>
-    <string name="conn_stopped">Die Handy-Verbindung ist auf deinem PC aus</string>
+    <string name="conn_stopped">Dein PC teilt nicht mehr</string>
     <string name="conn_connected">Mit deinem PC verbunden</string>
     <string name="conn_connecting">Verbinde mit deinem PC…</string>
     <string name="conn_offline">Offline · neuer Versuch läuft</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Gelesen</string>
     <string name="tool_wrote">Geschrieben</string>
     <string name="tool_edited">Bearbeitet</string>
-    <string name="chat_bridge_stopped">Dein PC teilt nicht mehr mit deinem Handy. Verbindung wird wiederhergestellt, sobald er zurück ist…</string>
+    <string name="chat_bridge_stopped">Dein PC teilt nicht mehr mit deinem Handy. Verbindung wird wiederhergestellt, sobald du das Teilen wieder einschaltest.</string>
     <string name="chat_offline">Offline. Verbinde neu…</string>
     <string name="controls_model">Modell</string>
     <string name="controls_thinking_chip">Nachdenken: %1$s</string>

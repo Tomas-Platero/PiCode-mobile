@@ -32,7 +32,7 @@
     <string name="file_default_name">File</string>
     <string name="session_default_name">Session</string>
     <string name="project_none">No project</string>
-    <string name="home_tagline">Your agent on your PC, right in your pocket.</string>
+    <string name="home_tagline">PiCode on your PC, from your phone.</string>
     <string name="home_pair">Pair with your PC</string>
     <string name="pair_title">Pair with your PC</string>
     <string name="pair_hint">In PiCode on your PC, open Remote Mobile and choose Pair a phone. Then point your phone at the QR code.</string>
@@ -61,7 +61,7 @@
     <string name="sessions_empty">No sessions yet. Start one to work with the agent on your PC.</string>
     <string name="sessions_earlier">Earlier on your PC</string>
     <string name="sessions_new">New session</string>
-    <string name="conn_stopped">Phone connection is off on your PC</string>
+    <string name="conn_stopped">Your PC stopped sharing</string>
     <string name="conn_connected">Connected to your PC</string>
     <string name="conn_connecting">Connecting to your PC…</string>
     <string name="conn_offline">Offline · retrying</string>
@@ -97,7 +97,7 @@
     <string name="tool_read">Read</string>
     <string name="tool_wrote">Wrote</string>
     <string name="tool_edited">Edited</string>
-    <string name="chat_bridge_stopped">Your PC stopped sharing with your phone. Reconnecting when it is back…</string>
+    <string name="chat_bridge_stopped">Your PC stopped sharing with your phone. It will reconnect when sharing is on again.</string>
     <string name="chat_offline">Offline. Reconnecting…</string>
     <string name="controls_model">Model</string>
     <string name="controls_thinking_chip">Thinking: %1$s</string>

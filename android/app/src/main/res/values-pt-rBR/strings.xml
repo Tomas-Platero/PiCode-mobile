@@ -31,7 +31,7 @@
     <string name="file_default_name">Arquivo</string>
     <string name="session_default_name">Sessão</string>
     <string name="project_none">Sem projeto</string>
-    <string name="home_tagline">Seu agente no PC, sempre no bolso.</string>
+    <string name="home_tagline">O PiCode no seu PC, direto do celular.</string>
     <string name="home_pair">Parear com o seu PC</string>
     <string name="pair_title">Pareie com o seu PC</string>
     <string name="pair_hint">No PiCode do seu PC, abra Remote Mobile e escolha Parear um celular. Depois aponte o celular para o código QR.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Ainda não há sessões. Inicie uma para trabalhar com o agente do seu PC.</string>
     <string name="sessions_earlier">Antes, no seu PC</string>
     <string name="sessions_new">Nova sessão</string>
-    <string name="conn_stopped">A conexão com o celular está desligada no PC</string>
+    <string name="conn_stopped">Seu PC parou de compartilhar</string>
     <string name="conn_connected">Conectado ao seu PC</string>
     <string name="conn_connecting">Conectando ao seu PC…</string>
     <string name="conn_offline">Sem conexão · tentando de novo</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Lido</string>
     <string name="tool_wrote">Escrito</string>
     <string name="tool_edited">Editado</string>
-    <string name="chat_bridge_stopped">Seu PC parou de compartilhar com o celular. Reconectando quando ele voltar…</string>
+    <string name="chat_bridge_stopped">Seu PC parou de compartilhar com o celular. A conexão volta quando você ativar o compartilhamento de novo.</string>
     <string name="chat_offline">Sem conexão. Reconectando…</string>
     <string name="controls_model">Modelo</string>
     <string name="controls_thinking_chip">Raciocínio: %1$s</string>

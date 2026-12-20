@@ -31,7 +31,7 @@
     <string name="file_default_name">Plik</string>
     <string name="session_default_name">Sesja</string>
     <string name="project_none">Bez projektu</string>
-    <string name="home_tagline">Twój agent na komputerze, zawsze w kieszeni.</string>
+    <string name="home_tagline">PiCode na Twoim komputerze, prosto w telefonie.</string>
     <string name="home_pair">Sparuj z komputerem</string>
     <string name="pair_title">Sparuj z komputerem</string>
     <string name="pair_hint">Na komputerze otwórz PiCode, wejdź w Ustawienia > Remote Mobile i wybierz Sparuj telefon. Potem skieruj telefon na kod QR.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Nie ma jeszcze sesji. Zacznij nową, aby pracować z agentem na komputerze.</string>
     <string name="sessions_earlier">Wcześniej na komputerze</string>
     <string name="sessions_new">Nowa sesja</string>
-    <string name="conn_stopped">Połączenie z telefonem jest wyłączone na komputerze</string>
+    <string name="conn_stopped">Twój komputer przestał udostępniać</string>
     <string name="conn_connected">Połączono z Twoim komputerem</string>
     <string name="conn_connecting">Łączenie z Twoim komputerem…</string>
     <string name="conn_offline">Offline · ponawiam</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Odczytano</string>
     <string name="tool_wrote">Zapisano</string>
     <string name="tool_edited">Zmieniono</string>
-    <string name="chat_bridge_stopped">Twój komputer przestał udostępniać telefonowi. Połączenie wróci, gdy komputer znów będzie dostępny…</string>
+    <string name="chat_bridge_stopped">Twój komputer przestał udostępniać telefonowi. Połączenie wróci, gdy włączysz udostępnianie ponownie.</string>
     <string name="chat_offline">Offline. Łączenie ponownie…</string>
     <string name="controls_model">Model</string>
     <string name="controls_thinking_chip">Rozumowanie: %1$s</string>

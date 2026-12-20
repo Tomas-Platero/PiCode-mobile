@@ -31,7 +31,7 @@
     <string name="file_default_name">Archivo</string>
     <string name="session_default_name">Sesión</string>
     <string name="project_none">Sin proyecto</string>
-    <string name="home_tagline">Tu agente del PC, siempre a mano.</string>
+    <string name="home_tagline">PiCode en tu PC, desde tu móvil.</string>
     <string name="home_pair">Emparejar con tu PC</string>
     <string name="pair_title">Empareja con tu PC</string>
     <string name="pair_hint">En PiCode, entra en Ajustes > Remote Mobile y elige Emparejar un teléfono. Luego apunta el móvil al código QR.</string>
@@ -43,7 +43,7 @@
     <string name="onb_meet_title">Te presento a PiCode</string>
     <string name="onb_meet_body">Tu agente de programación vive en tu PC. Con esta app lo diriges estés donde estés y PiCode te va contando lo que hace.</string>
     <string name="onb_show_me">Enséñame qué hace</string>
-    <string name="onb_already">Mi PC ya está preparado</string>
+    <string name="onb_already">Ya tengo PiCode en mi PC</string>
     <string name="onb_demo_title">Demostración</string>
     <string name="onb_demo_running">Una ejecución grabada. Toca la tarjeta de la herramienta para desplegarla.</string>
     <string name="onb_demo_done">Así es una sesión. No se ha tocado nada en tu PC.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Aún no hay sesiones. Empieza una para trabajar con el agente de tu PC.</string>
     <string name="sessions_earlier">Antes, en tu PC</string>
     <string name="sessions_new">Nueva sesión</string>
-    <string name="conn_stopped">La conexión con el móvil está apagada en tu PC</string>
+    <string name="conn_stopped">Tu PC ha dejado de compartir</string>
     <string name="conn_connected">Conectado a tu PC</string>
     <string name="conn_connecting">Conectando a tu PC…</string>
     <string name="conn_offline">Sin conexión · reintentando</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Leído</string>
     <string name="tool_wrote">Escrito</string>
     <string name="tool_edited">Editado</string>
-    <string name="chat_bridge_stopped">Tu PC ha dejado de compartir con tu móvil. Se volverá a conectar cuando vuelva.</string>
+    <string name="chat_bridge_stopped">Tu PC ha dejado de compartir con tu móvil. Se volverá a conectar cuando vuelvas a activarlo.</string>
     <string name="chat_offline">Sin conexión. Reconectando…</string>
     <string name="controls_model">Modelo</string>
     <string name="controls_thinking_chip">Razonamiento: %1$s</string>
@@ -160,7 +160,7 @@
     <string name="perf_using">Usando %1$s de memoria</string>
     <string name="perf_your_pc">Tu PC</string>
     <string name="perf_on_for">Encendido desde hace %1$s</string>
-    <string name="perf_busy">Se está llenando.</string>
+    <string name="perf_busy">Está usando bastante.</string>
     <string name="perf_full">Casi lleno.</string>
     <string name="perf_recent">Actividad reciente</string>
     <string name="uptime_less">Menos de un minuto</string>
@@ -198,7 +198,7 @@
     <string name="notice_ended">Sesión terminada.</string>
     <string name="notice_ended_unexpected">La sesión terminó de forma inesperada (código de salida %1$s).</string>
     <string name="notice_exit_unknown">desconocido</string>
-    <string name="notice_gap">Te perdiste actividad anterior mientras el móvil estuvo fuera.</string>
+    <string name="notice_gap">Se perdió actividad anterior mientras el móvil estaba desconectado.</string>
     <string name="notice_model_error">El modelo devolvió un error.</string>
     <string name="notice_needs_input">PiCode necesita tu respuesta</string>
     <string name="settings_subtitle">Haz que la app funcione como prefieras.</string>
@@ -342,7 +342,7 @@
   <string name="settings_update_downloading">Descargando la actualización… %1$d%%</string>
   <string name="settings_update_allow">Permitir instalaciones</string>
   <string name="settings_whats_new_summary">Mira las novedades de la versión %1$s</string>
-  <string name="update_title">Hay una versión nueva lista</string>
+  <string name="update_title">Ya hay una versión nueva</string>
   <string name="update_later">Ahora no</string>
   <string name="update_now">Actualizar ahora</string>
   <string name="update_notes_empty">PiCode Mobile %1$s está listo para instalarse.</string>

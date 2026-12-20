@@ -31,7 +31,7 @@
     <string name="file_default_name">File</string>
     <string name="session_default_name">Sessione</string>
     <string name="project_none">Nessun progetto</string>
-    <string name="home_tagline">Il tuo agente sul PC, sempre in tasca.</string>
+    <string name="home_tagline">PiCode sul tuo PC, dal tuo telefono.</string>
     <string name="home_pair">Abbina al tuo PC</string>
     <string name="pair_title">Abbina il tuo PC</string>
     <string name="pair_hint">In PiCode sul PC apri Remote Mobile e scegli Abbina un telefono. Poi inquadra il codice QR con il telefono.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">Ancora nessuna sessione. Avviane una per lavorare con l’agente sul tuo PC.</string>
     <string name="sessions_earlier">Prima, sul tuo PC</string>
     <string name="sessions_new">Nuova sessione</string>
-    <string name="conn_stopped">La connessione con il telefono è spenta sul PC</string>
+    <string name="conn_stopped">Il PC ha smesso di condividere</string>
     <string name="conn_connected">Connesso al tuo PC</string>
     <string name="conn_connecting">Connessione al tuo PC…</string>
     <string name="conn_offline">Offline · nuovo tentativo</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">Letto</string>
     <string name="tool_wrote">Scritto</string>
     <string name="tool_edited">Modificato</string>
-    <string name="chat_bridge_stopped">Il PC ha smesso di condividere con il telefono. Riconnessione appena torna disponibile…</string>
+    <string name="chat_bridge_stopped">Il PC ha smesso di condividere con il telefono. Si riconnetterà quando riattivi la condivisione.</string>
     <string name="chat_offline">Offline. Riconnessione…</string>
     <string name="controls_model">Modello</string>
     <string name="controls_thinking_chip">Ragionamento: %1$s</string>

@@ -31,7 +31,7 @@
     <string name="file_default_name">파일</string>
     <string name="session_default_name">세션</string>
     <string name="project_none">프로젝트 없음</string>
-    <string name="home_tagline">PC 속 에이전트를 언제나 주머니에.</string>
+    <string name="home_tagline">PC의 PiCode를 휴대폰에서.</string>
     <string name="home_pair">PC와 페어링</string>
     <string name="pair_title">PC와 페어링</string>
     <string name="pair_hint">PC의 PiCode에서 Remote Mobile을 열고 휴대폰 페어링을 선택하세요. 그다음 휴대폰을 QR 코드에 비추면 됩니다.</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">아직 세션이 없습니다. 새로 시작해 PC의 에이전트와 작업해 보세요.</string>
     <string name="sessions_earlier">PC의 이전 세션</string>
     <string name="sessions_new">새 세션</string>
-    <string name="conn_stopped">PC에서 휴대폰 연결이 꺼져 있어요</string>
+    <string name="conn_stopped">PC가 공유를 멈췄어요</string>
     <string name="conn_connected">PC에 연결했어요</string>
     <string name="conn_connecting">PC에 연결하는 중…</string>
     <string name="conn_offline">오프라인 · 다시 시도 중</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">읽음</string>
     <string name="tool_wrote">작성함</string>
     <string name="tool_edited">수정함</string>
-    <string name="chat_bridge_stopped">PC가 휴대폰과의 공유를 멈췄어요. 돌아오면 다시 연결합니다…</string>
+    <string name="chat_bridge_stopped">PC가 휴대폰과의 공유를 멈췄어요. 공유를 다시 켜면 다시 연결됩니다.</string>
     <string name="chat_offline">오프라인. 다시 연결 중…</string>
     <string name="controls_model">모델</string>
     <string name="controls_thinking_chip">추론: %1$s</string>

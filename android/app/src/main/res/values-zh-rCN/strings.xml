@@ -31,7 +31,7 @@
     <string name="file_default_name">文件</string>
     <string name="session_default_name">会话</string>
     <string name="project_none">无项目</string>
-    <string name="home_tagline">你电脑上的智能体，随时装在口袋里。</string>
+    <string name="home_tagline">电脑上的 PiCode，手机上也能用。</string>
     <string name="home_pair">与电脑配对</string>
     <string name="pair_title">与电脑配对</string>
     <string name="pair_hint">在电脑上的 PiCode 中打开 Remote Mobile，选择“配对手机”，然后把手机对准二维码。</string>
@@ -60,7 +60,7 @@
     <string name="sessions_empty">还没有会话。开始一个，和电脑上的智能体一起工作。</string>
     <string name="sessions_earlier">电脑上较早的会话</string>
     <string name="sessions_new">新建会话</string>
-    <string name="conn_stopped">电脑上的手机连接已关闭</string>
+    <string name="conn_stopped">电脑已停止共享</string>
     <string name="conn_connected">已连接到你的电脑</string>
     <string name="conn_connecting">正在连接到你的电脑…</string>
     <string name="conn_offline">离线 · 正在重试</string>
@@ -96,7 +96,7 @@
     <string name="tool_read">读取</string>
     <string name="tool_wrote">写入</string>
     <string name="tool_edited">编辑</string>
-    <string name="chat_bridge_stopped">你的电脑已停止与手机共享。等它恢复后会重新连接…</string>
+    <string name="chat_bridge_stopped">你的电脑已停止与手机共享。重新开启共享后会连接。</string>
     <string name="chat_offline">离线。正在重新连接…</string>
     <string name="controls_model">模型</string>
     <string name="controls_thinking_chip">思考：%1$s</string>
