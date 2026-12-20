@@ -2,4 +2,5 @@
 <!-- Only the artifacts the person chose to open or share elsewhere; nothing else of the app is reachable. -->
 <paths>
     <cache-path name="artifacts" path="artifacts/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

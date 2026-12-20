@@ -37,8 +37,8 @@ object Messages {
     "That model is not available on this provider. Pick another model." to R.string.err_model_not_found,
     "The provider rejected the API key. Check the providers in PiCode on your PC." to R.string.err_provider_auth,
     "PiCode needs your input" to R.string.notice_needs_input,
-    "Not authorised. Pair this phone again." to R.string.err_not_authorised,
-    "This device was revoked on the PC." to R.string.err_revoked,
+    "This phone needs to be paired again." to R.string.err_not_authorised,
+    "This phone was removed on your PC." to R.string.err_revoked,
     "Your PC is not reachable. Open PiCode on it and check Remote Mobile is on." to R.string.err_pc_unreachable,
     "Too many phones are connected to this PC." to R.string.err_too_many_phones,
     "You can attach up to 8 images." to R.string.attach_err_images_max,
@@ -52,11 +52,20 @@ object Messages {
     "Allow microphone access to use voice input." to R.string.voice_permission_denied,
     "Voice input could not listen. Try again." to R.string.voice_failed,
     "Voice input is turned off on your PC." to R.string.voice_pc_off,
+    "Couldn't check for a new version. Try again in a moment." to R.string.update_err_check,
+    "You're up to date." to R.string.settings_up_to_date,
+    "The update couldn't be downloaded. Try again in a moment." to R.string.update_err_download,
+    "The download didn't look right, so it wasn't installed." to R.string.update_err_checksum,
+    "The download isn't a valid PiCode Mobile update." to R.string.update_err_invalid,
+    "This release doesn't include an app to install." to R.string.update_err_no_app,
+    "The installer didn't open. Try again from Settings > About." to R.string.update_err_open,
+    "Allow PiCode Mobile to install apps, then come back." to R.string.update_allow_install,
+    "Opening the install screen…" to R.string.update_opening,
   )
 
   private val unexpectedEnd = Regex("""^Session ended unexpectedly \(exit code (.+)\)\.$""")
-  private val brokenChannel = Regex("""^The secure channel to your PC broke \((.*)\)\. Reconnecting\.$""")
-  private val closed = Regex("""^Connection closed \((\d+)\)$""")
+  private val brokenChannel = Regex("""^Lost the secure connection to your PC \((.*)\)\. Reconnecting[.…]?$""")
+  private val closed = Regex("""^Lost the connection \((\d+)\)$""")
   private const val UNREACHABLE = "Could not reach the PC: "
 
   fun localize(resources: Resources, text: String): String {

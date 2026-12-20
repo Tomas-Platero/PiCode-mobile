@@ -60,4 +60,19 @@ class PreferencesStore(context: Context) {
   var telemetry: Boolean
     get() = prefs.getBoolean("telemetry", false)
     set(value) = prefs.edit().putBoolean("telemetry", value).apply()
+
+  /** When the app last asked GitHub for a release (epoch ms); 0 means never. */
+  var lastUpdateCheck: Long
+    get() = prefs.getLong("last_update_check", 0L)
+    set(value) = prefs.edit().putLong("last_update_check", value).apply()
+
+  /** Version the person chose to skip in the update prompt, so it does not ask again on every launch. */
+  var dismissedUpdateVersion: String?
+    get() = prefs.getString("dismissed_update_version", null)
+    set(value) = prefs.edit().putString("dismissed_update_version", value).apply()
+
+  /** Version whose What's New screen was already shown (or skipped). */
+  var seenWhatsNewVersion: String?
+    get() = prefs.getString("seen_whats_new_version", null)
+    set(value) = prefs.edit().putString("seen_whats_new_version", value).apply()
 }

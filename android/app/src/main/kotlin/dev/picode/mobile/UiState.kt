@@ -11,8 +11,14 @@ import dev.picode.mobile.protocol.FolderListing
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.MobileSettings
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.update.UpdateState
 
 data class UiState(
+  /** Version name installed on this phone, e.g. "1.1.0". */
+  val appVersion: String = "",
+  /** Internal updater from GitHub releases and the What's New screen. */
+  val update: UpdateState = UpdateState(),
+  val showWhatsNew: Boolean = false,
   val bridge: PairedBridge? = null,
   val showPair: Boolean = false,
   /** The first-run guide has been seen (or skipped). */

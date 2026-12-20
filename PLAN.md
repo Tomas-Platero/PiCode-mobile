@@ -105,6 +105,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Provider errors from pi are now friendly and actionable: missing model and rejected API key notices are localised, and a failed `set_model` shows the banner instead of being ignored.
 - Light and dark themes, settings pages, permission flow, list/cards, pull-to-refresh, voice toggle and telemetry queue were checked on the connected device; Android 307 unit tests pass and `TranslationsTest` covers all 14 locales.
 
+### In-app updates and What's New (verified on device)
+- The app asks GitHub for the latest PiCode Mobile release on launch (at most every 12 hours) and from *Settings > About*, using the public `releases/latest` API with a proper User-Agent. The semver tags (`v1.1.0`), APK asset and matching `.sha256` asset are parsed defensively; pure code covers parsing, comparisons, checksum parsing and note cleaning.
+- When a newer version exists, an update dialog shows its release notes with *Later* or *Update now*. Updating downloads the APK into the app cache, checks it against the release's SHA-256, verifies the archive's package name and version, and hands it to Android's package installer through FileProvider. Android's "install unknown apps" switch is requested when needed and the install continues automatically on return.
+- *Settings > What's New* and a once-per-update welcome screen show bundled, localized highlights for the current version line (1.1.0 adds live project mirroring, in-app updates and the What's New page). A new release line adds an entry in `ReleaseHighlights.kt`, like the editor's What's New.
+- Version bumped to `1.1.0` (versionCode 2). Android unit tests pass (including the new update/parser/network and What's New gate tests and all 14 locales); verified on the connected phone: after a version change What's New opens straight away, and Settings > About reports the update status.
+
 ## 2. Architecture
 
 ```

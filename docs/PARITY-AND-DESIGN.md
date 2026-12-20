@@ -140,7 +140,7 @@ by doing. Pi guides every step and reacts to what the user does.
 |---|---|---|
 | 1 | Meet Pi | Tap Pi to make it wave; short value line; "I already have a PC set up" / "Show me first" |
 | 2 | See it work (demo mode) | Replays the recorded real `pi` run (the existing test fixture) in the real chat UI, with no PC needed; the user can tap a tool card, approve a fake prompt, and stop the run |
-| 3 | Prepare your PC | Shows the one command to run; "Copy" button; tip to open it on the PC through the system share sheet or send-to-self link |
+| 3 | Prepare your PC | Short steps to open PiCode on the PC and choose Pair a phone in Settings > Remote Mobile; the QR code appears there |
 | 4 | Pair | Live camera QR scanner (CameraX + ML Kit) with a rationale before the permission prompt; paste-link fallback; Pi reacts: searching, found, connected; certificate fingerprint shown in short form for the security-minded |
 | 5 | First task | Pick a folder from the allowlist and send a real starter prompt ("Summarise this project"); the user watches Pi work and sees a real result |
 | 6 | Make it yours | Theme (dark/light/system), notifications opt-in with an honest explanation, approvals explained once ("Pi asks before running commands") |
@@ -219,7 +219,7 @@ Honest caveats:
 - Pi moods: `PiMood` and `moodFor(state, connected, celebrate)` are pure and unit-tested (8 tests); `PiMark` draws a pose
   per mood (thinking, working, needs-you ring, success, error, sleeping, ended). Shown live in the chat header.
 - Onboarding (4 steps, skippable, remembered): meet Pi, an offline demo that replays the recorded real pi run through the
-  real chat UI (with a fake approval the user answers), prepare the PC (copyable command), pair. 5 script tests.
+  real chat UI (with a fake approval the user answers), get PiCode ready to pair in Settings > Remote Mobile, then pair. 5 script tests.
 - Reducer fix found while testing the demo: a tool still running when the run settles or the session ends is marked
   failed instead of spinning forever.
 - Verified on the emulator: first run, every step, deny and allow paths, hand-off to pairing, no guide on relaunch.

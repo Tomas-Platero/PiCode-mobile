@@ -56,7 +56,7 @@
 
 ## ⚡ Install in three steps
 
-1. **Get the app.** Download the signed `.apk` from the [latest release](https://github.com/Tomas-Platero/PiCode-mobile/releases/latest) and install it on an Android 8.0+ phone. The release page also shows the file's SHA-256 so you can check it.
+1. **Get the app.** Download the signed `.apk` from the [latest release](https://github.com/Tomas-Platero/PiCode-mobile/releases/latest) and install it on an Android 8.0+ phone. The release page also lists a checksum so you can check you got the right file.
 2. **Get your PC ready.** Open PiCode, go to *Settings › Remote Mobile* and turn on **Let my phone connect**. Your open workspace or project is included automatically; use **Add a folder** if you want the phone to reach more, then select **Pair a phone**. The code works once and expires after two minutes.
 3. **Pair and say hello.** Open PiCode Mobile and point it at the QR code. Pick your workspace or project, and start a chat — or jump back into one that's already running on your PC.
 
@@ -91,12 +91,13 @@ If you usually start chats a certain way, set it once in PiCode: the model, how 
 
 ### 🎛️ Settings that fit how you work
 
-Settings is a simple menu, with a page for each part of the app: Connection, Appearance, Voice, New sessions, Sessions, Notifications, Language, Privacy and About.
+Settings is a simple menu, with a page for each part of the app: Connection, Appearance, Voice, New sessions, Sessions, Notifications, Language, Privacy and About. You'll also find *What's New* there.
 
-- **Dark, Light or System.** PiCode's dark and light looks come to your phone, or let the app follow your phone's own dark mode.
-- **Cards or a list.** Pick how sessions look — large cards or tidy rows — and pull down to refresh either one.
+- **Dark, Light or System.** PiCode's dark and light looks come to your phone, or let the app use your phone's own dark mode.
+- **Cards or a list.** Pick how sessions look - large cards or tidy rows - and pull down to refresh either one.
 - **Notifications done properly.** Get a nudge when a session finishes or needs your approval while the app is in the background. If Android is blocking notifications, the switch tells you and takes you to the right place.
 - **English and 13 more languages.** PiCode Mobile speaks 14 languages in total.
+- **Updates and What's New.** PiCode Mobile checks for new versions and lets you download and install them from *Settings > About*, checking each file first. After an update, *What's New* opens with what changed and stays in Settings whenever you want to look back.
 
 <table>
 <tr>
@@ -107,7 +108,7 @@ Settings is a simple menu, with a page for each part of the app: Connection, App
 
 ### 🏡 At home or away
 
-PiCode Mobile connects to your own computer, not to a cloud account. When you're on the same network, the phone can talk straight to your PC. When you're out, PiCode opens a private tunnel (OpenTunnel) and new pairing codes point your phone there, so a chat from the train feels just like one from your desk. A code only works once, and you can revoke a phone from PiCode whenever you like.
+PiCode Mobile connects to your own computer, not to a cloud account. When you're on the same network, the phone can talk straight to your PC. When you're out, PiCode opens a private link to your computer, so a chat from the train feels just like one from your desk. A code only works once, and you can remove a phone from PiCode whenever you like.
 
 ### 🔔 It gives you a nudge when it's done
 
@@ -142,7 +143,7 @@ Sessions that are working right now sit at the top of the list, easy to spot. Wh
 - **Start the way you like.** Choose the model, reasoning level and Plan mode for new phone sessions in PiCode's Remote Mobile page; the phone picks them up straight away.
 - **Voice, your way.** PiCode's page also lets you allow or turn off dictation for your phone, pick a language, turn off live previews and see at a glance whether speech is ready on the PC.
 - **A look you like.** Dark, Light or System, cards or list, and a switch if you'd rather keep the robot and icons still.
-- **No tracking unless you say so.** Sharing anonymous usage data is off by default and lives in *Settings › About*. If you turn it on, it only tells us things like that the app was opened, a chat was opened, a message was sent or voice was used, together with the app version, your language and your phone's Android version. It never sends your chats, prompts, files, folder paths or anything personal — and turning it off clears anything still waiting to be sent.
+- **No tracking unless you say so.** Sharing anonymous usage data is off by default and lives in *Settings › About*. If you turn it on, it only tells us that the app was opened, a chat was opened, a message was sent or voice was used, together with the app version, your language and your phone's Android version. It never sends your chats, messages, files, folder paths or anything personal — and turning it off clears anything still waiting to be sent.
 
 </details>
 
@@ -158,10 +159,10 @@ PiCode Mobile talks to your own computer while you use it:
 - **Your chats and files** travel between your phone and PiCode on your PC. Something is only downloaded to your phone when you choose to open it.
 - **The AI is yours.** Prompts and voice recordings go from your PC to whichever provider you set up in PiCode. The phone never holds your provider keys.
 - **Only the folders you pick.** The phone can only start chats in the workspace or project open in PiCode and the extra folders you add in its Remote Mobile page. There is no "skip permissions" switch on the phone.
-- **Pairing that expires.** A QR code works once and is gone after two minutes. Each phone gets its own key, kept safely on the device, and you can remove it from PiCode whenever you want.
+- **Pairing that expires.** A QR code works once and is gone after two minutes. Each phone is remembered separately, kept safely on the device, and you can remove it from PiCode whenever you want.
 - **Anonymous usage data is optional.** It's off by default and controlled in *Settings › About*. The [privacy policy](https://www.getpicode.app/legal/privacy) has the full story.
 
-**How releases are made.** Every release is put together by GitHub Actions from this repository, signed with the project's release key, and published with the app and a SHA-256 checksum so you can be sure you got the right file. No signing key is ever stored in the repository.
+**How releases are made.** Every release is put together by GitHub Actions from this repository, signed with the project's release key, and published with the app and a SHA-256 checksum so you can be sure you got the right file. No signing key is ever stored in the repository. Once published, installed copies find it from *Settings > About* and install it in place after checking the file; after updating, *What's New* opens by itself to show what changed.
 
 </details>
 
@@ -210,7 +211,7 @@ A few rules keep the bridge predictable: Pi answers as strict JSONL split on LF 
 
 It uses OpenAI when `OPENAI_API_KEY` is set, then Deepgram, and otherwise local whisper. `PICODE_TRANSCRIBE_PROVIDER=whisper|openai|deepgram` picks one yourself.
 
-**Releases.** Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`, commit, then push a tag like `v1.0.1`. The `Release Mobile` workflow runs the tests, builds and signs the app, checks the signatures, and publishes the APK, the AAB for Google Play, and their SHA-256 files on a GitHub Release.
+**Releases.** Bump `versionCode` and `versionName` in `android/app/build.gradle.kts`, add the release line to `ReleaseHighlights.kt` so its *What's New* page has content, commit, then push a tag like `v1.0.1`. The `Release Mobile` workflow runs the tests, builds and signs the app, checks the signatures, and publishes the APK, the AAB for Google Play, and their SHA-256 files on a GitHub Release.
 
 </details>
 

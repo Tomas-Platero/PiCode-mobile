@@ -36,7 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -71,9 +73,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.picode.mobile.R
 import dev.picode.mobile.data.SessionStyle
 import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.protocol.MobileSettings
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
 import dev.picode.mobile.ui.theme.PiCodeColors
+import dev.picode.mobile.update.UpdateMessages
+import dev.picode.mobile.update.UpdateState
+import kotlin.math.roundToInt
 
 /** How the phone reaches the PC, said without jargon. */
 enum class LinkKind { Direct, Away, Off }
@@ -100,6 +106,11 @@ fun SettingsScreen(
   telemetry: Boolean,
   onTelemetry: (Boolean) -> Unit,
   mobileSettings: MobileSettings? = null,
+  appVersion: String,
+  update: UpdateState,
+  onCheckUpdates: () -> Unit,
+  onStartUpdate: () -> Unit,
+  onOpenWhatsNew: () -> Unit,
   onPairAgain: () -> Unit,
   onUnpair: () -> Unit,
   onBack: () -> Unit,
@@ -206,6 +217,13 @@ fun SettingsScreen(
 
         MenuGroup(stringResource(R.string.settings_group_more)) {
           MenuRow(
+            icon = PiGlyph.Sparkle,
+            title = stringResource(R.string.whats_new_title),
+            summary = stringResource(R.string.settings_whats_new_summary, versionName(context)),
+            onClick = onOpenWhatsNew,
+          )
+          MenuDivider()
+          MenuRow(
             icon = PiGlyph.Shield,
             title = stringResource(R.string.settings_privacy),
             summary = stringResource(R.string.settings_privacy_summary),
@@ -215,7 +233,8 @@ fun SettingsScreen(
           MenuRow(
             icon = PiGlyph.Info,
             title = stringResource(R.string.settings_about),
-            summary = stringResource(R.string.settings_version, versionName(context)),
+            summary = update.available?.let { stringResource(R.string.settings_update_available, it.version) }
+              ?: stringResource(R.string.settings_version, versionName(context)),
             onClick = { pageName = SettingsPage.About.name },
           )
         }
@@ -433,39 +452,46 @@ fun SettingsScreen(
             if (cacheCleared) Note(stringResource(R.string.settings_cache_cleared))
           }
 
-          SettingsPage.About -> SectionCard(PiGlyph.Info, stringResource(R.string.settings_about)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-              Box(
-                Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-              ) { PiIcon(PiGlyph.Cube, PiCodeColors.Accent, 22.dp) }
-              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("PiCode Mobile", color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.settings_version, versionName(context)), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+          SettingsPage.About -> {
+            UpdateCard(update, onCheckUpdates, onStartUpdate)
+            SectionCard(PiGlyph.Info, stringResource(R.string.settings_about)) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                  Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+                  contentAlignment = Alignment.Center,
+                ) { PiIcon(PiGlyph.Cube, PiCodeColors.Accent, 22.dp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                  Text("PiCode Mobile", color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                  Text(
+                    stringResource(R.string.settings_version, appVersion.ifBlank { versionName(context) }),
+                    color = PiCodeColors.Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                  )
+                }
               }
+              CardDivider()
+              LinkRow(
+                icon = PiGlyph.Shield,
+                title = stringResource(R.string.settings_privacy_policy),
+                hint = stringResource(R.string.settings_privacy_policy_hint),
+                onClick = { openUrl(context, PRIVACY_POLICY_URL) },
+              )
+              CardDivider()
+              LinkRow(
+                icon = PiGlyph.Bug,
+                title = stringResource(R.string.settings_support),
+                hint = stringResource(R.string.settings_support_hint),
+                onClick = { openUrl(context, SUPPORT_URL) },
+              )
+              CardDivider()
+              ToggleRow(
+                icon = PiGlyph.Sparkle,
+                title = stringResource(R.string.settings_telemetry),
+                hint = stringResource(R.string.settings_telemetry_hint),
+                checked = telemetry,
+                onCheckedChange = onTelemetry,
+              )
             }
-            CardDivider()
-            LinkRow(
-              icon = PiGlyph.Shield,
-              title = stringResource(R.string.settings_privacy_policy),
-              hint = stringResource(R.string.settings_privacy_policy_hint),
-              onClick = { openUrl(context, PRIVACY_POLICY_URL) },
-            )
-            CardDivider()
-            LinkRow(
-              icon = PiGlyph.Bug,
-              title = stringResource(R.string.settings_support),
-              hint = stringResource(R.string.settings_support_hint),
-              onClick = { openUrl(context, SUPPORT_URL) },
-            )
-            CardDivider()
-            ToggleRow(
-              icon = PiGlyph.Sparkle,
-              title = stringResource(R.string.settings_telemetry),
-              hint = stringResource(R.string.settings_telemetry_hint),
-              checked = telemetry,
-              onCheckedChange = onTelemetry,
-            )
           }
         }
 
@@ -485,6 +511,74 @@ fun SettingsScreen(
       },
       dismissButton = { TextButton(onClick = { confirmUnpair = false }) { Text(stringResource(R.string.action_cancel), color = PiCodeColors.Muted) } },
     )
+  }
+}
+
+@Composable
+private fun UpdateCard(update: UpdateState, onCheck: () -> Unit, onStartUpdate: () -> Unit) {
+  val info = update.available
+  val percent = ((update.progress ?: 0f) * 100f).roundToInt().coerceIn(0, 100)
+  SectionCard(PiGlyph.Sparkle, stringResource(R.string.settings_updates)) {
+    val headline = when {
+      update.downloading -> stringResource(R.string.settings_update_downloading, percent)
+      update.checking -> stringResource(R.string.settings_checking_updates)
+      info != null -> stringResource(R.string.settings_update_available, info.version)
+      update.message != null -> localized(update.message)
+      update.lastChecked != null -> stringResource(R.string.settings_up_to_date)
+      else -> ""
+    }
+    if (headline.isNotEmpty()) {
+      Text(
+        headline,
+        color = when {
+          info == null && update.message != null && update.message != UpdateMessages.LATEST -> PiCodeColors.Danger
+          else -> PiCodeColors.Foreground
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+      )
+    }
+    if (update.downloading) {
+      LinearProgressIndicator(
+        progress = { update.progress ?: 0f },
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(RoundedCornerShape(50)),
+        color = PiCodeColors.Accent,
+        trackColor = PiCodeColors.GlassBorder,
+      )
+    }
+    update.message?.let { message ->
+      if (info != null && !update.downloading) {
+        val notice = message == UpdateMessages.ALLOW_INSTALLS || message == UpdateMessages.OPENING_INSTALLER
+        Text(
+          localized(message),
+          color = if (notice) PiCodeColors.Muted else PiCodeColors.Danger,
+          style = MaterialTheme.typography.bodySmall,
+          modifier = Modifier.padding(top = 8.dp),
+        )
+      }
+    }
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+      if (info != null && !update.downloading && !update.checking) {
+        Button(onClick = onStartUpdate, shape = RoundedCornerShape(12.dp)) {
+          Text(
+            when {
+              update.waitingPermission -> stringResource(R.string.settings_update_allow)
+              update.readyPath != null -> stringResource(R.string.settings_update_install)
+              else -> stringResource(R.string.settings_update_button, info.version)
+            },
+          )
+        }
+      } else {
+        OutlinedButton(
+          onClick = onCheck,
+          enabled = !update.checking && !update.downloading,
+          shape = RoundedCornerShape(12.dp),
+        ) {
+          Text(stringResource(R.string.settings_check_updates), color = PiCodeColors.Foreground)
+        }
+      }
+    }
+    Note(stringResource(R.string.settings_updates_note))
   }
 }
 

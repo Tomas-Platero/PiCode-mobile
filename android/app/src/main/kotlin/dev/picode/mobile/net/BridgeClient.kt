@@ -104,8 +104,8 @@ class BridgeClient {
 
   private fun closeReason(code: Int, reason: String) =
     when (code) {
-      4401 -> "Not authorised. Pair this phone again."
-      4403 -> "This device was revoked on the PC."
-      else -> reason.ifBlank { "Connection closed ($code)" }
+      4401 -> "This phone needs to be paired again."
+      4403 -> "This phone was removed on your PC."
+      else -> reason.ifBlank { "Lost the connection ($code)" }
     }
 }

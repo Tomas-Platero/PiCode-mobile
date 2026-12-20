@@ -32,6 +32,8 @@ import dev.picode.mobile.ui.pair.PairScreen
 import dev.picode.mobile.ui.sessions.SessionsScreen
 import dev.picode.mobile.ui.memory.MemoryScreen
 import dev.picode.mobile.ui.performance.PerformanceScreen
+import dev.picode.mobile.ui.update.UpdateDialog
+import dev.picode.mobile.ui.whatsnew.WhatsNewScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -73,6 +75,7 @@ fun App(vm: AppViewModel = viewModel()) {
   // Coming back to the app is the moment the person has most likely just connected a provider on the PC.
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
     vm.pairFromDebugFile() // debug builds only: lets a PC test pair the phone without a camera
+    vm.resumePendingUpdateInstall()
     if (ui.currentSession != null) vm.refreshState()
   }
   // While no provider is connected, keep asking; stops by itself once a model appears or the chat is left.
@@ -86,7 +89,14 @@ fun App(vm: AppViewModel = viewModel()) {
 
   PiCodeTheme(ui.themeMode) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-      CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) { Frame(vm, ui, session) }
+      CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) {
+        Box(Modifier.fillMaxSize()) {
+          Frame(vm, ui, session)
+          if (ui.onboarded && !ui.showWhatsNew && ui.update.prompt && ui.update.available != null) {
+            UpdateDialog(ui.update, onStartUpdate = { vm.startUpdate() }, onDismiss = vm::dismissUpdatePrompt)
+          }
+        }
+      }
     }
   }
 }
@@ -113,6 +123,7 @@ private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
 @Composable
 private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
   when {
+    ui.showWhatsNew -> WhatsNewScreen(version = ui.appVersion, onClose = vm::dismissWhatsNew)
     ui.bridge != null && ui.showPair -> {
       BackHandler { vm.showPair(false) }
       PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
@@ -204,6 +215,11 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         telemetry = ui.telemetry,
         onTelemetry = vm::setTelemetry,
         mobileSettings = ui.mobileSettings,
+        appVersion = ui.appVersion,
+        update = ui.update,
+        onCheckUpdates = { vm.checkForUpdates() },
+        onStartUpdate = vm::startUpdate,
+        onOpenWhatsNew = vm::openWhatsNew,
         onPairAgain = { vm.showPair(true) },
         onUnpair = vm::unpair,
         onBack = vm::hideSettings,

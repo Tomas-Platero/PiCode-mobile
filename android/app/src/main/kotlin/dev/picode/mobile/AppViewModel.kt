@@ -46,6 +46,17 @@ import dev.picode.mobile.protocol.PairingUri
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
+import dev.picode.mobile.update.GitHubReleases
+import dev.picode.mobile.update.ReleaseHighlights
+import dev.picode.mobile.update.UpdateInfo
+import dev.picode.mobile.update.UpdateInstaller
+import dev.picode.mobile.update.UpdateMessages
+import dev.picode.mobile.update.UpdateRepository
+import dev.picode.mobile.update.installedVersionName
+import dev.picode.mobile.update.isNewerVersion
+import dev.picode.mobile.update.parseChecksum
+import dev.picode.mobile.update.updateInfoOf
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -67,12 +78,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private val preferences = dev.picode.mobile.data.PreferencesStore(app)
   private val telemetry = Telemetry(app, preferences)
   private val client = BridgeClient()
+  private val currentVersionName = installedVersionName(app)
+  private val updateRepository = UpdateRepository(
+    UpdateRepository.defaultClient(),
+    userAgent = "${GitHubReleases.USER_AGENT}/$currentVersionName",
+  )
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui.asStateFlow()
 
   /** Set only while pairing; null when we reconnect with a stored token. */
   private var pendingPair: PairingPayload? = null
   private var reconnect: Job? = null
+  private var updateJob: Job? = null
   private var attempt = 0
   private var attachmentSeq = 0
   private var transcribeSeq = 0
@@ -83,6 +100,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   init {
     _ui.update {
       it.copy(
+        appVersion = currentVersionName,
+        update = it.update.copy(lastChecked = preferences.lastUpdateCheck.takeIf { at -> at > 0L }),
+        showWhatsNew = shouldShowWhatsNew(),
         onboarded = onboarding.done,
         animations = preferences.animations,
         themeMode = preferences.themeMode,
@@ -103,6 +123,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       _ui.update { it.copy(bridge = saved) }
       saved.target()?.let(::connect)
     }
+    viewModelScope.launch { maybeCheckForUpdates() }
   }
 
   // ---- pairing ----
@@ -155,7 +176,210 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   /** The guide ended (finished or skipped); [pairNow] goes straight to the pairing screen. */
   fun finishOnboarding(pairNow: Boolean) {
     onboarding.done = true
-    _ui.update { it.copy(onboarded = true, showPair = pairNow) }
+    // A fresh install already met the app in the guide; What's New is for people coming from an older version.
+    if (preferences.seenWhatsNewVersion == null) preferences.seenWhatsNewVersion = currentVersionName
+    _ui.update { it.copy(onboarded = true, showPair = pairNow, showWhatsNew = false) }
+    val available = _ui.value.update.available
+    if (available != null && preferences.dismissedUpdateVersion != available.version) {
+      _ui.update { it.copy(update = it.update.copy(prompt = true)) }
+    }
+  }
+
+  // ---- updates and what's new ----
+
+  private fun shouldShowWhatsNew(): Boolean =
+    ReleaseHighlights.shouldOpenOnLaunch(currentVersionName, preferences.seenWhatsNewVersion, onboarding.done)
+
+  private suspend fun maybeCheckForUpdates() {
+    val last = preferences.lastUpdateCheck
+    val now = System.currentTimeMillis()
+    if (last > 0L && now - last < UPDATE_CHECK_INTERVAL_MS) return
+    checkForUpdates(manual = false)
+  }
+
+  /** Ask GitHub for the latest release; manual checks also say when there is nothing new or why it failed. */
+  fun checkForUpdates() = viewModelScope.launch { checkForUpdates(manual = true) }
+
+  private suspend fun checkForUpdates(manual: Boolean) {
+    val state = _ui.value.update
+    if (state.checking || state.downloading) return
+    updateJob?.cancel()
+    _ui.update { it.copy(update = it.update.copy(checking = true, message = null)) }
+    val result = withContext(Dispatchers.IO) { runCatching { updateRepository.latestRelease() } }
+    val now = System.currentTimeMillis()
+    preferences.lastUpdateCheck = now
+    val release = result.getOrNull()
+    val info = release?.let(::updateInfoOf)
+    when {
+      release == null || info == null -> {
+        val message = when {
+          !manual -> null
+          release == null -> UpdateMessages.CHECK_FAILED
+          else -> UpdateMessages.NO_APP
+        }
+        _ui.update { it.copy(update = it.update.copy(checking = false, lastChecked = now, message = message)) }
+      }
+      !isNewerVersion(currentVersionName, release.version) -> {
+        _ui.update {
+          it.copy(
+            update = it.update.copy(
+              checking = false,
+              lastChecked = now,
+              available = null,
+              progress = null,
+              readyPath = null,
+              waitingPermission = false,
+              message = if (manual) UpdateMessages.LATEST else null,
+              prompt = false,
+            ),
+          )
+        }
+      }
+      else -> {
+        val current = _ui.value
+        val prompt = !manual && current.onboarded && preferences.dismissedUpdateVersion != info.version && !current.showWhatsNew
+        _ui.update {
+          it.copy(
+            update = it.update.copy(
+              checking = false,
+              lastChecked = now,
+              available = info,
+              message = null,
+              prompt = it.update.prompt || prompt,
+            ),
+          )
+        }
+      }
+    }
+  }
+
+  fun dismissUpdatePrompt() {
+    val state = _ui.value.update
+    if (!state.downloading && state.readyPath == null && !state.waitingPermission) {
+      state.available?.let { preferences.dismissedUpdateVersion = it.version }
+    }
+    _ui.update { it.copy(update = it.update.copy(prompt = false)) }
+  }
+
+  /** Downloads (if needed) and opens the system installer for the available update. */
+  fun startUpdate() {
+    val state = _ui.value.update
+    val ready = state.readyPath
+    if (ready != null && File(ready).isFile) {
+      installReady(ready)
+      return
+    }
+    if (state.downloading) {
+      _ui.update { it.copy(update = it.update.copy(prompt = true)) }
+      return
+    }
+    val info = state.available ?: return
+    val app = getApplication<Application>()
+    UpdateInstaller.prune(app, info.apkName)
+    updateJob?.cancel()
+    _ui.update {
+      it.copy(
+        update = it.update.copy(
+          downloading = true,
+          progress = 0f,
+          readyPath = null,
+          waitingPermission = false,
+          message = null,
+          prompt = true,
+        ),
+      )
+    }
+    updateJob = viewModelScope.launch {
+      val result = withContext(Dispatchers.IO) { runCatching { downloadApk(info) } }
+      val file = result.getOrNull()
+      if (file == null) {
+        val known = setOf(UpdateMessages.CHECKSUM_MISMATCH, UpdateMessages.INVALID_FILE, UpdateMessages.DOWNLOAD_FAILED)
+        val message = result.exceptionOrNull()?.message?.takeIf { it in known } ?: UpdateMessages.DOWNLOAD_FAILED
+        _ui.update { it.copy(update = it.update.copy(downloading = false, progress = null, message = message)) }
+        return@launch
+      }
+      installReady(file.absolutePath)
+    }
+  }
+
+  private fun downloadApk(info: UpdateInfo): File {
+    val app = getApplication<Application>()
+    val checksumUrl = info.checksumUrl ?: error(UpdateMessages.CHECKSUM_MISMATCH)
+    val expected = parseChecksum(updateRepository.downloadText(checksumUrl), info.apkName)
+      ?: error(UpdateMessages.CHECKSUM_MISMATCH)
+    val dir = UpdateInstaller.updatesDir(app)
+    val temp = File(dir, "${info.apkName}.part")
+    val target = File(dir, info.apkName)
+    if (temp.exists()) temp.delete()
+    if (target.exists()) target.delete()
+    val actual = updateRepository.downloadApk(info.apkUrl, temp) { progress ->
+      _ui.update { state ->
+        if (state.update.downloading) state.copy(update = state.update.copy(progress = progress)) else state
+      }
+    }
+    if (actual != expected) {
+      temp.delete()
+      error(UpdateMessages.CHECKSUM_MISMATCH)
+    }
+    if (!UpdateInstaller.isValidArchive(app, temp, info.version)) {
+      temp.delete()
+      error(UpdateMessages.INVALID_FILE)
+    }
+    if (!temp.renameTo(target)) {
+      temp.delete()
+      error(UpdateMessages.DOWNLOAD_FAILED)
+    }
+    return target
+  }
+
+  private fun installReady(path: String) {
+    val app = getApplication<Application>()
+    val file = File(path)
+    if (!file.isFile) {
+      _ui.update { it.copy(update = it.update.copy(readyPath = null, waitingPermission = false, prompt = false, message = UpdateMessages.DOWNLOAD_FAILED)) }
+      return
+    }
+    if (!UpdateInstaller.canInstall(app)) {
+      val opened = UpdateInstaller.requestInstallPermission(app)
+      _ui.update {
+        it.copy(
+          update = it.update.copy(
+            readyPath = path,
+            waitingPermission = true,
+            prompt = true,
+            message = if (opened) UpdateMessages.ALLOW_INSTALLS else UpdateMessages.OPEN_FAILED,
+          ),
+        )
+      }
+      return
+    }
+    val launched = UpdateInstaller.install(app, file)
+    _ui.update {
+      it.copy(
+        update = it.update.copy(
+          readyPath = path,
+          waitingPermission = false,
+          prompt = if (launched) false else true,
+          message = if (launched) UpdateMessages.OPENING_INSTALLER else UpdateMessages.OPEN_FAILED,
+        ),
+      )
+    }
+  }
+
+  /** Called when the app comes back to the foreground: finish installing once the person allowed it. */
+  fun resumePendingUpdateInstall() {
+    val state = _ui.value.update
+    if (!state.waitingPermission) return
+    val path = state.readyPath ?: return
+    if (!UpdateInstaller.canInstall(getApplication())) return
+    installReady(path)
+  }
+
+  fun openWhatsNew() = _ui.update { it.copy(showWhatsNew = true) }
+
+  fun dismissWhatsNew() {
+    preferences.seenWhatsNewVersion = currentVersionName
+    _ui.update { it.copy(showWhatsNew = false) }
   }
 
   // ---- sessions and chat ----
@@ -749,3 +973,6 @@ private const val PERFORMANCE_POLL_MS = 3_000L
 
 /** How often it asks for the list of running programs (the PC reuses readings younger than a second). */
 private const val PROCESS_POLL_MS = 5_000L
+
+/** How often the app quietly asks GitHub for a new release. */
+private const val UPDATE_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
