@@ -25,6 +25,16 @@ data class WhatsNewEntry(
 object ReleaseHighlights {
   private val entries = listOf(
     WhatsNewEntry(
+      version = "1.1.2",
+      introRes = R.string.whats_new_intro,
+      items = listOf(
+        WhatsNewItem(PiGlyph.Sparkle, R.string.whats_new_redesign_title, R.string.whats_new_redesign_body),
+        WhatsNewItem(PiGlyph.Terminal, R.string.whats_new_chat_title, R.string.whats_new_chat_body),
+        WhatsNewItem(PiGlyph.Plug, R.string.whats_new_connection_title, R.string.whats_new_connection_body),
+        WhatsNewItem(PiGlyph.Workspace, R.string.whats_new_tablet_title, R.string.whats_new_tablet_body),
+      ),
+    ),
+    WhatsNewEntry(
       version = "1.1.0",
       introRes = R.string.whats_new_intro,
       items = listOf(
