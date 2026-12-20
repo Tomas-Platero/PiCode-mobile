@@ -33,7 +33,7 @@
     <string name="project_none">Sin proyecto</string>
     <string name="home_tagline">Habla con PiCode en tu PC desde el móvil.</string>
     <string name="home_pair">Emparejar con tu PC</string>
-    <string name="pair_title">Empareja con tu PC</string>
+    <string name="pair_title">Emparejar con tu PC</string>
     <string name="pair_hint">En PiCode, entra en Ajustes > Remote Mobile y elige Emparejar un teléfono. Luego apunta el móvil al código QR.</string>
     <string name="pair_scan">Escanear código QR</string>
     <string name="pair_note">El código sirve una vez y caduca a los 2 minutos. Solo funciona con tu PC.</string>
@@ -138,7 +138,7 @@
     <string name="art_cut">Se muestra solo el principio. Ábrelo con otra app para leer el resto.</string>
     <string name="art_page">Página %1$d</string>
     <string name="mem_off">La memoria está desactivada en tu PC.\nActívala en PiCode y lo que recuerde aparecerá aquí.</string>
-    <string name="mem_loading">Repasando su memoria…</string>
+    <string name="mem_loading">Repasando la memoria…</string>
     <string name="mem_pick">Elige un proyecto o busca para ver lo que PiCode recuerda.</string>
     <string name="mem_not_found">No se encontró nada para «%1$s».</string>
     <string name="mem_none_project">PiCode aún no ha recordado nada de este proyecto.</string>
@@ -186,7 +186,7 @@
     <string name="err_pair_code">Ese no es un código de emparejamiento de PiCode.</string>
     <string name="err_not_connected">Sin conexión.</string>
     <string name="err_pc_offline">Ahora mismo no estás conectado a tu PC.</string>
-    <string name="err_unreachable">No se pudo llegar al PC: %1$s</string>
+    <string name="err_unreachable">No se pudo conectar con el PC: %1$s</string>
     <string name="err_session_closed">Esta sesión se ha cerrado.</string>
     <string name="err_session_gone">Esa sesión ya no existe en tu PC. Empieza una nueva.</string>
     <string name="err_generic">Algo ha salido mal.</string>
@@ -226,7 +226,7 @@
     <string name="settings_version">Versión %1$s</string>
     <string name="err_not_authorised">Este móvil tiene que emparejarse otra vez.</string>
     <string name="err_revoked">Este móvil se quitó en tu PC.</string>
-    <string name="err_pc_unreachable">No se llega a tu PC. Abre PiCode en él y comprueba que Remote Mobile está activado.</string>
+    <string name="err_pc_unreachable">No se puede conectar con tu PC. Abre PiCode en él y comprueba que Remote Mobile está activado.</string>
     <string name="err_too_many_phones">Hay demasiados móviles conectados a este PC.</string>
     <string name="err_channel_broke">Se perdió la conexión segura con tu PC (%1$s). Reconectando…</string>
     <string name="err_connection_closed">Se perdió la conexión (%1$s)</string>
