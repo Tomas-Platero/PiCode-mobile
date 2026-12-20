@@ -353,4 +353,6 @@
   <string name="update_err_open">安装界面没有打开，请在 设置 > 关于 里再试一次。</string>
   <string name="update_allow_install">请允许 PiCode Mobile 安装应用，然后回来。</string>
   <string name="update_opening">正在打开安装界面…</string>
+  <string name="whats_new_texts_title">所有语言都更清楚的文字</string>
+  <string name="whats_new_texts_body">PiCode Mobile 重新打磨了全部 14 种语言的文字：按钮更清楚、提示更自然，用词与电脑上的 PiCode 保持一致。</string>
 </resources>

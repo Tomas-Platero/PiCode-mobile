@@ -353,4 +353,6 @@
   <string name="update_err_open">インストール画面が開きませんでした。「設定 > このアプリについて」からもう一度お試しください。</string>
   <string name="update_allow_install">PiCode Mobile にアプリのインストールを許可してから、戻ってきてください。</string>
   <string name="update_opening">インストール画面を開いています…</string>
+  <string name="whats_new_texts_title">すべての言語で、もっと分かりやすい文面に</string>
+  <string name="whats_new_texts_body">PiCode Mobile は 14 言語すべての文面を見直しました。ボタンやメッセージが分かりやすくなり、パソコンの PiCode と同じ言葉を使います。</string>
 </resources>

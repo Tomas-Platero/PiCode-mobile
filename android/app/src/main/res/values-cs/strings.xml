@@ -368,4 +368,6 @@
   <string name="update_err_open">Instalátor se neotevřel. Zkuste to znovu v Nastavení > O aplikaci.</string>
   <string name="update_allow_install">Povolte PiCode Mobile instalovat aplikace a pak se vraťte.</string>
   <string name="update_opening">Otevírám obrazovku instalace…</string>
+  <string name="whats_new_texts_title">Jasnější texty ve všech jazycích</string>
+  <string name="whats_new_texts_body">PiCode Mobile prošel texty ve všech 14 jazycích: jasnější tlačítka, přirozené zprávy a stejná slova jako PiCode na počítači.</string>
 </resources>

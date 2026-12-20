@@ -358,4 +358,6 @@
   <string name="update_err_open">Der Installer hat sich nicht geöffnet. Versuch es erneut unter Einstellungen > Über.</string>
   <string name="update_allow_install">Erlaube PiCode Mobile, Apps zu installieren, und komm dann zurück.</string>
   <string name="update_opening">Installationsbildschirm wird geöffnet…</string>
+  <string name="whats_new_texts_title">Klarere Texte in allen Sprachen</string>
+  <string name="whats_new_texts_body">PiCode Mobile hat seine Texte in allen 14 Sprachen überarbeitet: klarere Schaltflächen, natürlichere Meldungen und dieselben Wörter wie PiCode auf deinem Computer.</string>
 </resources>

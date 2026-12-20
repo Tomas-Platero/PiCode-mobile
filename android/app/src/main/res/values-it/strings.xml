@@ -363,4 +363,6 @@
   <string name="update_err_open">La schermata di installazione non si è aperta. Riprova da Impostazioni > Informazioni.</string>
   <string name="update_allow_install">Consenti a PiCode Mobile di installare app, poi torna qui.</string>
   <string name="update_opening">Apertura della schermata di installazione…</string>
+  <string name="whats_new_texts_title">Testi più chiari in tutte le lingue</string>
+  <string name="whats_new_texts_body">PiCode Mobile ha rivisto i testi in tutte le 14 lingue: pulsanti più chiari, messaggi naturali e le stesse parole di PiCode sul computer.</string>
 </resources>

@@ -358,4 +358,6 @@
   <string name="update_err_open">Yükleyici açılmadı. Ayarlar > Hakkında bölümünden yeniden deneyin.</string>
   <string name="update_allow_install">PiCode Mobile\'ın uygulama yüklemesine izin verin ve geri dönün.</string>
   <string name="update_opening">Yükleme ekranı açılıyor…</string>
+  <string name="whats_new_texts_title">Tüm dillerde daha anlaşılır metinler</string>
+  <string name="whats_new_texts_body">PiCode Mobile 14 dildeki metinlerini gözden geçirdi: daha anlaşılır düğmeler, doğal mesajlar ve bilgisayarınızdaki PiCode ile aynı sözcükler.</string>
 </resources>

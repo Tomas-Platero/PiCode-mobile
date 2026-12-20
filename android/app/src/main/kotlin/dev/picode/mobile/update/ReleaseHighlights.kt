@@ -31,6 +31,7 @@ object ReleaseHighlights {
         WhatsNewItem(PiGlyph.Workspace, R.string.whats_new_projects_title, R.string.whats_new_projects_body),
         WhatsNewItem(PiGlyph.Sparkle, R.string.whats_new_updates_title, R.string.whats_new_updates_body),
         WhatsNewItem(PiGlyph.Book, R.string.whats_new_page_title, R.string.whats_new_page_body),
+        WhatsNewItem(PiGlyph.Sparkle, R.string.whats_new_texts_title, R.string.whats_new_texts_body),
       ),
     ),
   )

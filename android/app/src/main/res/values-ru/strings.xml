@@ -368,4 +368,6 @@
   <string name="update_err_open">Установщик не открылся. Попробуйте снова в «Настройки > О приложении».</string>
   <string name="update_allow_install">Разрешите PiCode Mobile устанавливать приложения и вернитесь.</string>
   <string name="update_opening">Открываем экран установки…</string>
+  <string name="whats_new_texts_title">Понятные тексты на всех языках</string>
+  <string name="whats_new_texts_body">PiCode Mobile пересмотрел тексты на всех 14 языках: понятные кнопки, естественные сообщения и те же слова, что в PiCode на компьютере.</string>
 </resources>

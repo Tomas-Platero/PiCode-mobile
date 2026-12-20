@@ -359,4 +359,6 @@
   <string name="update_err_open">The installer didn\'t open. Try again from Settings > About.</string>
   <string name="update_allow_install">Allow PiCode Mobile to install apps, then come back.</string>
   <string name="update_opening">Opening the install screen…</string>
+  <string name="whats_new_texts_title">Clearer text in every language</string>
+  <string name="whats_new_texts_body">PiCode Mobile reviewed its texts in all 14 languages: clearer buttons, natural messages and the same words as PiCode on your computer.</string>
 </resources>
