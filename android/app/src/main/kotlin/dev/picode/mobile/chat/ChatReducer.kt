@@ -78,7 +78,7 @@ fun ChatState.withHistory(messages: JsonArray): ChatState =
  */
 fun ChatState.replaceWithHistory(messages: JsonArray): ChatState =
   if (running) copy(loadingHistory = false)
-  else ChatState().withHistory(messages).copy(lastSeq = lastSeq, approval = approval, ended = ended)
+  else ChatState().withHistory(messages).copy(lastSeq = lastSeq, approval = approval, ended = ended, tasks = tasks)
 
 /** The phone was away longer than the bridge keeps history: say so rather than pretend the chat is complete. */
 fun ChatState.withGapNotice(): ChatState = withNotice("You missed some earlier activity while this phone was away.", NoticeLevel.Warning)

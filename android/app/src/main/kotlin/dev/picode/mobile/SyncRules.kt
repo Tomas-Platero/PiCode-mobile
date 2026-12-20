@@ -35,12 +35,18 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         workspacesLoaded = false,
         openingWorkspaceId = null,
         resumeRequested = false,
+        workspaceNotice = false,
       ).clearSessionExtras()
     is ServerMessage.HostActionResult ->
       if (message.action == "open_providers") copy(providerHint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc) else this
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
-    is ServerMessage.Workspaces -> copy(workspaces = message.workspaces, workspacesLoaded = true)
+    is ServerMessage.Workspaces -> {
+      val before = workspaces.firstOrNull { it.current }
+      val after = message.workspaces.firstOrNull { it.current }
+      val moved = workspacesLoaded && currentSession != null && before != null && after != null && before.id != after.id
+      copy(workspaces = message.workspaces, workspacesLoaded = true, workspaceNotice = workspaceNotice || moved)
+    }
     is ServerMessage.MobileSettings -> {
       // When PiCode turns voice off, anything being recorded or transcribed stops right away.
       val voiceOn = message.settings.voiceEnabled
@@ -100,6 +106,14 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.MemoryOpened -> copy(memory = memory.opened(message.memory))
     is ServerMessage.Processes -> copy(performance = performance.withProcesses(message.items, message.available))
     is ServerMessage.Performance -> copy(performance = performance.plus(message.reading))
+    is ServerMessage.Tasks ->
+      if (message.sessionId == currentSession) copy(chat = chat.copy(tasks = chat.tasks.withSnapshot(message.running, message.finished))) else this
+    is ServerMessage.TaskDetail -> {
+      val detail = chat.taskDetail
+      if (message.sessionId == currentSession && detail != null && detail.taskId == message.taskId) {
+        copy(chat = chat.copy(taskDetail = detail.withAnswer(message.available, message.content)))
+      } else this
+    }
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->

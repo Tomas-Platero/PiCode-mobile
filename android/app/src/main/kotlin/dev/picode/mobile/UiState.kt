@@ -29,6 +29,12 @@ data class UiState(
   val authed: Boolean = false,
   /** The bridge announced a deliberate shutdown; cleared when we are connected again. */
   val bridgeStopped: Boolean = false,
+  /** Round trip of the last session list request, in ms; null until measured. */
+  val latencyMs: Long? = null,
+  /** Epoch ms of the last answer from the PC's session list. */
+  val lastSyncAt: Long? = null,
+  /** PiCode on the PC moved to another workspace while a chat was open: offer to follow it or stay here. */
+  val workspaceNotice: Boolean = false,
   val sessions: List<SessionInfo> = emptyList(),
   /** Stored conversations of allowed folders, newest first. */
   val history: List<HistoryItem> = emptyList(),

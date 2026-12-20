@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,8 +75,11 @@ import dev.picode.mobile.R
 import dev.picode.mobile.data.SessionStyle
 import dev.picode.mobile.data.ThemeMode
 import dev.picode.mobile.i18n.localized
+import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.protocol.MobileSettings
+import dev.picode.mobile.artifacts.formatSize
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
+import dev.picode.mobile.ui.theme.NumericTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 import dev.picode.mobile.update.UpdateMessages
 import dev.picode.mobile.update.UpdateState
@@ -115,12 +119,18 @@ fun SettingsScreen(
   onUnpair: () -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
+  latencyMs: Long? = null,
+  lastSyncAt: Long? = null,
+  onProbeLatency: () -> Unit = {},
+  onSync: () -> Unit = {},
 ) {
   val context = LocalContext.current
   var pageName by rememberSaveable { mutableStateOf<String?>(null) }
   val page = SettingsPage.entries.firstOrNull { it.name == pageName }
   var confirmUnpair by remember { mutableStateOf(false) }
   var cacheCleared by remember { mutableStateOf(false) }
+  var cacheBytes by remember { mutableStateOf(ArtifactFiles.cacheBytes(context)) }
+  var cacheFiles by remember { mutableStateOf(ArtifactFiles.cacheFiles(context)) }
   var notificationsAllowed by remember { mutableStateOf(canPostNotifications(context)) }
   // True between asking for the system permission (or being blocked) and getting it granted.
   var pendingEnable by remember { mutableStateOf(false) }
@@ -239,7 +249,7 @@ fun SettingsScreen(
           )
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(28.dp))
       }
     } else {
       PageHeader(
@@ -261,23 +271,52 @@ fun SettingsScreen(
 
       Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         when (page) {
-          SettingsPage.Connection -> SectionCard(PiGlyph.Plug, stringResource(R.string.settings_connection)) {
+          SettingsPage.Connection -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val (dot, line) =
               when (link) {
                 LinkKind.Direct -> PiCodeColors.Added to stringResource(R.string.settings_link_direct)
                 LinkKind.Away -> PiCodeColors.Accent to stringResource(R.string.settings_link_away)
                 LinkKind.Off -> PiCodeColors.Disabled to stringResource(R.string.settings_link_off)
               }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-              Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
-              Text(line, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            }
-            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-              OutlinedButton(onClick = onPairAgain, shape = RoundedCornerShape(12.dp)) {
+            SectionCard(PiGlyph.Plug, stringResource(R.string.settings_connection)) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
+                Text(line, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+              }
+              CardDivider()
+              InfoRow(
+                icon = PiGlyph.Clock,
+                title = stringResource(R.string.settings_latency),
+                value = latencyMs?.let { "$it ms" } ?: "—",
+              )
+              CardDivider()
+              InfoRow(
+                icon = PiGlyph.Plug,
+                title = stringResource(R.string.settings_sync_state),
+                value = lastSyncAt?.let { relativeTime(it) } ?: "—",
+              )
+              Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onProbeLatency, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                  Text(stringResource(R.string.settings_probe_latency), color = PiCodeColors.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedButton(onClick = onSync, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                  Text(stringResource(R.string.settings_sync_now), color = PiCodeColors.Foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+              }
+              OutlinedButton(onClick = onPairAgain, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 8.dp).fillMaxWidth()) {
                 Text(stringResource(R.string.settings_pair_again), color = PiCodeColors.Foreground)
               }
-              TextButton(onClick = { confirmUnpair = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.settings_unpair), color = PiCodeColors.Danger)
+            }
+            SectionCard(PiGlyph.Warning, stringResource(R.string.settings_unpair_title)) {
+              Text(stringResource(R.string.settings_unpair_note), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+              val dangerShape = RoundedCornerShape(12.dp)
+              Box(
+                Modifier.padding(top = 12.dp).fillMaxWidth().clip(dangerShape).background(PiCodeColors.DangerSoft)
+                  .border(1.dp, PiCodeColors.Danger.copy(alpha = 0.5f), dangerShape)
+                  .clickable { confirmUnpair = true }.padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(stringResource(R.string.settings_unpair), color = PiCodeColors.Danger, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
               }
             }
           }
@@ -446,8 +485,34 @@ fun SettingsScreen(
           SettingsPage.Privacy -> SectionCard(PiGlyph.Shield, stringResource(R.string.settings_privacy)) {
             Body(stringResource(R.string.settings_privacy_note))
             Note(stringResource(R.string.settings_perf_note))
-            OutlinedButton(onClick = { ArtifactFiles.clear(context); cacheCleared = true }, shape = RoundedCornerShape(12.dp), modifier = Modifier.padding(top = 10.dp)) {
-              Text(stringResource(R.string.settings_clear_cache), color = PiCodeColors.Foreground)
+            CardDivider()
+            InfoRow(
+              icon = PiGlyph.File,
+              title = stringResource(R.string.privacy_cache_title),
+              value = stringResource(
+                R.string.privacy_cache_summary,
+                formatSize(cacheBytes, java.util.Locale.getDefault()),
+                cacheFiles,
+              ),
+            )
+            val clearShape = RoundedCornerShape(12.dp)
+            Box(
+              Modifier.padding(top = 10.dp).fillMaxWidth().clip(clearShape).background(PiCodeColors.DangerSoft)
+                .border(1.dp, PiCodeColors.Danger.copy(alpha = 0.5f), clearShape)
+                .clickable(enabled = cacheFiles > 0 || cacheBytes > 0) {
+                  ArtifactFiles.clear(context)
+                  cacheCleared = true
+                  cacheBytes = 0
+                  cacheFiles = 0
+                }.padding(vertical = 11.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(
+                stringResource(R.string.settings_clear_cache),
+                color = if (cacheFiles > 0 || cacheBytes > 0) PiCodeColors.Danger else PiCodeColors.Disabled,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+              )
             }
             if (cacheCleared) Note(stringResource(R.string.settings_cache_cleared))
           }
@@ -495,7 +560,7 @@ fun SettingsScreen(
           }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(28.dp))
       }
     }
   }
@@ -770,7 +835,7 @@ private fun ToggleRow(
   enabled: Boolean = true,
 ) {
   Row(
-    Modifier.alpha(if (enabled) 1f else 0.55f),
+    Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.55f),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
@@ -824,9 +889,9 @@ private fun RowScope.ThemeOption(
   ) {
     // A tiny swatch of each look: dark, light, or the system's split.
     val swatch: Brush = when (mode) {
-      ThemeMode.Dark -> SolidColor(Color(0xFF050811))
+      ThemeMode.Dark -> SolidColor(Color(0xFF070B12))
       ThemeMode.Light -> SolidColor(Color(0xFFF8FAFC))
-      ThemeMode.System -> Brush.horizontalGradient(listOf(Color(0xFF050811), Color(0xFFF8FAFC)))
+      ThemeMode.System -> Brush.horizontalGradient(listOf(Color(0xFF070B12), Color(0xFFF8FAFC)))
     }
     Box(
       Modifier.size(width = 30.dp, height = 17.dp).clip(RoundedCornerShape(5.dp)).background(swatch)
@@ -869,14 +934,27 @@ private fun RowScope.StyleOption(
 @Composable
 private fun StylePreview(style: SessionStyle, tint: Color) {
   when (style) {
-    SessionStyle.Cards -> Column(Modifier.width(26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      repeat(2) { Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(3.dp)).background(tint.copy(alpha = 0.55f))) }
+    SessionStyle.Cards -> Column(Modifier.width(30.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      repeat(2) {
+        Column(
+          Modifier.fillMaxWidth().height(15.dp).clip(RoundedCornerShape(4.dp))
+            .background(tint.copy(alpha = 0.12f)).border(1.dp, tint.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 3.dp, vertical = 3.dp),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Box(Modifier.fillMaxWidth(0.7f).height(3.dp).clip(RoundedCornerShape(50)).background(tint))
+          Box(Modifier.fillMaxWidth(0.45f).height(2.dp).clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.5f)))
+        }
+      }
     }
-    SessionStyle.List -> Column(Modifier.width(26.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    SessionStyle.List -> Column(Modifier.width(30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
       repeat(3) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-          Box(Modifier.size(3.dp).clip(CircleShape).background(tint))
-          Box(Modifier.height(3.dp).weight(1f).clip(RoundedCornerShape(50)).background(tint))
+          Box(Modifier.size(4.dp).clip(CircleShape).background(tint))
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Box(Modifier.fillMaxWidth(0.8f).height(2.5.dp).clip(RoundedCornerShape(50)).background(tint))
+            Box(Modifier.fillMaxWidth(0.5f).height(2.dp).clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.45f)))
+          }
         }
       }
     }

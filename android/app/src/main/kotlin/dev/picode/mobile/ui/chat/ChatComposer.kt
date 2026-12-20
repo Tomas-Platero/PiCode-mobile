@@ -8,10 +8,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -32,6 +36,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,10 +52,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,7 +79,7 @@ import kotlin.math.sin
 fun SlashSuggestions(items: List<SlashCommand>, onPick: (SlashCommand) -> Unit, modifier: Modifier = Modifier) {
   val shape = RoundedCornerShape(18.dp)
   Column(
-    modifier.fillMaxWidth().shadow(16.dp, shape, clip = false).clip(shape)
+    modifier.fillMaxWidth().clip(shape)
       .background(PiCodeColors.GlassStrong).border(1.dp, PiCodeColors.GlassBorder, shape).padding(6.dp),
   ) {
     items.forEach { command ->
@@ -151,9 +159,32 @@ fun ComposerDock(
   modifier: Modifier = Modifier,
 ) {
   val motion = rememberMotionAllowed()
+  val context = LocalContext.current
   var focused by remember { mutableStateOf(false) }
   var toolsOpen by remember { mutableStateOf(false) }
+  var fieldValue by remember { mutableStateOf(TextFieldValue(draft, selection = TextRange(draft.length))) }
+  // Programmatic edits (the /, @, diff… shortcuts, voice or enhance) move the caret to the end;
+  // typing keeps the selection the field itself carries.
+  LaunchedEffect(draft) {
+    if (fieldValue.text != draft) {
+      fieldValue = TextFieldValue(draft, selection = TextRange(draft.length))
+    }
+  }
   val active = focused || draft.isNotBlank() || attachments.isNotEmpty()
+  fun insert(token: String) {
+    val base = draft.trimEnd()
+    val next = when {
+      base.isEmpty() -> "$token "
+      base.endsWith("/") || base.endsWith("@") -> "$base$token"
+      else -> "$base $token "
+    }
+    onDraft(next)
+  }
+  val pasteFromClipboard = {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    val pasted = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    if (pasted.isNotBlank()) insert(pasted)
+  }
   // Like Claude/ChatGPT: while idle the composer is only the input pill, so the chat keeps the room;
   // model and reasoning appear above it as soon as the person starts writing.
   val writing = active || toolsOpen
@@ -166,7 +197,7 @@ fun ComposerDock(
 
   Column(modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
     if (controls != null && controls.noProvider != true && writing) {
-      Box(Modifier.padding(horizontal = 6.dp).padding(bottom = 2.dp)) {
+      Box(Modifier.padding(horizontal = 6.dp).padding(bottom = 8.dp)) {
         ControlsBar(
           controls = controls,
           enabled = inputEnabled,
@@ -177,13 +208,26 @@ fun ComposerDock(
         )
       }
     }
+    if (writing || running) {
+      QuickActionsBar(
+        enabled = inputEnabled,
+        running = running,
+        onSlash = { insert("/") },
+        onMention = { insert("@") },
+        onDiff = { insert("git diff") },
+        onLogs = { insert("logs") },
+        onPaste = pasteFromClipboard,
+        onStop = onAbort,
+        modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp),
+      )
+    }
     if (attachments.isNotEmpty()) {
       PendingAttachmentsRow(attachments, onRemoveAttachment, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
     }
 
     Row(
-      Modifier.fillMaxWidth().shadow(18.dp, shape, clip = false).clip(shape)
-        .background(Brush.verticalGradient(listOf(PiCodeColors.DockTop, PiCodeColors.DockBottom)))
+      Modifier.fillMaxWidth().clip(shape)
+        .background(PiCodeColors.DockTop)
         .border(1.dp, borderColor, shape)
         .padding(horizontal = 6.dp, vertical = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -229,15 +273,18 @@ fun ComposerDock(
       }
 
       BasicTextField(
-        value = draft,
-        onValueChange = onDraft,
+        value = fieldValue,
+        onValueChange = { value ->
+          fieldValue = value
+          onDraft(value.text)
+        },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = PiCodeColors.Foreground, fontSize = 16.sp, lineHeight = 24.sp),
         cursorBrush = SolidColor(PiCodeColors.Accent),
         maxLines = 6,
         modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
           Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-            if (draft.isEmpty()) {
+            if (fieldValue.text.isEmpty()) {
               Text(
                 stringResource(R.string.chat_placeholder),
                 color = PiCodeColors.Muted.copy(alpha = 0.72f),
@@ -265,6 +312,59 @@ fun ComposerDock(
         onAbort = onAbort,
       )
     }
+  }
+}
+
+/** A compact row of developer shortcuts just above the composer while writing or while the agent runs. */
+@Composable
+private fun QuickActionsBar(
+  enabled: Boolean,
+  running: Boolean,
+  onSlash: () -> Unit,
+  onMention: () -> Unit,
+  onDiff: () -> Unit,
+  onLogs: () -> Unit,
+  onPaste: () -> Unit,
+  onStop: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Row(
+    modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    QuickChip("/", enabled = enabled, onClick = onSlash)
+    QuickChip("@", enabled = enabled, onClick = onMention)
+    QuickChip("diff", enabled = enabled, onClick = onDiff)
+    QuickChip("logs", enabled = enabled, onClick = onLogs)
+    QuickChip(stringResource(R.string.chat_quick_paste), enabled = enabled, onClick = onPaste)
+    if (running) {
+      QuickChip(stringResource(R.string.chat_stop), enabled = true, danger = true, onClick = onStop)
+    }
+  }
+}
+
+@Composable
+private fun QuickChip(label: String, enabled: Boolean, danger: Boolean = false, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(9.dp)
+  val tint = when {
+    !enabled -> PiCodeColors.Disabled
+    danger -> PiCodeColors.Danger
+    else -> PiCodeColors.Foreground
+  }
+  Box(
+    Modifier.height(30.dp).clip(shape)
+      .background(if (danger) PiCodeColors.DangerSoft else PiCodeColors.Surface)
+      .border(1.dp, if (danger) PiCodeColors.Danger.copy(alpha = 0.35f) else PiCodeColors.Border, shape)
+      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      label,
+      color = tint,
+      style = MaterialTheme.typography.labelMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+      maxLines = 1,
+    )
   }
 }
 
@@ -375,9 +475,8 @@ private fun SendStopButton(running: Boolean, canSend: Boolean, onSend: () -> Uni
   val gradient = Brush.linearGradient(listOf(PiCodeColors.Accent, PiCodeColors.Primary))
   Box(
     Modifier.size(44.dp)
-      .then(if (active) Modifier.shadow(8.dp, shape, clip = false) else Modifier)
       .clip(shape)
-      .background(if (active) gradient else SolidColor(PiCodeColors.OverlaySurface))
+      .background(if (active) SolidColor(PiCodeColors.Primary) else SolidColor(PiCodeColors.OverlaySurface))
       .border(1.dp, if (active) PiCodeColors.Accent.copy(alpha = 0.55f) else PiCodeColors.GlassBorder, shape)
       .semantics { contentDescription = label }
       .clickable(enabled = active) { if (running) onAbort() else onSend() },

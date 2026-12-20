@@ -16,6 +16,8 @@ import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.protocol.SessionOwner
+import dev.picode.mobile.tasks.TaskDetailState
+import dev.picode.mobile.tasks.TaskKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -98,6 +100,37 @@ class SyncRulesTest {
     val state = inChat("a")
     val other = state.applyServer(ServerMessage.Event("b", 1, JsonObject(emptyMap())))
     assertEquals(ChatState(), other.chat)
+  }
+
+  @Test
+  fun tasksAnswersOnlyFillTheOpenConversation() {
+    val running = listOf(dev.picode.mobile.tasks.PiTask("a", dev.picode.mobile.tasks.TaskKind.Job, dev.picode.mobile.tasks.TaskState.Running, "Tarea", "sleep 30", startedAt = 10))
+    val finished = listOf(dev.picode.mobile.tasks.PiTask("b", dev.picode.mobile.tasks.TaskKind.Agent, dev.picode.mobile.tasks.TaskState.Done, "Revisor", ""))
+    val open = inChat("s1")
+    val state = open.applyServer(ServerMessage.Tasks("s1", running, finished))
+    assertTrue(state.chat.tasks.loaded)
+    assertEquals(running, state.chat.tasks.running)
+    assertEquals(finished, state.chat.tasks.finished)
+    // A board from another conversation never leaks into this one.
+    val other = open.applyServer(ServerMessage.Tasks("s2", running, emptyList()))
+    assertFalse(other.chat.tasks.loaded)
+    assertTrue(other.chat.tasks.running.isEmpty())
+  }
+
+  @Test
+  fun taskDetailUpdatesOnlyTheTaskItsSheetOpened() {
+    val opened = inChat("s1")
+    val base = opened.copy(chat = opened.chat.copy(taskDetail = TaskDetailState("job-1", "Build", TaskKind.Job)))
+    val answered = base.applyServer(ServerMessage.TaskDetail("s1", "job-1", true, "line\n"))
+    assertEquals("line\n", answered.chat.taskDetail?.content)
+    assertFalse(answered.chat.taskDetail?.loading ?: true)
+    // Another task or another conversation never touches the open sheet.
+    assertEquals("", base.applyServer(ServerMessage.TaskDetail("s1", "job-2", true, "nope")).chat.taskDetail?.content)
+    assertEquals("", base.applyServer(ServerMessage.TaskDetail("s2", "job-1", true, "nope")).chat.taskDetail?.content)
+    val gone = base.applyServer(ServerMessage.TaskDetail("s1", "job-1", false, ""))
+    assertFalse(gone.chat.taskDetail?.available ?: true)
+    val closed = base.copy(chat = base.chat.copy(taskDetail = null))
+    assertNull(closed.applyServer(ServerMessage.TaskDetail("s1", "job-1", true, "x")).chat.taskDetail)
   }
 
   @Test

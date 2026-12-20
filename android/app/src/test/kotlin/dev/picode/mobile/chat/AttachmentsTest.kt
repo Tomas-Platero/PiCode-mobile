@@ -66,6 +66,25 @@ class AttachmentsTest {
   }
 
   @Test
+  fun theEditorFrameAndContextAreHiddenFromThePersonMessage() {
+    val raw = "You are pi, the coding agent that runs inside the PiCode editor. You answer about the project.\n\n" +
+      "Context from the editor, as it is right now:\n\n" +
+      "- Workspace: d:\\repo\n" +
+      "- Attached by the owner: AGENTS.md\n```\nheading\n\n---\n\nmore\n```\n\n---\n\nRun the background command sleep 30."
+    assertEquals("Run the background command sleep 30.", parseUserFiles(raw).text)
+    // Without editor context the frame is followed directly by the divider.
+    assertEquals("just this", parseUserFiles("You are pi, the machine's own coding agent, answering through the PiCode editor. You answer.\n\n---\n\njust this").text)
+    // A divider inside a fenced block is content, not the end of the context.
+    assertEquals("second\n\n---\n\nstill mine", parseUserFiles("You are pi, the coding agent that runs inside the PiCode editor. You answer.\n\n---\n\nsecond\n\n---\n\nstill mine").text)
+  }
+
+  @Test
+  fun plainWordsThatOnlyLookLikeTheFrameStay() {
+    assertEquals("You are pi, but not the frame.", stripEditorFrame("You are pi, but not the frame."))
+    assertEquals("Hello", stripEditorFrame("Hello"))
+  }
+
+  @Test
   fun voiceTextAppendsToWhatWasAlreadyTyped() {
     assertEquals("", mergeVoiceDraft("", " "))
     assertEquals("hello", mergeVoiceDraft("", "hello"))

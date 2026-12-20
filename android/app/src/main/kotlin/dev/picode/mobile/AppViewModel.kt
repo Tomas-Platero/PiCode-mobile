@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.picode.mobile.artifacts.ArtifactsState
@@ -45,6 +46,8 @@ import dev.picode.mobile.protocol.PairingPayload
 import dev.picode.mobile.protocol.PairingUri
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.tasks.PiTask
+import dev.picode.mobile.tasks.TaskDetailState
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
 import dev.picode.mobile.update.GitHubReleases
 import dev.picode.mobile.update.ReleaseHighlights
@@ -158,6 +161,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     reconnect?.cancel()
     performancePolling?.cancel()
     processPolling?.cancel()
+    tasksPolling?.cancel()
     client.close()
     store.clear()
     pendingPair = null
@@ -386,10 +390,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Opens the new-session chooser with the current and recent PiCode workspaces/projects. */
   fun newSession() {
+    pendingQuickPrompt = null
     _ui.update { it.copy(showNewSession = true, pickingFolder = false, workspacesLoaded = false, error = null) }
     if (!client.send(ClientMessages.listWorkspaces())) {
       _ui.update { it.copy(error = "Not connected.", workspacesLoaded = true) }
     }
+  }
+
+  /** A prompt the next new session sends as soon as it exists (quick actions of the chooser). */
+  private var pendingQuickPrompt: String? = null
+
+  fun quickStart(workspace: dev.picode.mobile.protocol.MobileWorkspace, prompt: String) {
+    if (_ui.value.openingWorkspaceId != null) return
+    pendingQuickPrompt = prompt
+    createInWorkspace(workspace)
   }
 
   /** Starts a session in a workspace (its primary folder) or project picked from the chooser. */
@@ -426,6 +440,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun openSession(id: String) {
     telemetry.track(TelemetryEvents.SESSION_OPENED)
     telemetry.flush(viewModelScope)
+    stopTaskDetailPolling()
     _ui.update {
       it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()).clearSessionExtras()
     }
@@ -433,6 +448,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // The bridge only replays what it still holds; pi's own history is the complete conversation.
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
     loadControls(id)
+    startTasksPolling(id)
   }
 
   /** Ask pi what model and reasoning effort the session runs; the answers are routed by [applyServer]. */
@@ -482,6 +498,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun closeChat() {
     val id = _ui.value.currentSession ?: return
+    stopTasksPolling()
+    stopTaskDetailPolling()
     client.send(ClientMessages.detach(id))
     _ui.update { it.copy(currentSession = null, chat = ChatState()).clearSessionExtras() }
     client.send(ClientMessages.listSessions())
@@ -489,7 +507,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Pull-to-refresh in the sessions list: ask the PC again for live sessions and stored history. */
   fun refreshSessions() {
+    latencyProbeStarted = SystemClock.elapsedRealtime()
     if (!client.send(ClientMessages.listSessions())) {
+      latencyProbeStarted = null
       _ui.update { it.copy(error = "Not connected.") }
       return
     }
@@ -497,7 +517,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update { it.copy(error = null) }
   }
 
+  private var latencyProbeStarted: Long? = null
+
+  /** Measures the round trip of a session list request; the answer updates the latency shown in Settings. */
+  fun probeLatency() {
+    if (!client.send(ClientMessages.listSessions())) {
+      _ui.update { it.copy(latencyMs = null) }
+      return
+    }
+    latencyProbeStarted = SystemClock.elapsedRealtime()
+  }
+
   /** Sends the draft plus any pending images/files; attachments alone are allowed (empty message). */
+  // ---- drafts kept per conversation while the app runs ----
+
+  private val sessionDrafts = mutableMapOf<String, String>()
+
+  fun draftOf(sessionId: String): String = sessionDrafts[sessionId].orEmpty()
+
+  fun keepDraft(sessionId: String, text: String) {
+    if (text.isEmpty()) sessionDrafts.remove(sessionId) else sessionDrafts[sessionId] = text
+  }
+
+  // ---- handoff when PiCode on the PC switches workspace while a chat is open ----
+
+  fun keepChatHere() {
+    _ui.update { it.copy(workspaceNotice = false) }
+  }
+
+  fun followPcWorkspace() {
+    _ui.update { it.copy(workspaceNotice = false) }
+    closeChat()
+    newSession()
+  }
+
   fun sendPrompt(text: String) {
     val id = _ui.value.currentSession ?: return
     val attachments = _ui.value.attachments
@@ -810,6 +863,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update { it.copy(showPerformance = false, performance = it.performance.cleared()) }
   }
 
+  // ---- tasks of the open conversation (read only) ----
+
+  private var tasksPolling: Job? = null
+
+  /** Asks PiCode for this conversation's tasks every few seconds while the chat is open. */
+  private fun startTasksPolling(sessionId: String) {
+    tasksPolling?.cancel()
+    tasksPolling = viewModelScope.launch {
+      while (_ui.value.currentSession == sessionId) {
+        client.send(ClientMessages.getTasks(sessionId))
+        delay(TASKS_POLL_MS)
+      }
+    }
+  }
+
+  private fun stopTasksPolling() {
+    tasksPolling?.cancel()
+    tasksPolling = null
+  }
+
+  // ---- one task's live transcript ----
+
+  private var taskDetailPolling: Job? = null
+
+  /** Opens one task's live output or transcript and keeps asking for it while the sheet is open. */
+  fun openTaskDetail(task: PiTask) {
+    val sessionId = _ui.value.currentSession ?: return
+    _ui.update {
+      it.copy(chat = it.chat.copy(taskDetail = TaskDetailState(taskId = task.id, title = task.title, kind = task.kind)))
+    }
+    startTaskDetailPolling(sessionId, task.id)
+  }
+
+  private fun startTaskDetailPolling(sessionId: String, taskId: String) {
+    taskDetailPolling?.cancel()
+    taskDetailPolling = viewModelScope.launch {
+      while (true) {
+        val detail = _ui.value.chat.taskDetail ?: break
+        if (detail.taskId != taskId || _ui.value.currentSession != sessionId) break
+        if (!client.send(ClientMessages.getTaskDetail(sessionId, taskId))) {
+          _ui.update { state ->
+            val current = state.chat.taskDetail
+            if (current != null && current.taskId == taskId) {
+              state.copy(chat = state.chat.copy(taskDetail = current.failed()))
+            } else state
+          }
+          break
+        }
+        delay(TASK_DETAIL_POLL_MS)
+      }
+    }
+  }
+
+  fun closeTaskDetail() {
+    stopTaskDetailPolling()
+    _ui.update { if (it.chat.taskDetail != null) it.copy(chat = it.chat.copy(taskDetail = null)) else it }
+  }
+
+  private fun stopTaskDetailPolling() {
+    taskDetailPolling?.cancel()
+    taskDetailPolling = null
+  }
+
   fun showArtifacts() {
     _ui.update { it.copy(showArtifacts = true, artifacts = ArtifactsState(loading = true)) }
     requestArtifacts()
@@ -908,6 +1024,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val before = _ui.value
     val after = before.applyServer(message) // every state change a message causes lives in SyncRules
     _ui.value = after
+    if (after.currentSession == null && before.currentSession != null) stopTasksPolling()
+    if (after.currentSession != before.currentSession || after.chat.taskDetail == null) stopTaskDetailPolling()
+    if (message is ServerMessage.Sessions) {
+      val elapsed = latencyProbeStarted?.let { (SystemClock.elapsedRealtime() - it).coerceAtLeast(0L) }
+      latencyProbeStarted = null
+      _ui.update { state ->
+        state.copy(lastSyncAt = System.currentTimeMillis(), latencyMs = elapsed ?: state.latencyMs)
+      }
+    }
     emitSessionAlerts(before, after)
     if (message is ServerMessage.Response && message.sessionId == after.currentSession &&
       message.id == "model:${message.sessionId}" && message.response["success"]?.let { (it as? JsonPrimitive)?.booleanOrNull } != false
@@ -935,6 +1060,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       }
       is ServerMessage.SessionCreated -> {
         loadControls(message.session.sessionId)
+        startTasksPolling(message.session.sessionId)
+        pendingQuickPrompt?.let { quick ->
+          pendingQuickPrompt = null
+          sendPrompt(quick)
+        }
         if (_ui.value.chat.loadingHistory) {
           client.send(ClientMessages.command(message.session.sessionId, buildJsonObject { put("type", "get_messages") }, id = "history:${message.session.sessionId}"))
         }
@@ -943,12 +1073,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (_ui.value.showNewSession) client.send(ClientMessages.listWorkspaces())
         if (_ui.value.showArtifacts) client.send(ClientMessages.listArtifacts())
         if (_ui.value.showMemory) { client.send(ClientMessages.getMemory()) }
+        if (latencyProbeStarted == null) latencyProbeStarted = SystemClock.elapsedRealtime()
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
         // After a dropped link, resume the open chat from the last event we applied.
         _ui.value.currentSession?.let {
           client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq))
           loadControls(it)
+          startTasksPolling(it)
+          _ui.value.chat.taskDetail?.let { detail -> startTaskDetailPolling(it, detail.taskId) }
         }
       }
       is ServerMessage.ServerClosing -> reconnect?.cancel() // the socket closes next; onLink schedules a slow retry
@@ -970,6 +1103,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
 /** How often the Performance screen asks the PC for a new reading. */
 private const val PERFORMANCE_POLL_MS = 3_000L
+
+/** How often the open chat asks PiCode for its tasks. */
+private const val TASKS_POLL_MS = 3_000L
+
+/** How often an open task's live output or transcript is refreshed. */
+private const val TASK_DETAIL_POLL_MS = 1_500L
 
 /** How often it asks for the list of running programs (the PC reuses readings younger than a second). */
 private const val PROCESS_POLL_MS = 5_000L

@@ -111,6 +111,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - *Settings > What's New* and a once-per-update welcome screen show bundled, localized highlights for the current version line (1.1.0 adds live project mirroring, in-app updates and the What's New page). A new release line adds an entry in `ReleaseHighlights.kt`, like the editor's What's New.
 - Version bumped to `1.1.0` (versionCode 2). Android unit tests pass (including the new update/parser/network and What's New gate tests and all 14 locales); verified on the connected phone: after a version change What's New opens straight away, and Settings > About reports the update status.
 
+### Tasks inside each conversation (bridge + phone)
+
+- PiCode's window reports the tasks and agents of each open conversation (`picode.tasks.byTranscript`, the same boards as the editor's Tasks section) to the embedded bridge every couple of seconds while Remote Mobile runs. For a chat the phone runs on its own, the bridge follows its own pi process instead (gentle-pi background jobs and subagents from the RPC events and the activity widget) and merges both into that session's board. The bridge answers `get_tasks { sessionId }` with only that session's board. Only plain fields travel to the phone (name, kind, state, activity, start/end times), never a file path.
+- The Android chat shows an expandable strip above the composer when that conversation has tasks: running then finished, each row with state, kind, clock and what it is doing. It hides when there are none, refreshes every three seconds while the chat is open and is read only.
+- Tapping a task opens a bottom sheet with its live detail: a job's output or an agent's transcript. The phone asks the bridge with `get_task_detail { sessionId, taskId }` every 1.5 seconds while the sheet is open and receives the text in `task_detail`; the bridge reads the job's output file on the computer or serves the transcript the editor reported, and never sends a file path.
+
 ## 2. Architecture
 
 ```

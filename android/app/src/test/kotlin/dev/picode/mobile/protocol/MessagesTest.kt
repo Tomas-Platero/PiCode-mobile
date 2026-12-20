@@ -1,5 +1,7 @@
 package dev.picode.mobile.protocol
 
+import dev.picode.mobile.tasks.TaskKind
+import dev.picode.mobile.tasks.TaskState
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -31,6 +33,45 @@ class MessagesTest {
   @Test
   fun parsesHello() {
     assertEquals(ServerMessage.Hello(1), parseServerMessage("""{"type":"hello","protocol":1}"""))
+  }
+
+  @Test
+  fun parsesTasksOfASessionAndRequestsThem() {
+    val parsed = parseServerMessage(
+      """{"type":"tasks","sessionId":"s1","running":[{"id":"a","kind":"job","state":"running","title":"Tarea","activity":"sleep 30","startedAt":100}],"finished":[{"id":"b","kind":"agent","state":"done","title":"Revisor","endedAt":200}]}""",
+    ) as ServerMessage.Tasks
+    assertEquals("s1", parsed.sessionId)
+    assertEquals(1, parsed.running.size)
+    assertEquals(TaskKind.Job, parsed.running[0].kind)
+    assertEquals(TaskState.Running, parsed.running[0].state)
+    assertEquals("sleep 30", parsed.running[0].activity)
+    assertEquals(100L, parsed.running[0].startedAt)
+    assertEquals(TaskState.Done, parsed.finished[0].state)
+    assertEquals(200L, parsed.finished[0].endedAt)
+    assertNull(parseServerMessage("""{"type":"tasks","running":[]}"""))
+    val request = Json.parseToJsonElement(ClientMessages.getTasks("s1")).jsonObject
+    assertEquals("get_tasks", request["type"]?.jsonPrimitive?.content)
+    assertEquals("s1", request["sessionId"]?.jsonPrimitive?.content)
+  }
+
+  @Test
+  fun parsesATaskDetailAndRequestsIt() {
+    val parsed = parseServerMessage(
+      """{"type":"task_detail","sessionId":"s1","taskId":"job-1","available":true,"content":"line one\nline two\n"}""",
+    ) as ServerMessage.TaskDetail
+    assertEquals("s1", parsed.sessionId)
+    assertEquals("job-1", parsed.taskId)
+    assertEquals(true, parsed.available)
+    assertEquals("line one\nline two\n", parsed.content)
+    val gone = parseServerMessage("""{"type":"task_detail","sessionId":"s1","taskId":"job-1","available":false}""") as ServerMessage.TaskDetail
+    assertEquals(false, gone.available)
+    assertEquals("", gone.content)
+    assertNull(parseServerMessage("""{"type":"task_detail","taskId":"job-1","available":true}"""))
+    assertNull(parseServerMessage("""{"type":"task_detail","sessionId":"s1","available":true}"""))
+    val request = Json.parseToJsonElement(ClientMessages.getTaskDetail("s1", "job-1")).jsonObject
+    assertEquals("get_task_detail", request["type"]?.jsonPrimitive?.content)
+    assertEquals("s1", request["sessionId"]?.jsonPrimitive?.content)
+    assertEquals("job-1", request["taskId"]?.jsonPrimitive?.content)
   }
 
   @Test

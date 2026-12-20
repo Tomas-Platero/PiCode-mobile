@@ -218,7 +218,8 @@ private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Floa
   val linesAlpha = keys(w, 0f to 0f, 0.30f to 0f, 0.38f to 1f, 0.70f to 1f, 0.80f to 0f, 1f to 0f)
   val hopY = keys(w, 0f to 0f, 0.20f to 0f, 0.28f to -40f, 0.40f to 0f, 1f to 0f)
   val hopScale = keys(w, 0f to 1f, 0.20f to 1f, 0.28f to 1.15f, 0.40f to 1f, 1f to 1f)
-  val glowScale = 1f + 0.25f * glow
+  // No halo around the robot: the antenna dot dims and brightens on its own.
+  val glowScale = 1f
   val glowAlpha = 1f - 0.55f * glow
 
   withTransform({
@@ -237,9 +238,6 @@ private fun DrawScope.drawMark(w: Float, floatY: Float, blink: Float, glow: Floa
       }) {
         val center = Offset(512f, 112f + pose.antennaDrop)
         drawCircle(accent.copy(alpha = glowAlpha * (if (pose.antennaDrop > 0f) 0.6f else 1f)), radius = 48f, center = center)
-        if (pose.ring >= 0f) {
-          drawCircle(accent.copy(alpha = 0.7f * (1f - pose.ring)), radius = 56f + 44f * pose.ring, center = center, style = Stroke(14f))
-        }
       }
       drawPath(Geometry.body, body, style = round(84f))
       drawPath(Geometry.bar, body, style = round(84f))

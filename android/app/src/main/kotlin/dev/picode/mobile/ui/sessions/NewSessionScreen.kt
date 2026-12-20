@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.picode.mobile.R
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.protocol.MobileSettings
@@ -59,6 +60,7 @@ fun NewSessionScreen(
   error: String?,
   defaults: MobileSettings? = null,
   onOpen: (MobileWorkspace) -> Unit,
+  onQuickStart: (MobileWorkspace, String) -> Unit = { _, _ -> },
   onBrowse: () -> Unit,
   onRetry: () -> Unit,
   onCancel: () -> Unit,
@@ -126,12 +128,21 @@ fun NewSessionScreen(
           val current = workspaces.firstOrNull { it.current }
           val recent = workspaces.filterNot { it.current }
           if (current != null) {
-            Text(stringResource(R.string.workspace_current), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+            SectionLabel(stringResource(R.string.workspace_current))
             WorkspaceCard(current, opening = openingId == current.id, enabled = openingId == null, onOpen = onOpen)
           }
+          val quickTarget = current ?: recent.firstOrNull()
+          if (quickTarget != null) {
+            SectionLabel(stringResource(R.string.new_session_quick))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              QuickAction(PiGlyph.Folder, stringResource(R.string.quick_open_last), enabled = openingId == null) { onOpen(quickTarget) }
+              QuickAction(PiGlyph.Pencil, stringResource(R.string.quick_uncommitted), enabled = openingId == null) { onQuickStart(quickTarget, QUICK_UNCOMMITTED_PROMPT) }
+              QuickAction(PiGlyph.Terminal, stringResource(R.string.quick_tests), enabled = openingId == null) { onQuickStart(quickTarget, QUICK_TESTS_PROMPT) }
+            }
+          }
           if (recent.isNotEmpty()) {
-            Text(stringResource(R.string.workspace_recent), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel(stringResource(R.string.workspace_recent))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
               recent.forEach { workspace ->
                 WorkspaceCard(workspace, opening = openingId == workspace.id, enabled = openingId == null, onOpen = onOpen)
               }
@@ -178,51 +189,111 @@ private fun DefaultChip(label: String) {
 }
 
 @Composable
+private fun SectionLabel(text: String) {
+  Text(
+    text.uppercase(),
+    color = PiCodeColors.Muted,
+    style = MaterialTheme.typography.labelMedium,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = 0.6.sp,
+  )
+}
+
+@Composable
+private fun QuickAction(icon: PiGlyph, label: String, enabled: Boolean, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(12.dp)
+  Row(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
+      .border(1.dp, PiCodeColors.Border, shape)
+      .clickable(enabled = enabled, onClick = onClick)
+      .padding(horizontal = 12.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    PiIcon(icon, PiCodeColors.Accent, 17.dp)
+    Text(label, color = PiCodeColors.Foreground, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+  }
+}
+
+@Composable
 private fun WorkspaceCard(workspace: MobileWorkspace, opening: Boolean, enabled: Boolean, onOpen: (MobileWorkspace) -> Unit) {
   val isWorkspace = workspace.kind == "workspace"
-  val shape = RoundedCornerShape(18.dp)
-  Row(
+  val shape = RoundedCornerShape(14.dp)
+  Column(
     Modifier.fillMaxWidth().clip(shape)
-      .background(if (workspace.current) PiCodeColors.Accent.copy(alpha = 0.10f) else PiCodeColors.OverlaySurface)
-      .border(1.dp, if (workspace.current) PiCodeColors.Accent.copy(alpha = 0.35f) else PiCodeColors.GlassBorder, shape)
+      .background(PiCodeColors.Surface)
+      .border(1.dp, if (workspace.current) PiCodeColors.Accent.copy(alpha = 0.65f) else PiCodeColors.Border, shape)
       .clickable(enabled = enabled) { onOpen(workspace) }
-      .padding(horizontal = 14.dp, vertical = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
+      .padding(horizontal = 12.dp, vertical = 11.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Box(
-      Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
-      contentAlignment = Alignment.Center,
-    ) { PiIcon(if (isWorkspace) PiGlyph.Workspace else PiGlyph.Folder, PiCodeColors.Accent, 20.dp) }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-      Text(
-        workspace.name,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = PiCodeColors.Foreground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      val kind = stringResource(if (isWorkspace) R.string.workspace_kind_workspace else R.string.workspace_kind_project)
-      val folders = if (isWorkspace) {
-        workspace.folders.joinToString(" · ") { folderName(it) }
-      } else {
-        workspace.folders.firstOrNull()?.let(::folderName) ?: workspace.cwd
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      Box(
+        Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(PiCodeColors.Accent.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+      ) { PiIcon(if (isWorkspace) PiGlyph.Workspace else PiGlyph.Folder, PiCodeColors.Accent, 19.dp) }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(
+            workspace.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = PiCodeColors.Foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (workspace.current) {
+            val pill = RoundedCornerShape(50)
+            Text(
+              stringResource(R.string.workspace_current),
+              color = PiCodeColors.Accent,
+              style = MaterialTheme.typography.labelSmall,
+              modifier = Modifier.clip(pill).background(PiCodeColors.Accent.copy(alpha = 0.12f))
+                .border(1.dp, PiCodeColors.Border, pill).padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+          }
+        }
+        val kind = stringResource(if (isWorkspace) R.string.workspace_kind_workspace else R.string.workspace_kind_project)
+        Text(kind, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
       }
+      if (opening) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
+      else PiIcon(PiGlyph.ChevronRight, PiCodeColors.Muted, 18.dp)
+    }
+    Text(
+      workspace.cwd,
+      color = PiCodeColors.Muted,
+      style = dev.picode.mobile.ui.theme.NumericTextStyle,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
+    if (isWorkspace && workspace.folders.size > 1) {
       Text(
-        "$kind · $folders",
+        workspace.folders.joinToString(" · ") { folderName(it) },
         color = PiCodeColors.Muted,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.labelSmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
     }
-    if (opening) {
-      CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
-    } else {
-      PiIcon(PiGlyph.ChevronRight, PiCodeColors.Muted, 18.dp)
+    if (workspace.current) {
+      val ctaShape = RoundedCornerShape(10.dp)
+      Row(
+        Modifier.fillMaxWidth().clip(ctaShape).background(PiCodeColors.Primary)
+          .clickable(enabled = enabled) { onOpen(workspace) }.padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(stringResource(R.string.sessions_new), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+      }
     }
   }
 }
+
+private const val QUICK_UNCOMMITTED_PROMPT =
+  "Review the uncommitted changes in this repository, list the changed files and highlight anything risky."
+
+private const val QUICK_TESTS_PROMPT =
+  "Run the project's tests and report or fix any failures."
 
 private fun folderName(path: String) = path.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/').ifEmpty { path }

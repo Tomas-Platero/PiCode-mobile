@@ -42,7 +42,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.picode.mobile.performance.Level
+import dev.picode.mobile.ui.theme.NumericTextStyle
 import dev.picode.mobile.performance.PerformanceState
 import dev.picode.mobile.performance.Reading
 import dev.picode.mobile.performance.formatMemory
@@ -97,6 +99,12 @@ fun PerformanceScreen(
         fraction = latest.memoryPercent / 100.0,
         level = memoryLevel,
       )
+      Text(
+        stringResource(R.string.perf_thresholds),
+        color = PiCodeColors.Muted,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.padding(horizontal = 4.dp),
+      )
       if (latest.picodeMemory != null) {
         InfoCard(
           "PiCode",
@@ -128,7 +136,7 @@ private fun MeterCard(title: String, big: String, note: String, fraction: Double
   Card {
     Text(title, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelLarge)
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
-      Text(big, color = color, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+      Text(big, color = color, style = NumericTextStyle.copy(fontSize = 28.sp, lineHeight = 34.sp), fontWeight = FontWeight.SemiBold)
       Text(note, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp, bottom = 6.dp))
     }
     val track = RoundedCornerShape(50)
@@ -156,30 +164,45 @@ private fun InfoCard(title: String, text: String) {
 private fun HistoryCard(readings: List<Reading>) {
   Card {
     Text(stringResource(R.string.perf_recent), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelLarge)
-    Canvas(Modifier.padding(top = 12.dp).fillMaxWidth().height(96.dp)) {
-      val w = size.width
-      val h = size.height
-      // Guide lines at 0, 50 and 100 %.
-      for (f in listOf(0f, 0.5f, 1f)) {
-        drawLine(PiCodeColors.Border, Offset(0f, h * f), Offset(w, h * f), strokeWidth = 1.dp.toPx())
+    Row(Modifier.padding(top = 12.dp).fillMaxWidth()) {
+      Column(Modifier.height(96.dp).padding(end = 6.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        listOf("100%", "50%", "0%").forEach { Text(it, color = PiCodeColors.Muted, style = NumericTextStyle) }
       }
-      if (readings.size < 2) return@Canvas
-      fun line(color: Color, value: (Reading) -> Double) {
-        val path = Path()
-        readings.forEachIndexed { i, r ->
-          val x = w * i / (readings.size - 1)
-          val y = h * (1f - (value(r) / 100.0).coerceIn(0.0, 1.0).toFloat())
-          if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+      Canvas(Modifier.weight(1f).height(96.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.dp.toPx()
+        // Horizontal scale (0, 50, 100 %) and vertical guides so values read against a grid.
+        for (f in listOf(0f, 0.5f, 1f)) {
+          drawLine(if (f == 0f) PiCodeColors.Disabled.copy(alpha = 0.5f) else PiCodeColors.Border, Offset(0f, h * f), Offset(w, h * f), strokeWidth = stroke)
         }
-        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        for (f in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+          drawLine(PiCodeColors.Border.copy(alpha = 0.6f), Offset(w * f, 0f), Offset(w * f, h), strokeWidth = stroke)
+        }
+        if (readings.size < 2) return@Canvas
+        fun line(color: Color, value: (Reading) -> Double) {
+          val path = Path()
+          readings.forEachIndexed { i, r ->
+            val x = w * i / (readings.size - 1)
+            val y = h * (1f - (value(r) / 100.0).coerceIn(0.0, 1.0).toFloat())
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+          }
+          drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        line(PiCodeColors.Disabled) { it.memoryPercent }
+        line(PiCodeColors.Accent) { it.cpuPercent }
       }
-      line(PiCodeColors.Disabled) { it.memoryPercent }
-      line(PiCodeColors.Accent) { it.cpuPercent }
     }
     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       Legend(PiCodeColors.Accent, stringResource(R.string.perf_processor))
       Legend(PiCodeColors.Disabled, stringResource(R.string.perf_memory))
     }
+    Text(
+      stringResource(R.string.perf_chart_note),
+      color = PiCodeColors.Muted,
+      style = MaterialTheme.typography.labelSmall,
+      modifier = Modifier.padding(top = 6.dp),
+    )
   }
 }
 

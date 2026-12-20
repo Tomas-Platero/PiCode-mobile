@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -58,8 +59,8 @@ fun WhatsNewScreen(version: String, onClose: () -> Unit, modifier: Modifier = Mo
     }
 
     Column(
-      Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 14.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 14.dp).padding(bottom = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
         stringResource(entry?.introRes ?: R.string.whats_new_intro),
@@ -67,9 +68,15 @@ fun WhatsNewScreen(version: String, onClose: () -> Unit, modifier: Modifier = Mo
         style = MaterialTheme.typography.bodyMedium,
       )
       entry?.items?.forEach { item -> HighlightCard(item) }
+      // Keeps the last card clear of the Continue button while scrolling to the end.
+      Box(Modifier.height(8.dp))
     }
 
-    Button(onClick = onClose, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+    Button(
+      onClick = onClose,
+      shape = RoundedCornerShape(12.dp),
+      modifier = Modifier.fillMaxWidth().padding(top = 6.dp).padding(bottom = 4.dp),
+    ) {
       Text(stringResource(R.string.whats_new_done))
     }
   }

@@ -29,6 +29,14 @@ object ArtifactFiles {
     root(context).deleteRecursively()
   }
 
+  /** Bytes of files kept in the open-artifacts cache, for the summary shown in Privacy. */
+  fun cacheBytes(context: Context): Long =
+    root(context).walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+  /** Number of cached files, for the same summary. */
+  fun cacheFiles(context: Context): Int =
+    root(context).walkTopDown().count { it.isFile }
+
   /**
    * What tapping a file does: the app the person already chose for this type opens it (no chooser, a temporary
    * read grant for that one file). False when no installed app can open it.

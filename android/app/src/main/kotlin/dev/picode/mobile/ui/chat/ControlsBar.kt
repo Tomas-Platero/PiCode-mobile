@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -217,11 +218,11 @@ private fun ContextSelector(
   val thinkingDescription = thinking?.let { stringResource(R.string.controls_thinking_chip, it) }
   Row(
     Modifier.widthIn(max = 300.dp)
-      .height(32.dp)
+      .height(34.dp)
       .alpha(if (enabled) 1f else 0.35f)
       .clip(shape)
-      .background(PiCodeColors.OverlaySurface)
-      .border(1.dp, PiCodeColors.GlassBorder, shape)
+      .background(PiCodeColors.Surface)
+      .border(1.dp, PiCodeColors.Border, shape)
       .clickable(enabled = enabled, onClick = onClick)
       .padding(start = 12.dp, end = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -282,12 +283,15 @@ private fun ModelRow(option: ModelOption, current: Boolean, onClick: () -> Unit)
   val shape = RoundedCornerShape(16.dp)
   Row(
     Modifier.fillMaxWidth().clip(shape)
-      .background(if (current) PiCodeColors.Accent.copy(alpha = 0.14f) else PiCodeColors.OverlaySurface)
-      .border(1.dp, if (current) PiCodeColors.Accent.copy(alpha = 0.45f) else PiCodeColors.GlassBorder, shape)
-      .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+      .background(if (current) PiCodeColors.Accent.copy(alpha = 0.18f) else PiCodeColors.Surface)
+      .border(1.dp, if (current) PiCodeColors.Accent.copy(alpha = 0.7f) else PiCodeColors.Border, shape)
+      .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
+    if (current) {
+      Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(50)).background(PiCodeColors.Accent))
+    }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       Text(
         option.name,
@@ -295,8 +299,24 @@ private fun ModelRow(option: ModelOption, current: Boolean, onClick: () -> Unit)
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodyLarge,
         fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (current) PiCodeColors.Foreground else PiCodeColors.Foreground.copy(alpha = 0.92f),
       )
-      Text(providerLabel(option.provider), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val provider = providerLabel(option.provider)
+        if (provider.isNotBlank() && provider != "—") {
+          Text(provider, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
+        }
+        if (option.reasoning) {
+          val badge = RoundedCornerShape(50)
+          Text(
+            stringResource(R.string.controls_thinking),
+            color = PiCodeColors.Muted,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.clip(badge).background(PiCodeColors.Surface)
+              .border(1.dp, PiCodeColors.Border, badge).padding(horizontal = 6.dp, vertical = 1.dp),
+          )
+        }
+      }
     }
     if (current) {
       Box(

@@ -27,13 +27,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,8 +57,10 @@ import dev.picode.mobile.memory.kindLabelRes
 import dev.picode.mobile.ui.chat.MarkdownText
 import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.ui.components.Chip
+import dev.picode.mobile.ui.theme.NumericTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoryScreen(
   state: MemoryState,
@@ -73,8 +79,10 @@ fun MemoryScreen(
     return
   }
   BackHandler(onBack = onBack)
+  var refreshing by remember { mutableStateOf(false) }
+  LaunchedEffect(state.items, state.loading) { if (refreshing && !state.loading) refreshing = false }
 
-  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(R.string.nav_memory), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       if (!state.stopped && !state.items.isNullOrEmpty()) PiScene(Scene.Thinking, 64.dp, Modifier.padding(end = 4.dp))
@@ -102,15 +110,28 @@ fun MemoryScreen(
       }
     }
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)) {
       val items = state.items
-      when {
-        summary == null -> SceneState(Scene.Thinking, if (authed) stringResource(R.string.mem_loading) else stringResource(R.string.status_connecting))
-        items == null && state.loading -> SceneState(Scene.Thinking, stringResource(R.string.mem_loading))
-        items == null -> SceneState(Scene.Thinking, stringResource(R.string.mem_pick))
-        items.isEmpty() -> SceneState(Scene.Thinking, if (state.query.isNotEmpty()) stringResource(R.string.mem_not_found, state.query) else stringResource(R.string.mem_none_project))
-        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          items(items, key = { it.id }) { MemoryCard(it) { onOpen(it.id) } }
+      PullToRefreshBox(
+        isRefreshing = refreshing && state.loading,
+        onRefresh = {
+          refreshing = true
+          onRefresh()
+        },
+        modifier = Modifier.fillMaxSize(),
+      ) {
+        when {
+          summary == null -> SceneState(Scene.Thinking, if (authed) stringResource(R.string.mem_loading) else stringResource(R.string.status_connecting))
+          items == null && state.loading -> SceneState(Scene.Thinking, stringResource(R.string.mem_loading))
+          items == null -> SceneState(Scene.Thinking, stringResource(R.string.mem_pick))
+          items.isEmpty() -> SceneState(Scene.Thinking, if (state.query.isNotEmpty()) stringResource(R.string.mem_not_found, state.query) else stringResource(R.string.mem_none_project))
+          else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 20.dp),
+          ) {
+            items(items, key = { it.id }) { MemoryCard(it) { onOpen(it.id) } }
+          }
         }
       }
     }
@@ -147,14 +168,43 @@ private fun SearchField(query: String, onSearch: (String) -> Unit) {
 @Composable
 private fun MemoryCard(item: MemoryItem, onClick: () -> Unit) {
   val shape = RoundedCornerShape(14.dp)
+  val accent = kindColor(item.kind)
   Column(
-    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).clickable(onClick = onClick).padding(16.dp),
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
+      .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Text(item.title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    Text(meta(item.kind, item.project, item.updatedAt), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-    if (!item.preview.isNullOrBlank()) {
-      Text(item.preview, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+      val badgeShape = RoundedCornerShape(50)
+      Text(
+        kindLabelRes(item.kind)?.let { stringResource(it) } ?: kindLabel(item.kind),
+        color = accent,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(badgeShape).background(accent.copy(alpha = 0.12f))
+          .border(1.dp, accent.copy(alpha = 0.3f), badgeShape).padding(horizontal = 8.dp, vertical = 2.dp),
+      )
+      if (item.project.isNotBlank()) {
+        Text(localized(projectLabel(item.project)), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+      } else {
+        Box(Modifier.weight(1f))
+      }
+      relativeTime(item.updatedAt)?.let { Text(it, color = PiCodeColors.Muted, style = NumericTextStyle) }
     }
+    Text(item.title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (!item.preview.isNullOrBlank()) {
+      Text(item.preview, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+  }
+}
+
+private fun kindColor(kind: String): androidx.compose.ui.graphics.Color {
+  val k = kind.trim().lowercase()
+  return when {
+    k.contains("pattern") || k.contains("architecture") -> PiCodeColors.Added
+    k.contains("discovery") || k.contains("learning") -> PiCodeColors.Warning
+    k.contains("bug") -> PiCodeColors.Danger
+    else -> PiCodeColors.Accent
   }
 }
 

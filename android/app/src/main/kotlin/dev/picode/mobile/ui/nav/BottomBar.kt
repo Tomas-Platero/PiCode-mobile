@@ -66,7 +66,7 @@ fun Section.barItem() = BarItem(
 fun PiBottomBar(items: List<BarItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
   Column(modifier.fillMaxWidth().background(PiCodeColors.Sidebar).navigationBarsPadding()) {
     HorizontalDivider(color = PiCodeColors.Border)
-    Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
       items.forEachIndexed { index, item -> BarButton(item, active = index == selected, onClick = { onSelect(index) }) }
     }
   }
@@ -79,7 +79,7 @@ private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Un
   Column(
     Modifier
       .weight(1f)
-      .height(64.dp)
+      .height(58.dp)
       .clickable(onClick = onClick)
       .semantics {
         role = Role.Tab
@@ -100,16 +100,16 @@ private fun RowScope.BarButton(item: BarItem, active: Boolean, onClick: () -> Un
         pop.snapTo(1f)
       }
     }
-    Canvas(Modifier.size(24.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) { item.icon(this, color) }
+    Canvas(Modifier.size(22.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }) { item.icon(this, color) }
     // One line in every language: long words get smaller instead of breaking in two.
     BasicText(
       stringResource(item.label),
-      style = MaterialTheme.typography.labelMedium.copy(color = color, textAlign = TextAlign.Center),
+      style = MaterialTheme.typography.labelSmall.copy(color = color, textAlign = TextAlign.Center),
       maxLines = 1,
       softWrap = false,
       overflow = TextOverflow.Ellipsis,
-      autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
-      modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 4.dp),
+      autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+      modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 3.dp),
     )
   }
 }

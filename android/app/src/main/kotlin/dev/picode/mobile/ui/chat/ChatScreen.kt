@@ -26,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -122,6 +124,7 @@ import dev.picode.mobile.chat.mergeVoiceDraft
 import dev.picode.mobile.chat.moodFor
 import dev.picode.mobile.chat.slashSuggestions
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.tasks.PiTask
 import dev.picode.mobile.ui.components.PiFace
 import dev.picode.mobile.ui.components.PiGlyph
 import dev.picode.mobile.ui.components.PiIcon
@@ -185,14 +188,28 @@ fun ChatScreen(
   providerHint: ProviderHint? = null,
   onOpenProviders: () -> Unit = {},
   onCheckAgain: () -> Unit = {},
+  /** One task of this conversation opened: its live output or transcript sheet. */
+  onOpenTask: (PiTask) -> Unit = {},
+  onCloseTaskDetail: () -> Unit = {},
+  /** The draft this conversation had last time; saved on every change so switching sessions keeps it. */
+  initialDraft: String = "",
+  onDraftChanged: (String) -> Unit = {},
+  /** PiCode on the PC moved to another workspace while this chat stayed open. */
+  workspaceNotice: Boolean = false,
+  onFollowPc: () -> Unit = {},
+  onKeepHere: () -> Unit = {},
   /** False when a parent already owns the back gesture (onboarding). */
   handlesBack: Boolean = true,
   /** Replaces the composer; used by the onboarding demo, where nothing can be sent. */
   demoBar: (@Composable () -> Unit)? = null,
 ) {
   BackHandler(enabled = handlesBack, onBack = onBack)
-  val draftState = rememberSaveable { mutableStateOf("") }
+  val draftState = rememberSaveable { mutableStateOf(initialDraft) }
   var draft by draftState
+  val setDraft: (String) -> Unit = { text ->
+    draftState.value = text
+    onDraftChanged(text)
+  }
   var showSchedule by rememberSaveable { mutableStateOf(false) }
   val context = LocalContext.current
   val listState = rememberLazyListState()
@@ -256,7 +273,7 @@ fun ChatScreen(
   }
   LaunchedEffect(voiceTranscript, voiceTranscriptFinal) {
     if (voiceTranscript != null) {
-      draftState.value = mergeVoiceDraft(voiceBase.value, voiceTranscript)
+      setDraft(mergeVoiceDraft(voiceBase.value, voiceTranscript))
       if (voiceTranscriptFinal) voiceBase.value = ""
       onVoiceTranscriptConsumed()
     }
@@ -264,14 +281,14 @@ fun ChatScreen(
 
   LaunchedEffect(enhancedDraft) {
     if (enhancedDraft != null) {
-      draftState.value = enhancedDraft
+      setDraft(enhancedDraft)
       onEnhancedDraftConsumed()
     }
   }
   val scheduledAddedText = stringResource(R.string.schedule_added)
   LaunchedEffect(scheduled.justAdded?.id) {
     if (scheduled.justAdded != null) {
-      draftState.value = ""
+      setDraft("")
       showSchedule = false
       Toast.makeText(context, scheduledAddedText, Toast.LENGTH_SHORT).show()
       onScheduledAddedConsumed()
@@ -285,10 +302,11 @@ fun ChatScreen(
       if (!scrolling) follow = !listState.canScrollForward
     }
   }
+  val display = remember(state.items) { displayRows(state.items) }
   val tail = (state.items.lastOrNull() as? AssistantMessage)?.text?.length ?: 0
-  LaunchedEffect(state.items.size, tail) {
-    if (follow && state.items.isNotEmpty()) {
-      listState.scrollToItem(state.items.lastIndex)
+  LaunchedEffect(display.size, tail) {
+    if (follow && display.isNotEmpty()) {
+      listState.scrollToItem(display.lastIndex)
       listState.scrollBy(1_000_000f)
     }
   }
@@ -304,14 +322,27 @@ fun ChatScreen(
 
   Box(
     modifier.fillMaxSize()
-      .background(Brush.verticalGradient(listOf(PiCodeColors.Background, PiCodeColors.MidnightBottom)))
-      .drawBehind {
-        drawRect(
-          Brush.radialGradient(
-            colors = listOf(PiCodeColors.Accent.copy(alpha = 0.11f), Color.Transparent),
-            center = Offset(size.width * 0.5f, 0f),
-            radius = size.width * 0.95f,
-          ),
+      .background(PiCodeColors.Background)
+      .pointerInput(Unit) {
+        var fromEdge = false
+        var dragged = 0f
+        detectHorizontalDragGestures(
+          onDragStart = { offset ->
+            fromEdge = offset.x <= 48.dp.toPx()
+            dragged = 0f
+          },
+          onHorizontalDrag = { change, amount ->
+            if (fromEdge) {
+              dragged += amount
+              change.consume()
+            }
+          },
+          onDragEnd = {
+            if (fromEdge && dragged > 96.dp.toPx()) onBack()
+            fromEdge = false
+            dragged = 0f
+          },
+          onDragCancel = { fromEdge = false; dragged = 0f },
         )
       },
   ) {
@@ -326,6 +357,10 @@ fun ChatScreen(
         mood = mood,
         onBack = onBack,
       )
+
+      if (workspaceNotice) {
+        WorkspaceHandoffNotice(onFollowPc = onFollowPc, onKeepHere = onKeepHere)
+      }
 
       if (controls?.noProvider == true) NoProviderNotice(providerHint, onOpenProviders, onCheckAgain)
 
@@ -342,9 +377,16 @@ fun ChatScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
           ) {
-            val lastAssistant = state.items.indexOfLast { it is AssistantMessage && !it.streaming }
-            itemsIndexed(state.items, key = { _, item -> item.key }) { index, item ->
-              Item(item, isLast = index == lastAssistant)
+            val lastAssistantKey = state.items.lastOrNull { it is AssistantMessage && !it.streaming }?.key
+            items(display, key = { it.key }) { row ->
+              when (row) {
+                is DisplayRow.One -> Item(
+                  row.item,
+                  isLast = row.item.key == lastAssistantKey,
+                  onResend = { text -> if (text.isNotBlank()) { onSend(text); follow = true } },
+                )
+                is DisplayRow.Tools -> ToolGroupCard(row.tools)
+              }
             }
           }
         }
@@ -352,7 +394,7 @@ fun ChatScreen(
         val jumpAction: () -> Unit = {
           follow = true
           scope.launch {
-            listState.scrollToItem(state.items.lastIndex)
+            if (display.isNotEmpty()) listState.scrollToItem(display.lastIndex)
             listState.scrollBy(1_000_000f)
           }
           Unit
@@ -388,6 +430,8 @@ fun ChatScreen(
         )
       }
 
+      SessionTasksPanel(state.tasks, onOpenTask)
+
       if (demoBar != null) {
         demoBar()
       } else if (state.ended) {
@@ -419,13 +463,13 @@ fun ChatScreen(
         if (suggestions.isNotEmpty()) {
           SlashSuggestions(
             items = suggestions,
-            onPick = { draft = "/" + it.name + " " },
+            onPick = { setDraft("/" + it.name + " ") },
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp),
           )
         }
         ComposerDock(
           draft = draft,
-          onDraft = { draft = it },
+          onDraft = setDraft,
           running = state.running,
           inputEnabled = inputEnabled,
           canSend = inputEnabled && (draft.isNotBlank() || attachments.isNotEmpty()),
@@ -449,7 +493,7 @@ fun ChatScreen(
           onVoice = toggleVoice,
           onSend = {
             onSend(draft)
-            draftState.value = ""
+            setDraft("")
             follow = true
           },
           onAbort = onAbort,
@@ -468,6 +512,7 @@ fun ChatScreen(
       onCancelScheduled = onCancelScheduled,
     )
   }
+  state.taskDetail?.let { TaskDetailSheet(detail = it, onClose = onCloseTaskDetail) }
 }
 
 // ---- header ----
@@ -537,33 +582,71 @@ private fun ChatHeader(
     }
 
     Box(
-      Modifier.size(52.dp).clip(CircleShape).background(PiCodeColors.GlassTranslucent)
-        .border(1.dp, PiCodeColors.GlassBorder, CircleShape),
+      Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(PiCodeColors.Surface)
+        .border(1.dp, PiCodeColors.Border, RoundedCornerShape(16.dp)),
       contentAlignment = Alignment.Center,
     ) {
+      PiMark(size = 36.dp, mood = mood, waveOnStart = false)
+    }
+  }
+}
+
+@Composable
+private fun WorkspaceHandoffNotice(onFollowPc: () -> Unit, onKeepHere: () -> Unit) {
+  val shape = RoundedCornerShape(12.dp)
+  Column(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp).clip(shape)
+      .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).padding(horizontal = 12.dp, vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(stringResource(R.string.chat_workspace_changed), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+      TextButton(onClick = onKeepHere) { Text(stringResource(R.string.chat_keep_here), color = PiCodeColors.Muted) }
+      val ctaShape = RoundedCornerShape(9.dp)
       Box(
-        Modifier.matchParentSize().drawBehind {
-          drawCircle(
-            Brush.radialGradient(
-              colors = listOf(PiCodeColors.Accent.copy(alpha = 0.22f), Color.Transparent),
-              center = Offset(size.width / 2f, size.height / 2f),
-              radius = size.width / 1.6f,
-            ),
-          )
-        },
-      )
-      PiMark(size = 38.dp, mood = mood, waveOnStart = false)
+        Modifier.clip(ctaShape).background(PiCodeColors.Primary).clickable(onClick = onFollowPc).padding(horizontal = 12.dp, vertical = 7.dp),
+      ) { Text(stringResource(R.string.chat_follow_pc), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold) }
     }
   }
 }
 
 // ---- messages ----
 
+private sealed interface DisplayRow {
+  val key: String
+  data class One(val item: ChatItem) : DisplayRow {
+    override val key: String get() = item.key
+  }
+  data class Tools(val tools: List<ToolCall>) : DisplayRow {
+    override val key: String get() = "tools:" + tools.first().key
+  }
+}
+
+/** Consecutive tool calls collapse into one accordion; an isolated call keeps its own row. */
+private fun displayRows(items: List<ChatItem>): List<DisplayRow> {
+  val rows = ArrayList<DisplayRow>()
+  var i = 0
+  while (i < items.size) {
+    val item = items[i]
+    if (item is ToolCall) {
+      var j = i + 1
+      while (j < items.size && items[j] is ToolCall) j++
+      val group = items.subList(i, j).filterIsInstance<ToolCall>()
+      rows.add(if (group.size >= 2) DisplayRow.Tools(group) else DisplayRow.One(item))
+      i = j
+    } else {
+      rows.add(DisplayRow.One(item))
+      i++
+    }
+  }
+  return rows
+}
+
 @Composable
-private fun Item(item: ChatItem, isLast: Boolean) {
+private fun Item(item: ChatItem, isLast: Boolean, onResend: (String) -> Unit) {
   when (item) {
-    is UserMessage -> UserBubble(item)
-    is AssistantMessage -> AssistantBlock(item, isLast)
+    is UserMessage -> UserBubble(item, onResend = onResend)
+    is AssistantMessage -> AssistantBlock(item, isLast, onResend = onResend)
     is ToolCall -> ToolCard(item)
     is Notice -> {
       val (icon, container, content) = when (item.level) {
@@ -577,15 +660,19 @@ private fun Item(item: ChatItem, isLast: Boolean) {
 }
 
 @Composable
-private fun UserBubble(message: UserMessage) {
+private fun UserBubble(message: UserMessage, onResend: (String) -> Unit) {
+  var menu by remember(message.key) { mutableStateOf(false) }
+  val clipboard = LocalClipboard.current
+  val scope = rememberCoroutineScope()
   BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val maxBubble = maxWidth * 0.84f
+    val maxBubble = maxWidth * 0.82f
     Box(Modifier.align(Alignment.CenterEnd).widthIn(max = maxBubble)) {
-      val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 6.dp, bottomStart = 22.dp)
+      val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 6.dp, bottomStart = 20.dp)
       Column(
         Modifier.clip(shape)
           .background(Brush.linearGradient(listOf(PiCodeColors.UserBubbleStart, PiCodeColors.UserBubbleEnd)))
-          .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+          .border(1.dp, PiCodeColors.GlassBorder, shape)
+          .combinedClickable(onClick = {}, onLongClick = { if (message.text.isNotBlank()) menu = true })
           .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
@@ -599,12 +686,25 @@ private fun UserBubble(message: UserMessage) {
           )
         }
       }
+      DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.chat_copy_message)) },
+          onClick = {
+            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
+            menu = false
+          },
+        )
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.chat_resend)) },
+          onClick = { menu = false; onResend(message.text) },
+        )
+      }
     }
   }
 }
 
 @Composable
-private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
+private fun AssistantBlock(message: AssistantMessage, isLast: Boolean, onResend: (String) -> Unit) {
   var menu by remember { mutableStateOf(false) }
   var copied by remember(message.key) { mutableStateOf(false) }
   val clipboard = LocalClipboard.current
@@ -663,6 +763,12 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean) {
             menu = false
           },
         )
+        if (message.text.isNotBlank()) {
+          DropdownMenuItem(
+            text = { Text(stringResource(R.string.chat_resend)) },
+            onClick = { menu = false; onResend(message.text) },
+          )
+        }
       }
     }
   }
@@ -834,19 +940,8 @@ private fun EmptyState(enabled: Boolean, onPick: (String) -> Unit) {
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
   ) {
-    Box(Modifier.size(156.dp), contentAlignment = Alignment.Center) {
-      Box(
-        Modifier.matchParentSize().drawBehind {
-          drawCircle(
-            Brush.radialGradient(
-              colors = listOf(PiCodeColors.Accent.copy(alpha = 0.16f), Color.Transparent),
-              center = Offset(size.width / 2f, size.height / 2f),
-              radius = size.width / 1.7f,
-            ),
-          )
-        },
-      )
-      PiMark(size = 104.dp)
+    Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
+      PiMark(size = 100.dp)
     }
     Spacer(Modifier.size(8.dp))
     Text(
@@ -924,6 +1019,49 @@ private fun toolIcon(name: String): PiGlyph =
   }
 
 @Composable
+private fun ToolGroupCard(tools: List<ToolCall>) {
+  var expanded by remember(tools.first().key + ":" + tools.size) { mutableStateOf(false) }
+  val running = tools.any { it.status == ToolStatus.Running }
+  val failed = tools.any { it.status == ToolStatus.Failed }
+  val totalMs = tools.mapNotNull { it.durationMs }.takeIf { it.isNotEmpty() }?.sum()
+  val shape = RoundedCornerShape(12.dp)
+  Column(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
+      .border(1.dp, PiCodeColors.Border, shape),
+  ) {
+    Row(
+      Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 9.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      PiIcon(PiGlyph.Cube, PiCodeColors.Muted, 16.dp)
+      Text(
+        buildString {
+          append(stringResource(R.string.chat_tool_group, tools.size))
+          if (totalMs != null) append(" · $totalMs ms")
+        },
+        style = CodeTextStyle,
+        color = PiCodeColors.Foreground.copy(alpha = 0.9f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+      )
+      when {
+        running -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
+        failed -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Danger))
+        else -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Added))
+      }
+      PiIcon(if (expanded) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted, 16.dp)
+    }
+    if (expanded) {
+      Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        tools.forEach { tool -> ToolCard(tool) }
+      }
+    }
+  }
+}
+
+@Composable
 private fun ToolCard(tool: ToolCall) {
   var expanded by remember(tool.key) { mutableStateOf(false) }
   var copied by remember(tool.key) { mutableStateOf(false) }
@@ -955,7 +1093,7 @@ private fun ToolCard(tool: ToolCall) {
           ToolStatus.Done -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Added))
           ToolStatus.Failed -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Danger))
         }
-        tool.durationMs?.let { Text("$it ms", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall) }
+        tool.durationMs?.let { Text("$it ms", color = PiCodeColors.Disabled, style = dev.picode.mobile.ui.theme.NumericTextStyle) }
         if (expandable) PiIcon(if (expanded) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted, 15.dp)
       }
     }
@@ -1044,11 +1182,12 @@ private fun ApprovalPill(
   content: Color = Color.White,
   onClick: () -> Unit,
 ) {
-  val shape = RoundedCornerShape(50)
+  val shape = RoundedCornerShape(12.dp)
   Box(
     Modifier.clip(shape)
-      .background(if (primary) Brush.horizontalGradient(listOf(PiCodeColors.Primary, PiCodeColors.Accent)) else SolidColor(container))
-      .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+      .background(if (primary) SolidColor(PiCodeColors.Primary) else SolidColor(PiCodeColors.Surface))
+      .border(1.dp, if (primary) PiCodeColors.Primary else PiCodeColors.Danger.copy(alpha = 0.45f), shape)
+      .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp),
     contentAlignment = Alignment.Center,
   ) { Text(label, color = content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
 }

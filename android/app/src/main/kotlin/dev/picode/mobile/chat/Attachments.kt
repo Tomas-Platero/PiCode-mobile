@@ -61,14 +61,41 @@ data class ParsedUserText(val text: String, val files: List<AttachedFile>)
 
 private val FILE_BLOCK = Regex("""\n\n\[File attached: ([^\]\r\n]+)\]\r?\nPath on this computer: ([^\r\n]*)""")
 
+private val EDITOR_FRAME = Regex("""^You are pi, (?:the coding agent that runs inside the PiCode editor|the machine's own coding agent, answering through the PiCode editor)\.[^\n]*(\r?\n|$)""")
+
+/**
+ * A PiCode chat saves the prompt behind the agent's frame, the editor's context and a `---` divider.
+ * The phone shows only what the person wrote: drop everything up to that divider, skipping code fences
+ * so a `---` inside attached code or markdown is never mistaken for it.
+ */
+fun stripEditorFrame(raw: String): String {
+  if (!EDITOR_FRAME.containsMatchIn(raw)) return raw
+  val lines = raw.split('\n')
+  var fence = false
+  for ((index, line) in lines.withIndex()) {
+    val trimmed = line.trim()
+    if (trimmed.startsWith("```")) {
+      fence = !fence
+      continue
+    }
+    if (!fence && trimmed == "---") {
+      val prompt = lines.subList(index + 1, lines.size).joinToString("\n").trim()
+      if (prompt.isNotEmpty()) return prompt
+      break
+    }
+  }
+  return raw
+}
+
 /**
  * The bridge appends `[File attached: NAME]` / `Path on this computer: PATH` blocks to the user's text.
- * Pull them out so the chat can show clean text plus file cards.
+ * Pull them out, and the editor's own frame from a PiCode conversation, so the chat can show clean text plus file cards.
  */
 fun parseUserFiles(raw: String): ParsedUserText {
-  val files = FILE_BLOCK.findAll(raw).map { AttachedFile(it.groupValues[1].trim(), it.groupValues[2].trim()) }.toList()
-  if (files.isEmpty()) return ParsedUserText(raw, emptyList())
-  return ParsedUserText(raw.replace(FILE_BLOCK, "").trim(), files)
+  val cleaned = stripEditorFrame(raw)
+  val files = FILE_BLOCK.findAll(cleaned).map { AttachedFile(it.groupValues[1].trim(), it.groupValues[2].trim()) }.toList()
+  if (files.isEmpty()) return ParsedUserText(cleaned, emptyList())
+  return ParsedUserText(cleaned.replace(FILE_BLOCK, "").trim(), files)
 }
 
 /** Voice recognition fills the draft: keep what was typed and append what was said. */

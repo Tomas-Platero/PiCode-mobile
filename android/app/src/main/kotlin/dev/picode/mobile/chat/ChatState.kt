@@ -1,5 +1,8 @@
 package dev.picode.mobile.chat
 
+import dev.picode.mobile.tasks.TaskDetailState
+import dev.picode.mobile.tasks.TasksState
+
 enum class ToolStatus { Running, Done, Failed }
 
 enum class NoticeLevel { Info, Warning, Error }
@@ -70,5 +73,9 @@ data class ChatState(
   val loadingHistory: Boolean = false,
   /** Highest bridge `seq` applied; replays at or below it are ignored. */
   val lastSeq: Long = 0,
+  /** The tasks and agents of this conversation as PiCode reports them. */
+  val tasks: TasksState = TasksState(),
+  /** The task opened from that panel, when its live transcript sheet is showing. */
+  val taskDetail: TaskDetailState? = null,
   internal val nextKey: Int = 0,
 )

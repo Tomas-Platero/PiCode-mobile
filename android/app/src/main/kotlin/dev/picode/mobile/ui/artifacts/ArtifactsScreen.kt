@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -110,7 +111,7 @@ fun ArtifactsScreen(
       val shown = items?.let { filterByProject(it, state.project) }
       when {
         shown == null -> SceneState(Scene.Filing, if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
-        shown.isEmpty() -> SceneState(Scene.Filing, stringResource(R.string.art_empty))
+        shown.isEmpty() -> ArtifactsEmpty(onRefresh = onRetry, onSessions = onBack, refreshEnabled = authed && !state.loading)
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
           items(shown, key = { it.id }) {
             ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }, onShare = { onShare(it) })
@@ -118,6 +119,40 @@ fun ArtifactsScreen(
         }
       }
     }
+  }
+}
+
+/** Empty state: the robot with its filing drawer, a quiet line and two ways forward. */
+@Composable
+private fun ArtifactsEmpty(onRefresh: () -> Unit, onSessions: () -> Unit, refreshEnabled: Boolean) {
+  Column(
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    PiScene(Scene.Filing, 148.dp)
+    Text(
+      stringResource(R.string.art_empty),
+      color = PiCodeColors.Muted,
+      style = MaterialTheme.typography.bodyLarge,
+      textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+      modifier = Modifier.padding(top = 10.dp),
+    )
+    Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      EmptyAction(stringResource(R.string.action_refresh), enabled = refreshEnabled, onClick = onRefresh)
+      EmptyAction(stringResource(R.string.nav_sessions), enabled = true, onClick = onSessions)
+    }
+  }
+}
+
+@Composable
+private fun EmptyAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(10.dp)
+  Box(
+    Modifier.clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
+      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+  ) {
+    Text(label, color = if (enabled) PiCodeColors.Foreground else PiCodeColors.Disabled, style = MaterialTheme.typography.labelLarge)
   }
 }
 

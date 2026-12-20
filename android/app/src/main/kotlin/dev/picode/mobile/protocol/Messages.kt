@@ -1,6 +1,9 @@
 package dev.picode.mobile.protocol
 
 import dev.picode.mobile.artifacts.ArtifactKind
+import dev.picode.mobile.tasks.PiTask
+import dev.picode.mobile.tasks.TaskKind
+import dev.picode.mobile.tasks.TaskState
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -133,6 +136,10 @@ sealed interface ServerMessage {
   data class MemoryOpened(val memory: dev.picode.mobile.memory.MemoryDetail) : ServerMessage
   data class Processes(val at: Long, val available: Boolean, val items: List<dev.picode.mobile.performance.ProcessInfo>) : ServerMessage
   data class Performance(val reading: dev.picode.mobile.performance.Reading) : ServerMessage
+  data class Tasks(val sessionId: String, val running: List<PiTask>, val finished: List<PiTask>) : ServerMessage
+
+  /** Live output or transcript of one task, answered when its detail view polls for it. */
+  data class TaskDetail(val sessionId: String, val taskId: String, val available: Boolean, val content: String) : ServerMessage
 
   /** Answer to a `transcribe` frame: the model's text, punctuation included. */
   data class Transcript(val id: String, val text: String, val language: String?) : ServerMessage
@@ -205,6 +212,17 @@ private fun JsonObject.toMemorySummary(): dev.picode.mobile.memory.MemorySummary
     )
     else -> null
   }
+
+private fun JsonObject.toPiTask(): PiTask? =
+  PiTask(
+    id = string("id") ?: return null,
+    kind = TaskKind.fromWire(string("kind")),
+    state = TaskState.fromWire(string("state")),
+    title = string("title") ?: return null,
+    activity = string("activity") ?: "",
+    startedAt = long("startedAt") ?: 0L,
+    endedAt = long("endedAt") ?: 0L,
+  )
 
 private fun JsonObject.toMemoryDetail(): dev.picode.mobile.memory.MemoryDetail? =
   dev.picode.mobile.memory.MemoryDetail(
@@ -365,6 +383,19 @@ fun parseServerMessage(text: String): ServerMessage? {
         (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toProcessInfo() } ?: return null,
       )
     "performance" -> ServerMessage.Performance(root.toReading() ?: return null)
+    "tasks" ->
+      ServerMessage.Tasks(
+        root.string("sessionId") ?: return null,
+        (root["running"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toPiTask() } ?: return null,
+        (root["finished"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toPiTask() } ?: return null,
+      )
+    "task_detail" ->
+      ServerMessage.TaskDetail(
+        root.string("sessionId") ?: return null,
+        root.string("taskId") ?: return null,
+        (root["available"] as? JsonPrimitive)?.booleanOrNull == true,
+        root.string("content") ?: "",
+      )
     "transcript" -> ServerMessage.Transcript(root.string("id") ?: return null, root.string("text") ?: return null, root.string("language"))
     "server_closing" -> ServerMessage.ServerClosing
     "error" -> ServerMessage.Error(root.string("id"), root.string("message") ?: "unknown error")
@@ -441,6 +472,12 @@ object ClientMessages {
 
   /** One reading of the PC's load and memory; no fields. */
   fun getPerformance() = frame { put("type", "get_performance") }
+
+  /** What PiCode is running in one conversation (tasks and agents), read only. */
+  fun getTasks(sessionId: String) = frame { put("type", "get_tasks"); put("sessionId", sessionId) }
+
+  /** One task's live output or transcript, for the detail view. Read only. */
+  fun getTaskDetail(sessionId: String, taskId: String) = frame { put("type", "get_task_detail"); put("sessionId", sessionId); put("taskId", taskId) }
 
   /** The phone never sends a path, only the id the list gave it. */
   fun getArtifact(id: String) = frame { put("type", "get_artifact"); put("id", id) }

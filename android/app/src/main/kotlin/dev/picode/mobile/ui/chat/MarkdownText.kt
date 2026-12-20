@@ -228,7 +228,7 @@ private fun inline(spans: List<Span>): AnnotatedString =
         fontWeight = if (span.bold) FontWeight.Bold else null,
         fontStyle = if (span.italic) FontStyle.Italic else null,
         fontFamily = if (span.code) FontFamily.Monospace else null,
-        background = if (span.code) PiCodeColors.Accent.copy(alpha = 0.12f) else Color.Unspecified,
+        background = if (span.code) PiCodeColors.GlassField else Color.Unspecified,
         color = if (span.code) PiCodeColors.InlineCode else Color.Unspecified,
       )
       val link = span.link

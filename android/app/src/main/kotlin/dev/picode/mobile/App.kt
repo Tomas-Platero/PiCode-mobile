@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,18 +36,21 @@ import dev.picode.mobile.ui.performance.PerformanceScreen
 import dev.picode.mobile.ui.update.UpdateDialog
 import dev.picode.mobile.ui.whatsnew.WhatsNewScreen
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.picode.mobile.nav.Section
 import dev.picode.mobile.nav.section
 import dev.picode.mobile.nav.showsBottomBar
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.ui.nav.PiBottomBar
 import dev.picode.mobile.ui.nav.barItem
+import dev.picode.mobile.ui.tablet.TabletFrame
 import kotlinx.coroutines.delay
 
 /** How often the chat re-checks for a model while the PC has no provider (the PC restarts pi on the first answer, ~2-3 s). */
@@ -103,20 +107,27 @@ fun App(vm: AppViewModel = viewModel()) {
 
 @Composable
 private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
-  // The bottom bar wraps the main screens only; chats, the folder picker and full-screen files own the whole window.
-  if (ui.showsBottomBar) {
-    Column(Modifier.fillMaxSize()) {
-      // The bar already sits above the system navigation area, so the screen above it must not pad for it twice.
-      Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Screens(vm, ui, session) }
-      val sections = Section.entries
-      PiBottomBar(
-        items = sections.map { it.barItem() },
-        selected = sections.indexOf(ui.section),
-        onSelect = { vm.goTo(sections[it]) },
-      )
+  BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxWidth >= 768.dp) {
+      // Tablet: persistent rail, centre screen and live inspector instead of the compact bottom bar.
+      TabletFrame(vm, ui, session) { Screens(vm, ui, session) }
+      return@BoxWithConstraints
     }
-  } else {
-    Screens(vm, ui, session)
+    // The bottom bar wraps the main screens only; chats, the folder picker and full-screen files own the whole window.
+    if (ui.showsBottomBar) {
+      Column(Modifier.fillMaxSize()) {
+        // The bar already sits above the system navigation area, so the screen above it must not pad for it twice.
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Screens(vm, ui, session) }
+        val sections = Section.entries
+        PiBottomBar(
+          items = sections.map { it.barItem() },
+          selected = sections.indexOf(ui.section),
+          onSelect = { vm.goTo(sections[it]) },
+        )
+      }
+    } else {
+      Screens(vm, ui, session)
+    }
   }
 }
 
@@ -136,6 +147,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         error = ui.error,
         defaults = ui.mobileSettings,
         onOpen = vm::createInWorkspace,
+        onQuickStart = vm::quickStart,
         onBrowse = vm::browseFolders,
         onRetry = vm::newSession,
         onCancel = vm::cancelNewSession,
@@ -148,8 +160,11 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onStart = vm::startIn,
         onCancel = vm::cancelFolderPicker,
       )
-    ui.currentSession != null ->
+    ui.currentSession != null && ui.section == Section.Sessions -> key(ui.currentSession) {
+      val sessionId = ui.currentSession
       ChatScreen(
+        initialDraft = vm.draftOf(sessionId),
+        onDraftChanged = { vm.keepDraft(sessionId, it) },
         title = session?.name?.takeIf { it.isNotBlank() } ?: session?.cwd?.trimEnd('\\', '/')?.substringAfterLast('\\')?.substringAfterLast('/') ?: stringResource(R.string.session_default_name),
         state = ui.chat,
         error = ui.error,
@@ -193,8 +208,14 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onSend = vm::sendPrompt,
         onAbort = vm::abort,
         onApproval = { id, confirmed, value, cancelled -> vm.answerApproval(id, confirmed, value, cancelled) },
+        onOpenTask = vm::openTaskDetail,
+        onCloseTaskDetail = vm::closeTaskDetail,
+        workspaceNotice = ui.workspaceNotice,
+        onFollowPc = vm::followPcWorkspace,
+        onKeepHere = vm::keepChatHere,
         onBack = vm::closeChat,
       )
+    }
     ui.bridge != null && ui.showSettings ->
       SettingsScreen(
         link = when {
@@ -223,6 +244,10 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onPairAgain = { vm.showPair(true) },
         onUnpair = vm::unpair,
         onBack = vm::hideSettings,
+        latencyMs = ui.latencyMs,
+        lastSyncAt = ui.lastSyncAt,
+        onProbeLatency = vm::probeLatency,
+        onSync = vm::refreshSessions,
       )
     ui.bridge != null && ui.showMemory ->
       MemoryScreen(

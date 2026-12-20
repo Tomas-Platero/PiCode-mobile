@@ -1,7 +1,15 @@
 package dev.picode.mobile.ui.sessions
 
-import dev.picode.mobile.ui.components.SceneState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import dev.picode.mobile.ui.components.Chip
+import dev.picode.mobile.ui.components.PiIcon
+import dev.picode.mobile.ui.components.PiGlyph
 import dev.picode.mobile.ui.components.Scene
+import dev.picode.mobile.ui.components.SceneState
 import dev.picode.mobile.ui.components.PiScene
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
@@ -10,27 +18,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,11 +47,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +64,7 @@ import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.protocol.SessionOwner
 import dev.picode.mobile.ui.components.rememberMotionAllowed
 import dev.picode.mobile.ui.theme.CodeTextStyle
+import dev.picode.mobile.ui.theme.NumericTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 import kotlin.math.PI
 import kotlin.math.sin
@@ -79,8 +87,6 @@ fun SessionsScreen(
   style: SessionStyle = SessionStyle.Cards,
 ) {
   var refreshing by remember { mutableStateOf(false) }
-  // The PC answers by sending fresh lists; stop the spinner when they arrive, with a small floor
-  // so a very fast answer still reads as a refresh instead of a flicker.
   LaunchedEffect(sessions, history) { if (refreshing) refreshing = false }
   LaunchedEffect(refreshing) {
     if (refreshing) {
@@ -89,24 +95,58 @@ fun SessionsScreen(
     }
   }
 
-  Column(modifier = modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  val ordered = remember(sessions) {
+    sessions.sortedWith(compareByDescending<SessionInfo> { it.running && !it.exited }.thenByDescending { it.lastActivity })
+  }
+  val repoOptions = remember(ordered, history) {
+    (ordered.map { repoOf(it.cwd) } + history.map { repoOf(it.cwd) }).filter { it.isNotBlank() }.distinct().take(4)
+  }
+  var query by rememberSaveable { mutableStateOf("") }
+  var activeFilter by rememberSaveable { mutableStateOf("all") }
+  val needle = query.trim().lowercase()
+  val matchesQuery: (String) -> Boolean = { text -> needle.isEmpty() || text.lowercase().contains(needle) }
+  val filteredSessions = ordered.filter { session ->
+    val title = session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd)
+    val working = session.running && !session.exited
+    val repo = repoOf(session.cwd)
+    matchesQuery("$title ${session.cwd}") && when {
+      activeFilter == "running" -> working
+      activeFilter == "idle" -> !working
+      activeFilter.startsWith("repo:") -> repo == activeFilter.removePrefix("repo:")
+      else -> true
+    }
+  }
+  val filteredHistory = if (activeFilter == "running") emptyList() else history.filter { item ->
+    val repo = repoOf(item.cwd)
+    matchesQuery("${item.title} ${item.cwd}") && (!activeFilter.startsWith("repo:") || repo == activeFilter.removePrefix("repo:"))
+  }
+
+  Column(modifier = modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
-        Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = PiCodeColors.Foreground)
         ConnectionLine(link, authed, bridgeStopped)
       }
-      if (sessions.isNotEmpty() || history.isNotEmpty()) PiScene(Scene.Wave, 72.dp)
+      PiScene(Scene.Wave, 62.dp)
     }
 
     if (error != null) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
-      // Sessions that are working right now come first, most recent activity on top.
-      val ordered = remember(sessions) {
-        sessions.sortedWith(
-          compareByDescending<SessionInfo> { it.running && !it.exited }.thenByDescending { it.lastActivity },
-        )
+    SessionSearchField(query, onQuery = { query = it })
+    Row(
+      Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(7.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Chip(stringResource(R.string.filter_all), activeFilter == "all") { activeFilter = "all" }
+      repoOptions.forEach { repo ->
+        Chip(repo, activeFilter == "repo:$repo") { activeFilter = if (activeFilter == "repo:$repo") "all" else "repo:$repo" }
       }
+      Chip(stringResource(R.string.sessions_filter_running), activeFilter == "running") { activeFilter = "running" }
+      Chip(stringResource(R.string.sessions_filter_idle), activeFilter == "idle") { activeFilter = "idle" }
+    }
+
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
       PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
@@ -115,42 +155,88 @@ fun SessionsScreen(
         },
         modifier = Modifier.fillMaxSize(),
       ) {
+        val noMatches = authed && (sessions.isNotEmpty() || history.isNotEmpty()) && filteredSessions.isEmpty() && filteredHistory.isEmpty()
         if (sessions.isEmpty() && history.isEmpty()) {
-          // SceneState scrolls on its own, so the pull gesture still reaches the refresh box.
           SceneState(Scene.Wave, if (authed) stringResource(R.string.sessions_empty) else stringResource(R.string.status_connecting))
+        } else if (noMatches) {
+          SceneState(Scene.Wave, stringResource(R.string.sessions_no_match))
         } else if (style == SessionStyle.List) {
-          LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            items(ordered, key = { it.sessionId }) { SessionRow(it, onClick = { onOpen(it.sessionId) }) }
-            if (history.isNotEmpty()) {
-              item(key = "history-header") {
-                Text(
-                  stringResource(R.string.sessions_earlier),
-                  style = MaterialTheme.typography.labelLarge,
-                  color = PiCodeColors.Muted,
-                  modifier = Modifier.padding(top = 14.dp, bottom = 4.dp, start = 4.dp),
-                )
-              }
-              items(history, key = { "h:" + it.id }) { HistoryRow(it, onClick = { onResume(it) }, enabled = authed) }
+          LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+          ) {
+            items(filteredSessions, key = { it.sessionId }) { SessionRow(it, onClick = { onOpen(it.sessionId) }) }
+            if (filteredHistory.isNotEmpty()) {
+              item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
+              items(filteredHistory, key = { "h:" + it.id }) { HistoryRow(it, onClick = { onResume(it) }, enabled = authed) }
             }
           }
         } else {
-          LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(ordered, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }
-            if (history.isNotEmpty()) {
-              item(key = "history-header") {
-                Text(stringResource(R.string.sessions_earlier), style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 10.dp))
-              }
-              items(history, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
+          LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+          ) {
+            items(filteredSessions, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }
+            if (filteredHistory.isNotEmpty()) {
+              item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
+              items(filteredHistory, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
             }
           }
         }
       }
     }
 
-    Button(onClick = onNew, enabled = authed, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-      Text(stringResource(R.string.sessions_new))
+    Button(
+      onClick = onNew,
+      enabled = authed,
+      shape = RoundedCornerShape(12.dp),
+      colors = ButtonDefaults.buttonColors(containerColor = PiCodeColors.Primary, contentColor = Color.White),
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
+    ) {
+      PiIcon(PiGlyph.Plus, Color.White, 18.dp)
+      Text(stringResource(R.string.sessions_new), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
     }
   }
+}
+
+@Composable
+private fun SessionSearchField(query: String, onQuery: (String) -> Unit) {
+  val shape = RoundedCornerShape(12.dp)
+  BasicTextField(
+    value = query,
+    onValueChange = onQuery,
+    singleLine = true,
+    textStyle = MaterialTheme.typography.bodyMedium.copy(color = PiCodeColors.Foreground),
+    cursorBrush = SolidColor(PiCodeColors.Primary),
+    modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(40.dp).clip(shape)
+      .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).padding(horizontal = 12.dp),
+    decorationBox = { inner ->
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PiIcon(PiGlyph.Search, PiCodeColors.Muted, 16.dp)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+          if (query.isEmpty()) {
+            Text(stringResource(R.string.sessions_search_hint), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+          }
+          inner()
+        }
+        if (query.isNotEmpty()) {
+          Box(Modifier.size(24.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
+            PiIcon(PiGlyph.Close, PiCodeColors.Muted, 13.dp)
+          }
+        }
+      }
+    },
+  )
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+  Text(
+    text,
+    style = MaterialTheme.typography.labelLarge,
+    color = PiCodeColors.Muted,
+    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 2.dp),
+  )
 }
 
 @Composable
@@ -163,73 +249,66 @@ private fun ConnectionLine(link: LinkState, authed: Boolean, bridgeStopped: Bool
       link is LinkState.Failed -> PiCodeColors.Danger to stringResource(R.string.conn_offline)
       else -> PiCodeColors.Disabled to stringResource(R.string.conn_disconnected)
     }
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-    Text(label, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+  Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+    Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+    Text(label, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 7.dp))
+  }
+}
+
+@Composable
+private fun ExpandableTitle(
+  title: String,
+  style: androidx.compose.ui.text.TextStyle,
+  fontWeight: FontWeight,
+  expanded: Boolean,
+  onToggle: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val long = title.length > 56 || title.contains('\n')
+  Row(modifier, verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(
+      title,
+      style = style,
+      fontWeight = fontWeight,
+      color = PiCodeColors.Foreground,
+      maxLines = if (expanded) 8 else 2,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
+    )
+    if (long) {
+      Box(
+        Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onToggle).padding(top = 2.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        PiIcon(if (expanded) PiGlyph.ChevronUp else PiGlyph.ChevronDown, PiCodeColors.Muted, 15.dp)
+      }
+    }
   }
 }
 
 @Composable
 private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
   val working = session.running && !session.exited
-  val shape = RoundedCornerShape(18.dp)
-  val background: Brush =
-    if (working) {
-      Brush.verticalGradient(listOf(PiCodeColors.Accent.copy(alpha = 0.16f), PiCodeColors.GlassTranslucent))
-    } else {
-      SolidColor(PiCodeColors.GlassTranslucent)
-    }
-  val border = if (working) PiCodeColors.Accent.copy(alpha = 0.45f) else PiCodeColors.GlassBorder
+  var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
+  val shape = RoundedCornerShape(14.dp)
+  val title = session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd)
   Column(
-    Modifier.fillMaxWidth().clip(shape).background(background).border(1.dp, border, shape)
-      .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(5.dp),
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
+      .border(1.dp, if (working) PiCodeColors.Accent.copy(alpha = 0.55f) else PiCodeColors.Border, shape)
+      .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(
-        session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = PiCodeColors.Foreground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-      )
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Box(Modifier.padding(top = 5.dp).size(8.dp).clip(CircleShape).background(if (session.exited) PiCodeColors.Disabled else if (working) PiCodeColors.Accent else PiCodeColors.Added))
+      ExpandableTitle(title, MaterialTheme.typography.titleMedium, FontWeight.SemiBold, expanded, onToggle = { expanded = !expanded }, modifier = Modifier.weight(1f))
       if (session.owner == SessionOwner.Editor) PcBadge()
     }
-    Text(session.cwd, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    val status =
-      when {
-        session.exited -> stringResource(R.string.session_ended)
-        working -> stringResource(R.string.session_working)
-        else -> stringResource(R.string.session_idle)
-      }
-    val time = session.lastActivity.takeIf { it > 0L }?.let { relativeTime(it) }
-    if (working) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-          Modifier.clip(RoundedCornerShape(50)).background(PiCodeColors.Accent.copy(alpha = 0.14f))
-            .padding(horizontal = 9.dp, vertical = 4.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          WorkingDots()
-          Text(status, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        }
-        if (time != null) Text(time, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
-      }
-    } else {
-      val dot = if (session.exited) PiCodeColors.Disabled else PiCodeColors.Added
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-        Text(
-          listOfNotNull(status, time).joinToString(" · "),
-          color = PiCodeColors.Muted,
-          style = MaterialTheme.typography.labelMedium,
-          modifier = Modifier.padding(start = 6.dp),
-        )
-      }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 16.dp)) {
+      Text(repoOf(session.cwd).ifBlank { folderName(session.cwd) }, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+      Text("·", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelMedium)
+      Text(session.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
+    SessionStatusRow(session, working, modifier = Modifier.padding(start = 16.dp))
   }
 }
 
@@ -237,65 +316,65 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
 @Composable
 private fun SessionRow(session: SessionInfo, onClick: () -> Unit) {
   val working = session.running && !session.exited
-  val shape = RoundedCornerShape(14.dp)
+  var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
+  val shape = RoundedCornerShape(12.dp)
+  val title = session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd)
   Row(
-    Modifier.fillMaxWidth().clip(shape)
-      .background(if (working) PiCodeColors.Accent.copy(alpha = 0.12f) else Color.Transparent)
-      .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
+      .border(1.dp, if (working) PiCodeColors.Accent.copy(alpha = 0.45f) else PiCodeColors.Border, shape)
+      .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
+    verticalAlignment = Alignment.Top,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Box(
-      Modifier.size(34.dp).clip(CircleShape)
-        .background(if (working) PiCodeColors.Accent.copy(alpha = 0.16f) else PiCodeColors.OverlaySurface),
+      Modifier.padding(top = 1.dp).size(30.dp).clip(RoundedCornerShape(9.dp))
+        .background(if (working) PiCodeColors.Accent.copy(alpha = 0.16f) else PiCodeColors.Surface),
       contentAlignment = Alignment.Center,
     ) {
       when {
         working -> WorkingDots()
-        session.exited -> Box(Modifier.size(8.dp).clip(CircleShape).background(PiCodeColors.Disabled))
-        else -> Box(Modifier.size(8.dp).clip(CircleShape).background(PiCodeColors.Added))
+        session.exited -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Disabled))
+        else -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Added))
       }
     }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-          session.name?.takeIf { it.isNotBlank() } ?: folderName(session.cwd),
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
-          color = PiCodeColors.Foreground,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1f),
-        )
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ExpandableTitle(title, MaterialTheme.typography.titleSmall, FontWeight.SemiBold, expanded, onToggle = { expanded = !expanded }, modifier = Modifier.weight(1f))
         if (session.owner == SessionOwner.Editor) PcBadge()
       }
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-          session.cwd,
-          style = CodeTextStyle,
-          color = PiCodeColors.Muted,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1f),
-        )
-        val status =
-          when {
-            session.exited -> stringResource(R.string.session_ended)
-            working -> stringResource(R.string.session_working)
-            else -> stringResource(R.string.session_idle)
-          }
-        Text(
-          status,
-          color = if (working) PiCodeColors.Accent else PiCodeColors.Muted,
-          style = MaterialTheme.typography.labelSmall,
-          fontWeight = if (working) FontWeight.SemiBold else FontWeight.Normal,
-          maxLines = 1,
-        )
-        relativeTime(session.lastActivity)?.let { time ->
-          Text(time, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        }
+        Text(repoOf(session.cwd).ifBlank { folderName(session.cwd) }, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+        Text(session.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
       }
+      SessionStatusRow(session, working)
     }
+  }
+}
+
+@Composable
+private fun SessionStatusRow(session: SessionInfo, working: Boolean, modifier: Modifier = Modifier) {
+  val status =
+    when {
+      session.exited -> stringResource(R.string.session_ended)
+      working -> stringResource(R.string.session_working)
+      else -> stringResource(R.string.session_idle)
+    }
+  val time = session.lastActivity.takeIf { it > 0L }?.let { relativeTime(it) }
+  Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (working) {
+      Row(
+        Modifier.clip(RoundedCornerShape(50)).background(PiCodeColors.Accent.copy(alpha = 0.14f))
+          .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+      ) {
+        WorkingDots()
+        Text(status, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+      }
+    } else {
+      Text(status.trimEnd('.'), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
+    }
+    if (time != null) Text("· $time", color = PiCodeColors.Muted, style = NumericTextStyle)
   }
 }
 
@@ -313,12 +392,12 @@ private fun WorkingDots(color: Color = PiCodeColors.Accent) {
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
       repeat(3) { index ->
         val alpha = 0.3f + 0.7f * ((sin(phase - index * 0.9) + 1) / 2).toFloat()
-        Box(Modifier.size(4.dp).clip(CircleShape).background(color.copy(alpha = alpha)))
+        Box(Modifier.size(3.5.dp).clip(CircleShape).background(color.copy(alpha = alpha)))
       }
     }
   } else {
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-      repeat(3) { Box(Modifier.size(4.dp).clip(CircleShape).background(color.copy(alpha = 0.55f))) }
+      repeat(3) { Box(Modifier.size(3.5.dp).clip(CircleShape).background(color.copy(alpha = 0.55f))) }
     }
   }
 }
@@ -332,43 +411,54 @@ private fun PcBadge() {
     color = PiCodeColors.Accent,
     style = MaterialTheme.typography.labelSmall,
     maxLines = 1,
-    modifier = Modifier.clip(shape).background(PiCodeColors.Accent.copy(alpha = 0.12f))
-      .border(1.dp, PiCodeColors.GlassBorder, shape).padding(horizontal = 8.dp, vertical = 3.dp),
+    overflow = TextOverflow.Ellipsis,
+    modifier = Modifier.clip(shape).background(PiCodeColors.Accent.copy(alpha = 0.10f))
+      .border(1.dp, PiCodeColors.Border, shape).padding(horizontal = 7.dp, vertical = 2.dp),
   )
 }
 
 @Composable
 private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, enabled: Boolean) {
-  val shape = RoundedCornerShape(16.dp)
+  val shape = RoundedCornerShape(14.dp)
+  var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
   Column(
-    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent).border(1.dp, PiCodeColors.GlassBorder, shape)
-      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
+      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+    verticalArrangement = Arrangement.spacedBy(5.dp),
   ) {
-    Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    Text(
-      listOfNotNull(folderName(item.cwd), relativeTime(item.modified)).joinToString(" · "),
-      color = PiCodeColors.Muted,
-      style = MaterialTheme.typography.labelMedium,
-    )
+    ExpandableTitle(item.title, MaterialTheme.typography.titleSmall, FontWeight.SemiBold, expanded, onToggle = { expanded = !expanded })
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text(repoOf(item.cwd).ifBlank { folderName(item.cwd) }, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+      Text("·", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelSmall)
+      Text(item.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+      relativeTime(item.modified)?.let { Text(it, color = PiCodeColors.Muted, style = NumericTextStyle) }
+    }
   }
 }
 
 /** Compact row variant for the stored history in the "List" sessions layout. */
 @Composable
 private fun HistoryRow(item: HistoryItem, onClick: () -> Unit, enabled: Boolean) {
+  var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
   Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Surface)
+      .border(1.dp, PiCodeColors.Border, RoundedCornerShape(12.dp))
       .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
-    verticalArrangement = Arrangement.spacedBy(2.dp),
+    verticalArrangement = Arrangement.spacedBy(3.dp),
   ) {
-    Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Text(
-      listOfNotNull(folderName(item.cwd), relativeTime(item.modified)).joinToString(" · "),
-      color = PiCodeColors.Muted,
-      style = MaterialTheme.typography.labelMedium,
-    )
+    ExpandableTitle(item.title, MaterialTheme.typography.titleSmall, FontWeight.Medium, expanded, onToggle = { expanded = !expanded })
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text(repoOf(item.cwd).ifBlank { folderName(item.cwd) }, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
+      Text(item.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+      relativeTime(item.modified)?.let { Text(it, color = PiCodeColors.Muted, style = NumericTextStyle) }
+    }
   }
 }
 
-private fun folderName(cwd: String) = cwd.trimEnd('\\', '/').substringAfterLast('\\').substringAfterLast('/').ifEmpty { cwd }
+private fun repoOf(cwd: String): String {
+  val clean = cwd.trimEnd('\\', '/')
+  val folder = clean.substringAfterLast('\\').substringAfterLast('/')
+  return folder.ifEmpty { clean }
+}
+
+private fun folderName(cwd: String) = repoOf(cwd)

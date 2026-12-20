@@ -133,8 +133,8 @@ class ControlsTest {
     assertEquals("DeepSeek", providerLabel("deepseek"))
     assertEquals("My Provider", providerLabel("my-provider"))
     assertEquals("Open Router", providerLabel("open_router"))
-    assertEquals("NaN", providerLabel("nan"))
-    assertEquals("NaN", providerLabel("NaN"))
+    assertEquals("—", providerLabel("nan"))
+    assertEquals("—", providerLabel("NaN"))
   }
 
   @Test
