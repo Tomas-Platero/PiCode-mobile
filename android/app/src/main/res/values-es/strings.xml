@@ -50,7 +50,7 @@
     <string name="onb_prepare_title">Empareja desde PiCode</string>
     <string name="onb_prepare_body">En tu PC, abre PiCode, entra en Ajustes > Remote Mobile y elige Emparejar un teléfono. Aparecerá un código QR que vale durante 2 minutos.</string>
     <string name="onb_ready_title">Listo para emparejar</string>
-    <string name="onb_ready_body">Escanea el código QR que muestra PiCode o pega el enlace de emparejamiento. La cámara solo se enciende al pulsar Escanear.</string>
+    <string name="onb_ready_body">Escanea el código QR que muestra PiCode o pega el enlace de emparejamiento. La cámara solo se enciende al pulsar Escanear código QR.</string>
     <string name="onb_pair_my_pc">Emparejar con mi PC</string>
     <string name="folder_choose">Elige una carpeta</string>
     <string name="folder_allowed">Carpetas que permitiste en tu PC</string>

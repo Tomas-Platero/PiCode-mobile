@@ -94,7 +94,7 @@ If you usually start chats a certain way, set it once in PiCode: the model, how 
 Settings is a simple menu, with a page for each part of the app: Connection, Appearance, Voice, New sessions, Sessions, Notifications, Language, Privacy and About. You'll also find *What's New* there.
 
 - **Dark, Light or System.** PiCode's dark and light looks come to your phone, or let the app use your phone's own dark mode.
-- **Cards or a list.** Pick how sessions look - large cards or tidy rows - and pull down to refresh either one.
+- **Cards or a list.** Pick how sessions look — large cards or tidy rows — and pull down to refresh either one.
 - **Notifications done properly.** Get a nudge when a session finishes or needs your approval while the app is in the background. If Android is blocking notifications, the switch tells you and takes you to the right place.
 - **English and 13 more languages.** PiCode Mobile speaks 14 languages in total.
 - **Updates and What's New.** PiCode Mobile checks for new versions and lets you download and install them from *Settings > About*, checking each file first. After an update, *What's New* opens with what changed and stays in Settings whenever you want to look back.

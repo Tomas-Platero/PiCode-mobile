@@ -42,16 +42,16 @@
     <string name="pair_err_scanner">The scanner is not available on this device.</string>
     <string name="onb_tap_robot">Tap the robot to say hi</string>
     <string name="onb_meet_title">Meet PiCode</string>
-    <string name="onb_meet_body">Your coding agent lives on your PC. With this app you can steer it from anywhere, and PiCode shows you what it is doing.</string>
+    <string name="onb_meet_body">Your coding agent lives on your PC. With this app you can steer it from anywhere, and PiCode shows you what it\'s doing.</string>
     <string name="onb_show_me">Show me what it does</string>
     <string name="onb_already">My PC is already set up</string>
     <string name="onb_demo_title">Demo</string>
     <string name="onb_demo_running">A recorded run. Tap the tool card to expand it.</string>
-    <string name="onb_demo_done">That is what a session looks like. Nothing on your PC was touched.</string>
+    <string name="onb_demo_done">That\'s what a session looks like. Nothing on your PC was touched.</string>
     <string name="onb_prepare_title">Pair from PiCode</string>
-    <string name="onb_prepare_body">On your PC, open PiCode, go to Settings > Remote Mobile and choose Pair a phone. A QR code appears and works for 2 minutes.</string>
+    <string name="onb_prepare_body">On your PC, open PiCode, go to Settings > Remote Mobile and choose Pair a phone. A QR code appears and stays valid for 2 minutes.</string>
     <string name="onb_ready_title">Ready to pair</string>
-    <string name="onb_ready_body">Scan the QR code shown in PiCode, or paste the pairing link. The camera only turns on when you tap Scan.</string>
+    <string name="onb_ready_body">Scan the QR code shown in PiCode, or paste the pairing link. The camera only turns on when you tap Scan QR code.</string>
     <string name="onb_pair_my_pc">Pair with my PC</string>
     <string name="folder_choose">Choose a folder</string>
     <string name="folder_allowed">Folders you allowed on your PC</string>
@@ -107,7 +107,7 @@
     <string name="provider_title">Connect a provider first</string>
     <string name="provider_body">PiCode on your PC has no AI provider yet, so it cannot answer.</string>
     <string name="provider_open">Open provider settings on my PC</string>
-    <string name="provider_opened">Opened on your PC. Connect a provider there; this chat notices by itself.</string>
+    <string name="provider_opened">Opened on your PC. Connect a provider there; this chat will pick it up on its own.</string>
     <string name="provider_manual">PiCode could not open it for you. On your PC, open PiCode and choose Connect a provider.</string>
     <string name="mood_idle">PiCode is ready</string>
     <string name="mood_greeting">PiCode says hello</string>
@@ -126,7 +126,7 @@
     <string name="kind_page">Page</string>
     <string name="kind_document">Document</string>
     <string name="kind_pdf">PDF</string>
-    <string name="kind_sheet">Sheet</string>
+    <string name="kind_sheet">Spreadsheet</string>
     <string name="kind_slides">Slides</string>
     <string name="kind_video">Video</string>
     <string name="kind_audio">Audio</string>
@@ -211,7 +211,7 @@
     <string name="settings_pair_again">Pair again</string>
     <string name="settings_unpair">Unpair this phone</string>
     <string name="settings_unpair_title">Unpair this phone?</string>
-    <string name="settings_unpair_body">To connect again you will scan a new QR code on your PC.</string>
+    <string name="settings_unpair_body">To connect again, scan a new QR code on your PC.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_now">Use your phone\'s language</string>
     <string name="settings_language_change">Change language</string>

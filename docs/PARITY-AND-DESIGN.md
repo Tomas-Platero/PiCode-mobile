@@ -1,8 +1,8 @@
 # Feature parity with the Claude app, and design review
 
 Goal: the PiCode Mobile app should feel like the Claude mobile app (and its Claude Code / Remote Control
-surface), while looking like PiCode. This document is the plan; nothing here is built yet.
-Status of what exists today is in `PLAN.md` (phases 0-3b).
+surface), while looking like PiCode. This document is the original plan and design review, kept for history;
+current behavior and setup are described in `README.md`, and the phase notes at the end record what was verified.
 
 ## 0. Sync and lifecycle review (phase S: done except items 5-bis and 7-bis below)
 
