@@ -300,6 +300,8 @@
   <string name="settings_privacy_policy_hint">PiCode verilerinizi nasıl işler</string>
   <string name="settings_support">Destek</string>
   <string name="settings_support_hint">GitHub üzerinden hata bildirin veya soru sorun</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Discord sunucumuzda diğer PiCode kullanıcılarıyla sohbet edin</string>
   <string name="settings_telemetry">Anonim kullanım verilerini paylaşın</string>
   <string name="settings_telemetry_hint">Uygulama sürümünü, dilinizi ve kullandığınız özellikleri paylaşır. Sohbetleri, mesajları, dosyaları veya kişisel verileri asla göndermez.</string>
   <string name="notifications_channel_name">Oturum güncellemeleri</string>
@@ -418,4 +420,6 @@
     <string name="whats_new_connection_body">Bağlantı’da gecikme ve son eşitlemeyi görün, gecikmeyi test edin, Gizlilik’te açılan dosya önbelleğini kontrol edin ve eşlemeyi kendi kartından kaldırın. Kod ve teknik veriler için daha fazla kontrast.</string>
     <string name="whats_new_tablet_title">Tablet düzeni</string>
     <string name="whats_new_tablet_body">Tablet ve geniş ekranlarda: solda katlanabilir oturum rayı, ortada sohbet, sağda görevler, canlı günlük ve PC telemetrisi içeren denetçi.</string>
+    <string name="whats_new_discord_title">Uygulamada Discord</string>
+    <string name="whats_new_discord_body">PiCode Discord\'a katılmak için Ayarlar &gt; Hakkında bölümünü açın: diğer kullanıcılarla sohbet edin, yaptıklarınızı paylaşın ve yardım alın.</string>
 </resources>

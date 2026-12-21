@@ -310,6 +310,8 @@
   <string name="settings_privacy_policy_hint">Jak PiCode nakládá s vašimi daty</string>
   <string name="settings_support">Podpora</string>
   <string name="settings_support_hint">Nahlaste chybu nebo se zeptejte na GitHubu.</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Povídej si s ostatními uživateli PiCode na našem Discord serveru</string>
   <string name="settings_telemetry">Sdílet anonymní údaje o používání</string>
   <string name="settings_telemetry_hint">Sdílí verzi aplikace, jazyk a používané funkce. Nikdy neposílá chaty, zprávy, soubory ani osobní údaje.</string>
   <string name="notifications_channel_name">Aktualizace relací</string>
@@ -428,4 +430,6 @@
     <string name="whats_new_connection_body">Zobrazte latenci a poslední synchronizaci v Připojení, otestujte latenci, zkontrolujte mezipaměť otevřených souborů v Soukromí a odpojte zařízení v samostatné kartě. Větší kontrast pro kód a technická data.</string>
     <string name="whats_new_tablet_title">Rozvržení pro tablet</string>
     <string name="whats_new_tablet_body">Na tabletech a širokých obrazovkách: sbalitelný panel relací vlevo, konverzace uprostřed a inspektor s úlohami, živým protokolem a telemetrií PC vpravo.</string>
+    <string name="whats_new_discord_title">Discord v aplikaci</string>
+    <string name="whats_new_discord_body">V Nastavení &gt; O aplikaci se připojíš k Discordu PiCode: povídej si s ostatními uživateli, sdílej, co tvoříš, a získej pomoc.</string>
 </resources>

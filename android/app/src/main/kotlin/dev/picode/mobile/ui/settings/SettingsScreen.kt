@@ -93,6 +93,7 @@ private enum class SettingsPage { Connection, Appearance, Voice, NewSessions, Se
 
 private const val PRIVACY_POLICY_URL = "https://www.getpicode.app/legal/privacy"
 private const val SUPPORT_URL = "https://github.com/Tomas-Platero/PiCode-mobile/issues"
+private const val DISCORD_URL = "https://discord.gg/sZacr47FsY"
 
 @Composable
 fun SettingsScreen(
@@ -547,6 +548,13 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_support),
                 hint = stringResource(R.string.settings_support_hint),
                 onClick = { openUrl(context, SUPPORT_URL) },
+              )
+              CardDivider()
+              LinkRow(
+                icon = PiGlyph.Chat,
+                title = stringResource(R.string.settings_discord),
+                hint = stringResource(R.string.settings_discord_hint),
+                onClick = { openUrl(context, DISCORD_URL) },
               )
               CardDivider()
               ToggleRow(

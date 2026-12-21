@@ -305,6 +305,8 @@
   <string name="settings_privacy_policy_hint">Cómo trata PiCode tus datos</string>
   <string name="settings_support">Soporte</string>
   <string name="settings_support_hint">Informa de un error o haz una pregunta en GitHub</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Habla con otras personas que usan PiCode en nuestro servidor de Discord</string>
   <string name="settings_telemetry">Compartir datos de uso anónimos</string>
   <string name="settings_telemetry_hint">Comparte la versión de la app, tu idioma y las funciones que usas. Nunca envía chats, mensajes, archivos ni datos personales.</string>
   <string name="notifications_channel_name">Novedades de sesiones</string>
@@ -423,4 +425,6 @@
     <string name="whats_new_connection_body">Consulta latencia y última sincronización en Conexión, prueba la latencia, revisa la caché de archivos abiertos en Privacidad y desempareja desde su propia tarjeta. Más contraste para códigos y datos técnicos.</string>
     <string name="whats_new_tablet_title">Diseño para tablet</string>
     <string name="whats_new_tablet_body">En tablets y pantallas anchas: rail de sesiones plegable a la izquierda, conversación en el centro e inspector con tareas, registro en vivo y telemetría del PC a la derecha.</string>
+    <string name="whats_new_discord_title">Discord en la app</string>
+    <string name="whats_new_discord_body">Abre Ajustes &gt; Acerca de para entrar en el Discord de PiCode: habla con otros usuarios, enseña lo que haces y pide ayuda.</string>
 </resources>

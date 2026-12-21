@@ -295,6 +295,8 @@
   <string name="settings_privacy_policy_hint">PiCode がデータをどのように扱うか</string>
   <string name="settings_support">サポート</string>
   <string name="settings_support_hint">GitHub でバグの報告や質問ができます</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Discordサーバーで他のPiCodeユーザーとチャットしましょう</string>
   <string name="settings_telemetry">匿名の使用データを共有</string>
   <string name="settings_telemetry_hint">アプリのバージョン、言語、使っている機能を共有します。チャット、メッセージ、ファイル、個人データは送りません。</string>
   <string name="notifications_channel_name">セッションの更新</string>
@@ -413,4 +415,6 @@
     <string name="whats_new_connection_body">接続画面でレイテンシと最終同期を確認し、レイテンシをテスト。プライバシーで開いたファイルのキャッシュを確認し、ペア解除は専用カードに。コードと技術データのコントラストも向上。</string>
     <string name="whats_new_tablet_title">タブレットレイアウト</string>
     <string name="whats_new_tablet_body">タブレットやワイド画面では、左に折りたためるセッション一覧、中央に会話、右にタスク・ライブログ・PC テレメトリーのインスペクターを表示します。</string>
+    <string name="whats_new_discord_title">アプリで Discord へ</string>
+    <string name="whats_new_discord_body">設定 &gt; バージョン情報 から PiCode の Discord に参加できます。ほかのユーザーと話したり、作品を共有したり、質問したりできます。</string>
 </resources>

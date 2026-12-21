@@ -301,6 +301,8 @@
   <string name="settings_privacy_policy_hint">How PiCode handles your data</string>
   <string name="settings_support">Support</string>
   <string name="settings_support_hint">Report a bug or ask a question on GitHub</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Chat with other PiCode users on our Discord server</string>
   <string name="settings_telemetry">Share anonymous usage data</string>
   <string name="settings_telemetry_hint">Shares the app version, your language and the features you use. It never sends chats, messages, files or anything personal.</string>
   <string name="notifications_channel_name">Session updates</string>
@@ -419,4 +421,6 @@
     <string name="whats_new_connection_body">See latency and last sync in Connection, test latency, check the open-files cache in Privacy and find unpairing in its own card. More contrast for code and technical data.</string>
     <string name="whats_new_tablet_title">Tablet layout</string>
     <string name="whats_new_tablet_body">On tablets and wide screens: a collapsible session rail on the left, the conversation in the center and an inspector with tasks, live logs and PC telemetry on the right.</string>
+    <string name="whats_new_discord_title">Discord in the app</string>
+    <string name="whats_new_discord_body">Open Settings &gt; About to join the PiCode Discord: chat with other users, share what you build and get help.</string>
 </resources>

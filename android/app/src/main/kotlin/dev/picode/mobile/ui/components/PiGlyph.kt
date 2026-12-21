@@ -56,6 +56,7 @@ enum class PiGlyph {
   Monitor,
   External,
   Cards,
+  Chat,
 }
 
 @Composable
@@ -364,6 +365,14 @@ private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
       box(3f, 4.5f, 18f, 12f, 2.2f)
       line(12f, 16.5f, 12f, 20f)
       line(8.5f, 20f, 15.5f, 20f)
+    }
+    PiGlyph.Chat -> {
+      path {
+        moveTo(4f * u, 5.5f * u); lineTo(20f * u, 5.5f * u); lineTo(20f * u, 16f * u)
+        lineTo(9.5f * u, 16f * u); lineTo(4f * u, 20f * u); close()
+      }
+      line(8f, 9.2f, 16f, 9.2f)
+      line(8f, 12.6f, 13.5f, 12.6f)
     }
     PiGlyph.External -> {
       path {

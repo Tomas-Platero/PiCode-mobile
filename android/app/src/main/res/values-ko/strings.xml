@@ -295,6 +295,8 @@
   <string name="settings_privacy_policy_hint">PiCode가 데이터를 처리하는 방식</string>
   <string name="settings_support">지원</string>
   <string name="settings_support_hint">GitHub에서 버그를 신고하거나 질문하기</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">Discord 서버에서 다른 PiCode 사용자들과 대화하세요</string>
   <string name="settings_telemetry">익명 사용 데이터 공유</string>
   <string name="settings_telemetry_hint">앱 버전, 언어, 사용하는 기능을 공유해요. 채팅, 메시지, 파일 등 개인적인 내용은 절대 보내지 않아요.</string>
   <string name="notifications_channel_name">세션 소식</string>
@@ -413,4 +415,6 @@
     <string name="whats_new_connection_body">연결에서 지연 시간과 마지막 동기화를 확인하고 지연 시간을 테스트하세요. 개인정보에서 연 파일 캐시를 확인하고, 연결 해제는 별도 카드로 분리했습니다. 코드와 기술 데이터의 대비도 높였습니다.</string>
     <string name="whats_new_tablet_title">태블릿 레이아웃</string>
     <string name="whats_new_tablet_body">태블릿과 넓은 화면에서는 왼쪽에 접을 수 있는 세션 목록, 가운데 대화, 오른쪽에 작업·실시간 로그·PC 원격 측정 검사기가 표시됩니다.</string>
+    <string name="whats_new_discord_title">앱에서 Discord로</string>
+    <string name="whats_new_discord_body">설정 &gt; 정보에서 PiCode Discord에 참여할 수 있습니다. 다른 사용자와 대화하고, 만든 것을 공유하고, 도움을 받으세요.</string>
 </resources>

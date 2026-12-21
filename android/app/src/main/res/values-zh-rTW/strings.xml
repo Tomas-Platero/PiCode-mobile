@@ -295,6 +295,8 @@
   <string name="settings_privacy_policy_hint">PiCode 如何處理你的資料</string>
   <string name="settings_support">支援</string>
   <string name="settings_support_hint">在 GitHub 回報錯誤或提問</string>
+    <string name="settings_discord">Discord</string>
+    <string name="settings_discord_hint">在我們的 Discord 伺服器上與其他 PiCode 使用者交流</string>
   <string name="settings_telemetry">分享匿名使用資料</string>
   <string name="settings_telemetry_hint">分享應用程式版本、你的語言和使用的功能，絕不會傳送聊天、訊息、檔案或任何個人資訊。</string>
   <string name="notifications_channel_name">工作階段更新</string>
@@ -413,4 +415,6 @@
     <string name="whats_new_connection_body">在連線中查看延遲與上次同步並測試延遲，在隱私中查看已開啟檔案快取，解除配對移至獨立卡片；程式碼與技術資料對比度更高。</string>
     <string name="whats_new_tablet_title">平板版面</string>
     <string name="whats_new_tablet_body">在平板與寬螢幕上：左側可摺疊工作階段列、中間為對話，右側為包含工作、即時記錄與 PC 遙測的檢查器。</string>
+    <string name="whats_new_discord_title">App 內 Discord</string>
+    <string name="whats_new_discord_body">開啟「設定 &gt; 關於」即可加入 PiCode Discord：與其他使用者交流、分享作品並取得協助。</string>
 </resources>
