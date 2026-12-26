@@ -456,4 +456,8 @@
     <string name="issue_stale">Angezeigt wird die letzte Liste, die dein PC lesen konnte.</string>
     <string name="issue_external">Von jemandem außerhalb des Teams verfasst</string>
     <string name="issue_err_read">Dieses Issue konnte nicht gelesen werden.</string>
+    <string name="whats_new_connectors_title">Deine Konnektoren</string>
+    <string name="whats_new_connectors_body">Unter Einstellungen &gt; Konnektoren siehst du, welche Apps PiCode nutzen kann und ob sie verbunden sind. Im Chat siehst du jetzt, welche App gerade genutzt wird.</string>
+    <string name="whats_new_issues_title">Issues anhängen</string>
+    <string name="whats_new_issues_body">Füge deiner Nachricht über die +-Taste bis zu 3 Issues aus GitHub oder Jira hinzu. Du brauchst PiCode Pro und die neueste PiCode-Version auf deinem PC.</string>
 </resources>

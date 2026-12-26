@@ -466,4 +466,8 @@
     <string name="issue_stale">Показан последний список, который удалось прочитать компьютеру.</string>
     <string name="issue_external">Автор не из вашей команды</string>
     <string name="issue_err_read">Не удалось прочитать эту задачу.</string>
+    <string name="whats_new_connectors_title">Ваши коннекторы</string>
+    <string name="whats_new_connectors_body">В разделе «Настройки &gt; Коннекторы» видно, какие приложения может использовать PiCode и подключены ли они. В чате теперь видно, какое приложение используется.</string>
+    <string name="whats_new_issues_title">Прикрепляйте задачи</string>
+    <string name="whats_new_issues_body">Кнопкой + добавьте к сообщению до 3 задач из GitHub или Jira. Нужны PiCode Pro и последняя версия PiCode на компьютере.</string>
 </resources>

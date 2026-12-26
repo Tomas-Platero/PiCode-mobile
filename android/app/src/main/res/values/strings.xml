@@ -457,4 +457,8 @@
     <string name="issue_stale">Showing the last list your PC could read.</string>
     <string name="issue_external">Written by someone outside the team</string>
     <string name="issue_err_read">That issue could not be read.</string>
+    <string name="whats_new_connectors_title">Your connectors</string>
+    <string name="whats_new_connectors_body">See in Settings &gt; Connectors which apps PiCode can use and whether they are connected. In the chat, you can now see which app is being used.</string>
+    <string name="whats_new_issues_title">Attach issues</string>
+    <string name="whats_new_issues_body">Add up to 3 GitHub or Jira issues to your message from the + button. You need PiCode Pro and the latest PiCode on your PC.</string>
 </resources>

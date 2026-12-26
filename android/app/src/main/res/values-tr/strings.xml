@@ -456,4 +456,8 @@
     <string name="issue_stale">Bilgisayarınızın okuyabildiği son liste gösteriliyor.</string>
     <string name="issue_external">Ekip dışından biri yazdı</string>
     <string name="issue_err_read">Bu issue okunamadı.</string>
+    <string name="whats_new_connectors_title">Bağlayıcılarınız</string>
+    <string name="whats_new_connectors_body">PiCode’un hangi uygulamaları kullanabildiğini ve bağlı olup olmadıklarını Ayarlar &gt; Bağlayıcılar bölümünde görün. Sohbette artık hangi uygulamanın kullanıldığını görürsünüz.</string>
+    <string name="whats_new_issues_title">Issue ekleyin</string>
+    <string name="whats_new_issues_body">+ düğmesiyle mesajınıza en fazla 3 GitHub veya Jira issue’su ekleyin. PiCode Pro ve bilgisayarınızda PiCode’un son sürümü gerekir.</string>
 </resources>

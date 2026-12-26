@@ -14,8 +14,8 @@ android {
     applicationId = "dev.picode.mobile"
     minSdk = 26
     targetSdk = 37
-    versionCode = 5
-    versionName = "1.1.3"
+    versionCode = 6
+    versionName = "1.2.0"
   }
 
   val keystoreProperties = Properties()

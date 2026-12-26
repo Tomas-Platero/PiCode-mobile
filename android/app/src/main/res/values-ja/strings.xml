@@ -451,4 +451,8 @@
     <string name="issue_stale">PC が最後に読み込めた一覧を表示しています。</string>
     <string name="issue_external">チーム外の人が書いたものです</string>
     <string name="issue_err_read">その Issue を読み込めませんでした。</string>
+    <string name="whats_new_connectors_title">コネクタを確認</string>
+    <string name="whats_new_connectors_body">PiCode が使えるアプリと接続状況を「設定 &gt; コネクタ」で確認できます。チャットでは、使用中のアプリがわかるようになりました。</string>
+    <string name="whats_new_issues_title">Issue を添付</string>
+    <string name="whats_new_issues_body">+ ボタンから GitHub または Jira の Issue を 3 件までメッセージに追加できます。PiCode Pro と、PC に最新の PiCode が必要です。</string>
 </resources>
