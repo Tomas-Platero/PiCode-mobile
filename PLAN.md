@@ -117,6 +117,15 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - The Android chat shows an expandable strip above the composer when that conversation has tasks: running then finished, each row with state, kind, clock and what it is doing. It hides when there are none, refreshes every three seconds while the chat is open and is read only.
 - Tapping a task opens a bottom sheet with its live detail: a job's output or an agent's transcript. The phone asks the bridge with `get_task_detail { sessionId, taskId }` every 1.5 seconds while the sheet is open and receives the text in `task_detail`; the bridge reads the job's output file on the computer or serves the transcript the editor reported, and never sends a file path.
 
+### Connectors on the phone (app and standalone bridge done; editor half pending)
+
+- **Tool cards.** A connector's tool reads "Sentry · search issues" with a plug icon. Both spellings are understood: `mcp__server__tool` (pi's own MCP, chats the phone starts) and `mcp_server_tool` (the editor's, mirrored chats), where the `toolPrefix` the PC reports says where a server name with underscores ends.
+- **Settings > Connectors.** Lists PiCode's connectors and their state, read only, with *Open on my PC*. Installing and signing in stay on the PC on purpose, and there is no bottom bar tab.
+- **Attach issue** in the composer's plus menu: up to 3 GitHub or Jira issues per prompt. The phone sends only `{source, key}`; the PC reads the issue, checks the Pro plan and adds the text framed as untrusted. If an issue cannot be read nothing is sent, and the text, issues and files return to the composer. The entry is hidden while the PC reports no issue connection.
+- **Protocol (additive to v1).** `get_connectors {id}` -> `connectors {id?, available, items:[{id, name, kind: app|issues, state: connected|signedOut|unavailable, brand?, toolPrefix?}]}`, also pushed without `id` on a change; `list_issues {id, source: github|jira, sessionId?}` -> `issues {id, source, state, stale, items:[{key, title, project, updatedAt, labels, external}]}`; `host_action {id, action: open_connectors}`; the `prompt` command takes `issues:[{source, key}]`. In the transcript each issue is a `[Issue attached: KEY] TITLE` ... `[End of issue KEY]` block, which the chat folds into a chip.
+- An older PiCode refuses `get_connectors`; that never becomes an error banner, the page asks to update PiCode. The standalone bridge answers `available: false`.
+- Verified: Android and bridge unit tests, and all three parts on the emulator in Spanish against a scratch bridge with sample data. **Not verified:** a real PiCode, a real GitHub or Jira account, and which connector tools a chat started from the phone really gets.
+
 ## 2. Architecture
 
 ```
