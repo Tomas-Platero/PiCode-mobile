@@ -57,7 +57,10 @@ enum class AttachmentError(val message: String) {
   FileUnreadable("That file could not be read."),
 }
 
-data class ParsedUserText(val text: String, val files: List<AttachedFile>)
+data class ParsedUserText(val text: String, val files: List<AttachedFile>, val issues: List<AttachedIssue> = emptyList())
+
+/** A whole block the PC adds for an issue. It disarms these markers inside the issue, so the first end is the real one. */
+private val ISSUE_BLOCK = Regex("""(?:^|\r?\n\r?\n)\[Issue attached: ([^\]\r\n]+)\] ?([^\r\n]*)\r?\n[\s\S]*?\r?\n?\[End of issue \1\](?=\r?\n|$)""")
 
 private val FILE_BLOCK = Regex("""\n\n\[File attached: ([^\]\r\n]+)\]\r?\nPath on this computer: ([^\r\n]*)""")
 
@@ -92,10 +95,13 @@ fun stripEditorFrame(raw: String): String {
  * Pull them out, and the editor's own frame from a PiCode conversation, so the chat can show clean text plus file cards.
  */
 fun parseUserFiles(raw: String): ParsedUserText {
-  val cleaned = stripEditorFrame(raw)
+  val framed = stripEditorFrame(raw)
+  // Issues first: their text is somebody else's and could carry a fake file block.
+  val issues = ISSUE_BLOCK.findAll(framed).map { AttachedIssue(it.groupValues[1].trim(), it.groupValues[2].trim()) }.toList()
+  val cleaned = if (issues.isEmpty()) framed else framed.replace(ISSUE_BLOCK, "").trim()
   val files = FILE_BLOCK.findAll(cleaned).map { AttachedFile(it.groupValues[1].trim(), it.groupValues[2].trim()) }.toList()
-  if (files.isEmpty()) return ParsedUserText(cleaned, emptyList())
-  return ParsedUserText(cleaned.replace(FILE_BLOCK, "").trim(), files)
+  if (files.isEmpty()) return ParsedUserText(cleaned, emptyList(), issues)
+  return ParsedUserText(cleaned.replace(FILE_BLOCK, "").trim(), files, issues)
 }
 
 /** Voice recognition fills the draft: keep what was typed and append what was said. */

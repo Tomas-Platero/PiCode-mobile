@@ -15,6 +15,9 @@ data class ChatImage(val data: String, val mimeType: String) {
 /** A file attached to a user prompt, recovered from pi's `[File attached: ...]` lines. */
 data class AttachedFile(val name: String, val path: String)
 
+/** An issue the PC added to a user prompt, recovered from its `[Issue attached: ...]` block. */
+data class AttachedIssue(val key: String, val title: String)
+
 /** One row of the conversation. [key] is stable, for lazy-list item identity. */
 sealed interface ChatItem {
   val key: String
@@ -25,6 +28,7 @@ data class UserMessage(
   val text: String,
   val images: List<ChatImage> = emptyList(),
   val files: List<AttachedFile> = emptyList(),
+  val issues: List<AttachedIssue> = emptyList(),
 ) : ChatItem
 
 data class AssistantMessage(

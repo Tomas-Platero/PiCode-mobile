@@ -120,6 +120,14 @@ import dev.picode.mobile.chat.SlashCommand
 import dev.picode.mobile.chat.ToolCall
 import dev.picode.mobile.chat.ToolStatus
 import dev.picode.mobile.chat.UserMessage
+import dev.picode.mobile.connectors.ConnectorsState
+import dev.picode.mobile.connectors.Issue
+import dev.picode.mobile.connectors.IssuePicker
+import dev.picode.mobile.connectors.IssueSource
+import dev.picode.mobile.connectors.connectorTool
+import dev.picode.mobile.ui.connectors.IssuePickerSheet
+import dev.picode.mobile.ui.connectors.LocalConnectors
+import dev.picode.mobile.ui.connectors.UserIssueCards
 import dev.picode.mobile.chat.mergeVoiceDraft
 import dev.picode.mobile.chat.moodFor
 import dev.picode.mobile.chat.slashSuggestions
@@ -159,6 +167,13 @@ fun ChatScreen(
   planMode: Boolean = false,
   onTogglePlan: () -> Unit = {},
   attachments: List<PendingAttachment> = emptyList(),
+  connectors: ConnectorsState = ConnectorsState(),
+  attachedIssues: List<Issue> = emptyList(),
+  issuePicker: IssuePicker? = null,
+  onPickIssues: (IssueSource) -> Unit = {},
+  onToggleIssue: (Issue) -> Unit = {},
+  onCloseIssues: () -> Unit = {},
+  onOpenConnectors: () -> Unit = {},
   onRemoveAttachment: (String) -> Unit = {},
   onAddImage: (Uri) -> Unit = {},
   onAddFile: (Uri) -> Unit = {},
@@ -472,9 +487,12 @@ fun ChatScreen(
           onDraft = setDraft,
           running = state.running,
           inputEnabled = inputEnabled,
-          canSend = inputEnabled && (draft.isNotBlank() || attachments.isNotEmpty()),
+          canSend = inputEnabled && (draft.isNotBlank() || attachments.isNotEmpty() || attachedIssues.isNotEmpty()),
           attachments = attachments,
           onRemoveAttachment = onRemoveAttachment,
+          issues = attachedIssues,
+          onRemoveIssue = onToggleIssue,
+          onPickIssue = connectors.issueSources.firstOrNull()?.let { first -> { onPickIssues(first) } },
           controls = controls,
           planMode = planMode,
           onTogglePlan = onTogglePlan,
@@ -510,6 +528,18 @@ fun ChatScreen(
       onDismiss = { showSchedule = false },
       onSchedule = onScheduleMessage,
       onCancelScheduled = onCancelScheduled,
+    )
+  }
+  issuePicker?.let { picker ->
+    IssuePickerSheet(
+      picker = picker,
+      sources = connectors.issueSources,
+      chosen = attachedIssues,
+      hint = connectors.hint,
+      onSource = onPickIssues,
+      onToggle = onToggleIssue,
+      onOpenOnPc = onOpenConnectors,
+      onDismiss = onCloseIssues,
     )
   }
   state.taskDetail?.let { TaskDetailSheet(detail = it, onClose = onCloseTaskDetail) }
@@ -678,6 +708,7 @@ private fun UserBubble(message: UserMessage, onResend: (String) -> Unit) {
       ) {
         if (message.images.isNotEmpty()) ChatImages(message.images, size = 160.dp)
         if (message.files.isNotEmpty()) UserFileCards(message.files)
+        if (message.issues.isNotEmpty()) UserIssueCards(message.issues)
         if (message.text.isNotBlank()) {
           Text(
             message.text,
@@ -997,8 +1028,13 @@ private fun SuggestionCard(icon: PiGlyph, text: String, enabled: Boolean, onClic
 // ---- tool cards ----
 
 @Composable
-private fun describe(tool: ToolCall): Pair<String, String> =
-  when (tool.name) {
+private fun describe(tool: ToolCall): Pair<String, String> {
+  connectorTool(tool.name, LocalConnectors.current)?.let { known ->
+    // A search text or a path reads well next to the action; raw JSON waits in the opened card.
+    val detail = tool.args.takeUnless { it.startsWith("{") }.orEmpty()
+    return known.connector to if (detail.isBlank()) known.action else "${known.action} · $detail"
+  }
+  return when (tool.name) {
     "bash" -> stringResource(R.string.tool_ran) to "$ ${tool.args}"
     "read" -> stringResource(R.string.tool_read) to tool.args
     "write" -> stringResource(R.string.tool_wrote) to tool.args
@@ -1006,9 +1042,10 @@ private fun describe(tool: ToolCall): Pair<String, String> =
     "grep", "find", "ls" -> tool.name.replaceFirstChar { it.uppercase() } to tool.args
     else -> tool.name to tool.args
   }
+}
 
 private fun toolIcon(name: String): PiGlyph =
-  when (name) {
+  if (connectorTool(name) != null) PiGlyph.Plug else when (name) {
     "bash" -> PiGlyph.Terminal
     "read" -> PiGlyph.Book
     "write" -> PiGlyph.FilePlus
@@ -1069,7 +1106,8 @@ private fun ToolCard(tool: ToolCall) {
   val scope = rememberCoroutineScope()
   val (verb, target) = describe(tool)
   val output = tool.output.orEmpty().trimEnd()
-  val expandable = output.isNotEmpty() || tool.images.isNotEmpty()
+  val connectorArgs = tool.args.takeIf { it.startsWith("{") && it.length > 2 && connectorTool(tool.name) != null }
+  val expandable = output.isNotEmpty() || tool.images.isNotEmpty() || connectorArgs != null
 
   Column(Modifier.fillMaxWidth()) {
     Row(
@@ -1100,6 +1138,7 @@ private fun ToolCard(tool: ToolCall) {
 
     if (expanded) {
       Column(Modifier.padding(start = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        connectorArgs?.let { Text(it, style = CodeTextStyle, color = PiCodeColors.Muted, maxLines = 6, overflow = TextOverflow.Ellipsis) }
         if (output.isNotEmpty()) {
           val panelShape = RoundedCornerShape(12.dp)
           Column(

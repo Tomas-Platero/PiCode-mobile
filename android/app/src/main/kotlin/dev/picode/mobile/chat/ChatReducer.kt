@@ -114,9 +114,9 @@ private fun ChatState.onMessageEnd(message: JsonObject?): ChatState {
       val blocks = message.blocks()
       val parsed = parseUserFiles(blocks.joinText("text"))
       val images = blocks.images()
-      if (parsed.text.isBlank() && images.isEmpty() && parsed.files.isEmpty()) return this
+      if (parsed.text.isBlank() && images.isEmpty() && parsed.files.isEmpty() && parsed.issues.isEmpty()) return this
       val (key, state) = allocate("m")
-      state.copy(items = state.items + UserMessage(key, parsed.text, images, parsed.files))
+      state.copy(items = state.items + UserMessage(key, parsed.text, images, parsed.files, parsed.issues))
     }
     "assistant" -> finishAssistant(message)
     "toolResult" -> {

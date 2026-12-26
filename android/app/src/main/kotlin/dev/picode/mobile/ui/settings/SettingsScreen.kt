@@ -72,6 +72,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.picode.mobile.R
+import dev.picode.mobile.connectors.ConnectorsState
 import dev.picode.mobile.data.SessionStyle
 import dev.picode.mobile.data.ThemeMode
 import dev.picode.mobile.i18n.localized
@@ -79,6 +80,7 @@ import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.protocol.MobileSettings
 import dev.picode.mobile.artifacts.formatSize
 import dev.picode.mobile.ui.artifacts.ArtifactFiles
+import dev.picode.mobile.ui.connectors.ConnectorsList
 import dev.picode.mobile.ui.theme.NumericTextStyle
 import dev.picode.mobile.ui.theme.PiCodeColors
 import dev.picode.mobile.update.UpdateMessages
@@ -89,7 +91,7 @@ import kotlin.math.roundToInt
 enum class LinkKind { Direct, Away, Off }
 
 /** Every category of Settings has its own page; the root screen is a menu into them. */
-private enum class SettingsPage { Connection, Appearance, Voice, NewSessions, Sessions, Notifications, Language, Privacy, About }
+private enum class SettingsPage { Connection, Connectors, Appearance, Voice, NewSessions, Sessions, Notifications, Language, Privacy, About }
 
 private const val PRIVACY_POLICY_URL = "https://www.getpicode.app/legal/privacy"
 private const val SUPPORT_URL = "https://github.com/Tomas-Platero/PiCode-mobile/issues"
@@ -124,6 +126,9 @@ fun SettingsScreen(
   lastSyncAt: Long? = null,
   onProbeLatency: () -> Unit = {},
   onSync: () -> Unit = {},
+  connectors: ConnectorsState = ConnectorsState(),
+  onRefreshConnectors: () -> Unit = {},
+  onOpenConnectors: () -> Unit = {},
 ) {
   val context = LocalContext.current
   var pageName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -224,6 +229,13 @@ fun SettingsScreen(
             summary = linkLabel(link),
             onClick = { pageName = SettingsPage.Connection.name },
           )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Cube,
+            title = stringResource(R.string.settings_connectors),
+            summary = if (connectors.connected > 0) stringResource(R.string.connectors_count, connectors.connected) else stringResource(R.string.connectors_summary),
+            onClick = { pageName = SettingsPage.Connectors.name; onRefreshConnectors() },
+          )
         }
 
         MenuGroup(stringResource(R.string.settings_group_more)) {
@@ -257,6 +269,7 @@ fun SettingsScreen(
         title = stringResource(
           when (page) {
             SettingsPage.Connection -> R.string.settings_connection
+            SettingsPage.Connectors -> R.string.settings_connectors
             SettingsPage.Appearance -> R.string.settings_appearance
             SettingsPage.Voice -> R.string.settings_voice
             SettingsPage.NewSessions -> R.string.settings_new_sessions
@@ -320,6 +333,10 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_unpair), color = PiCodeColors.Danger, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
               }
             }
+          }
+
+          SettingsPage.Connectors -> SectionCard(PiGlyph.Cube, stringResource(R.string.settings_connectors)) {
+            ConnectorsList(connectors, online = link != LinkKind.Off, onRefresh = onRefreshConnectors, onOpenOnPc = onOpenConnectors)
           }
 
           SettingsPage.Appearance -> {

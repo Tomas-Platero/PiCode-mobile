@@ -126,6 +126,9 @@ sealed interface ServerMessage {
   data class SessionClosed(val sessionId: String) : ServerMessage
 
   /** Answer to a host action: [handled] false means no PiCode window on the PC acted on it. */
+  /** PiCode's connectors, asked for or pushed because one changed. */
+  data class Connectors(val available: Boolean, val items: List<dev.picode.mobile.connectors.Connector>) : ServerMessage
+  data class Issues(val id: String?, val status: dev.picode.mobile.connectors.IssuesStatus, val stale: Boolean, val items: List<dev.picode.mobile.connectors.Issue>) : ServerMessage
   data class HostActionResult(val action: String, val handled: Boolean) : ServerMessage
   data class SessionUpdated(val session: SessionInfo) : ServerMessage
 
@@ -234,6 +237,27 @@ private fun JsonObject.toMemoryDetail(): dev.picode.mobile.memory.MemoryDetail? 
     createdAt = long("createdAt") ?: 0L,
     content = string("content") ?: return null,
     truncated = bool("truncated") ?: false,
+  )
+
+private fun JsonObject.toConnector(): dev.picode.mobile.connectors.Connector? =
+  dev.picode.mobile.connectors.Connector(
+    id = string("id") ?: return null,
+    name = string("name") ?: return null,
+    kind = if (string("kind") == "issues") dev.picode.mobile.connectors.ConnectorKind.Issues else dev.picode.mobile.connectors.ConnectorKind.App,
+    state = dev.picode.mobile.connectors.ConnectorStatus.fromWire(string("state")),
+    brand = string("brand"),
+    toolPrefix = string("toolPrefix"),
+  )
+
+private fun JsonObject.toIssue(source: dev.picode.mobile.connectors.IssueSource): dev.picode.mobile.connectors.Issue? =
+  dev.picode.mobile.connectors.Issue(
+    source = source,
+    key = string("key") ?: return null,
+    title = string("title") ?: return null,
+    project = string("project") ?: "",
+    updatedAt = string("updatedAt")?.let { text -> runCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull() },
+    labels = (this["labels"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList(),
+    external = bool("external") ?: false,
   )
 
 private fun JsonObject.toProcessInfo(): dev.picode.mobile.performance.ProcessInfo? =
@@ -353,6 +377,20 @@ fun parseServerMessage(text: String): ServerMessage? {
         root.string("id"),
         root["response"] as? JsonObject ?: return null,
       )
+    "connectors" ->
+      ServerMessage.Connectors(
+        root.bool("available") ?: true,
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toConnector() } ?: return null,
+      )
+    "issues" -> {
+      val source = dev.picode.mobile.connectors.IssueSource.fromWire(root.string("source")) ?: return null
+      ServerMessage.Issues(
+        root.string("id"),
+        dev.picode.mobile.connectors.IssuesStatus.fromWire(root.string("state")),
+        root.bool("stale") ?: false,
+        (root["items"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.toIssue(source) } ?: emptyList(),
+      )
+    }
     "host_action_result" -> ServerMessage.HostActionResult(root.string("action") ?: return null, (root["handled"] as? JsonPrimitive)?.booleanOrNull ?: false)
     "session_closed" -> ServerMessage.SessionClosed(root.string("sessionId") ?: return null)
     "session_updated" -> ServerMessage.SessionUpdated((root["session"] as? JsonObject)?.toSessionInfo() ?: return null)
@@ -425,6 +463,18 @@ object ClientMessages {
 
   /** Ask PiCode on the PC to open its provider settings (a closed list of host actions; never a command). */
   fun openProviders() = frame { put("type", "host_action"); put("action", "open_providers") }
+
+  /** Same closed list: open the Connectors page. The id tells a refusal from an older PiCode apart from other errors. */
+  fun openConnectors() = frame { put("type", "host_action"); put("id", "open_connectors"); put("action", "open_connectors") }
+
+  /** PiCode's connectors and their state, read only. */
+  fun getConnectors(id: String) = frame { put("type", "get_connectors"); put("id", id) }
+
+  /** Issues to choose from; [sessionId] narrows GitHub to the repository of that chat's folder. */
+  fun listIssues(id: String, source: dev.picode.mobile.connectors.IssueSource, sessionId: String?) = frame {
+    put("type", "list_issues"); put("id", id); put("source", source.wire)
+    if (sessionId != null) put("sessionId", sessionId)
+  }
 
   /** Send one recorded voice clip (WAV bytes) to the PC for transcription; [interim] asks for a fast sketch model. */
   fun transcribe(
@@ -510,7 +560,8 @@ object ClientMessages {
     id: String? = null,
     images: List<PromptImage> = emptyList(),
     attachments: List<PromptFile> = emptyList(),
-  ) = promptCommand("prompt", sessionId, message, id, images, attachments)
+    issues: List<dev.picode.mobile.connectors.Issue> = emptyList(),
+  ) = promptCommand("prompt", sessionId, message, id, images, attachments, issues)
 
   fun steer(
     sessionId: String,
@@ -535,6 +586,7 @@ object ClientMessages {
     id: String?,
     images: List<PromptImage>,
     attachments: List<PromptFile>,
+    issues: List<dev.picode.mobile.connectors.Issue> = emptyList(),
   ) = command(
     sessionId,
     buildJsonObject {
@@ -549,6 +601,11 @@ object ClientMessages {
               put("mimeType", image.mimeType)
             })
           }
+        })
+      }
+      if (issues.isNotEmpty()) {
+        put("issues", kotlinx.serialization.json.buildJsonArray {
+          issues.forEach { issue -> add(buildJsonObject { put("source", issue.source.wire); put("key", issue.key) }) }
         })
       }
       if (attachments.isNotEmpty()) {
