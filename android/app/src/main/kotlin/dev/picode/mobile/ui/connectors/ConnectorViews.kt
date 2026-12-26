@@ -283,13 +283,13 @@ private fun IssueRow(issue: Issue, picked: Boolean, enabled: Boolean, onClick: (
 
 /** Issues waiting in the composer. */
 @Composable
-fun PendingIssuesRow(issues: List<Issue>, onRemove: (Issue) -> Unit, modifier: Modifier = Modifier) {
+fun PendingIssuesRow(issues: List<Issue>, onRemove: ((Issue) -> Unit)?, modifier: Modifier = Modifier) {
   val remove = stringResource(R.string.chat_remove_attachment)
   Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     issues.forEach { issue ->
       val shape = RoundedCornerShape(14.dp)
       Row(
-        Modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorder, shape).padding(start = 10.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+        Modifier.clip(shape).background(PiCodeColors.GlassField).border(1.dp, PiCodeColors.GlassBorder, shape).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 4.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
       ) {
@@ -298,7 +298,7 @@ fun PendingIssuesRow(issues: List<Issue>, onRemove: (Issue) -> Unit, modifier: M
           Text(issue.key, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
           Text(issue.title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box(
+        if (onRemove != null) Box(
           Modifier.size(32.dp).clip(CircleShape).semantics { contentDescription = remove }.clickable { onRemove(issue) },
           contentAlignment = Alignment.Center,
         ) { PiIcon(PiGlyph.Close, PiCodeColors.Muted, 13.dp) }

@@ -169,6 +169,8 @@ fun ChatScreen(
   attachments: List<PendingAttachment> = emptyList(),
   connectors: ConnectorsState = ConnectorsState(),
   attachedIssues: List<Issue> = emptyList(),
+  /** Issues of a prompt the PC is still putting together: the composer waits, as the prompt may come back to it. */
+  sendingIssues: List<Issue> = emptyList(),
   issuePicker: IssuePicker? = null,
   onPickIssues: (IssueSource) -> Unit = {},
   onToggleIssue: (Issue) -> Unit = {},
@@ -473,7 +475,7 @@ fun ChatScreen(
           ) { Text(stringResource(R.string.chat_new_session), style = MaterialTheme.typography.labelLarge) }
         }
       } else {
-        val inputEnabled = authed && controls?.noProvider != true
+        val inputEnabled = authed && controls?.noProvider != true && sendingIssues.isEmpty()
         val suggestions = slashSuggestions(draft, controls?.commands.orEmpty())
         if (suggestions.isNotEmpty()) {
           SlashSuggestions(
@@ -491,6 +493,7 @@ fun ChatScreen(
           attachments = attachments,
           onRemoveAttachment = onRemoveAttachment,
           issues = attachedIssues,
+          sendingIssues = sendingIssues,
           onRemoveIssue = onToggleIssue,
           onPickIssue = connectors.issueSources.firstOrNull()?.let { first -> { onPickIssues(first) } },
           controls = controls,

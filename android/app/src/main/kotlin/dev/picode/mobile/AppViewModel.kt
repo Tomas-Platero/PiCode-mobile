@@ -1027,7 +1027,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   private fun onLink(link: LinkState) {
-    _ui.update { it.copy(link = link, authed = if (link is LinkState.Connected) it.authed else false) }
+    _ui.update { it.withLink(link) }
     when (link) {
       is LinkState.Connected -> attempt = 0
       is LinkState.Failed -> {

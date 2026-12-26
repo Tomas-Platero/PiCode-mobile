@@ -141,6 +141,7 @@ fun ComposerDock(
   attachments: List<PendingAttachment>,
   onRemoveAttachment: (String) -> Unit,
   issues: List<Issue> = emptyList(),
+  sendingIssues: List<Issue> = emptyList(),
   onRemoveIssue: (Issue) -> Unit = {},
   /** Null while there is nowhere to pick issues from; the menu then leaves the entry out. */
   onPickIssue: (() -> Unit)? = null,
@@ -229,6 +230,10 @@ fun ComposerDock(
     }
     if (attachments.isNotEmpty()) {
       PendingAttachmentsRow(attachments, onRemoveAttachment, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
+    }
+    if (sendingIssues.isNotEmpty()) {
+      Text(stringResource(R.string.issue_loading), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
+      PendingIssuesRow(sendingIssues, null, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
     }
     if (issues.isNotEmpty()) {
       PendingIssuesRow(issues, onRemoveIssue, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
