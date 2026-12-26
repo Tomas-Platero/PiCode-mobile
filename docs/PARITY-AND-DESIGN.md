@@ -75,8 +75,9 @@ launch (no white flash), state-driven navigation.
 | Share / export a conversation | Share text/markdown through the Android share sheet | Client only (`export_html` stays blocked) | F |
 | Home-screen shortcuts / widget | "New session" shortcut | Android shortcuts API | H |
 
-Deliberately **not** copied, with reasons: Claude's connectors, memory, web search and billing/plan screens
-(they belong to Claude's service, not to a local agent); spoken replies (TTS) and live voice conversation
+Deliberately **not** copied, with reasons: Claude's own connectors, memory, web search and billing/plan screens
+(they belong to Claude's service, not to a local agent; PiCode's connectors are the editor's own and the phone shows
+them read only, see `PLAN.md`); spoken replies (TTS) and live voice conversation
 (large, separate product); anything that would let the phone disable approvals or run arbitrary shell on the PC.
 
 ## 3. Design direction
