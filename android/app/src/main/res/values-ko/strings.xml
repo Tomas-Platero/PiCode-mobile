@@ -426,6 +426,7 @@
     <string name="connectors_empty">아직 커넥터가 없어요. PC의 PiCode에서 추가하세요.</string>
     <string name="connectors_old">여기에서 커넥터를 보려면 PC의 PiCode를 업데이트하세요.</string>
     <string name="connectors_no_window">커넥터를 보려면 PC에서 PiCode를 여세요.</string>
+    <string name="connectors_scope">이 앱은 PC에서 시작한 채팅에서 작동해요. 휴대폰에서 시작한 채팅에서는 사용할 수 없어요.</string>
     <string name="connectors_note">설치와 로그인은 PC에서 해요. 비밀번호와 키는 PC에 남아요.</string>
     <string name="connectors_open">내 PC에서 열기</string>
     <string name="connectors_opened">PC에서 열었어요.</string>

@@ -50,6 +50,7 @@ import dev.picode.mobile.ProviderHint
 import dev.picode.mobile.R
 import dev.picode.mobile.chat.AttachedIssue
 import dev.picode.mobile.connectors.Connector
+import dev.picode.mobile.connectors.ConnectorKind
 import dev.picode.mobile.connectors.ConnectorStatus
 import dev.picode.mobile.connectors.ConnectorsState
 import dev.picode.mobile.connectors.Issue
@@ -92,6 +93,9 @@ fun ConnectorsList(state: ConnectorsState, online: Boolean, onRefresh: () -> Uni
         SheetButton(R.string.connectors_open, Modifier.weight(1f), onOpenOnPc)
       }
       OpenedHint(state.hint)
+    }
+    if (items.orEmpty().any { it.kind == ConnectorKind.App }) {
+      Text(stringResource(R.string.connectors_scope), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
     }
     Text(stringResource(R.string.connectors_note), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
   }

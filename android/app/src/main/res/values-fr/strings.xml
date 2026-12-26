@@ -436,6 +436,7 @@
     <string name="connectors_empty">Aucun connecteur pour le moment. Ajoutez-les dans PiCode sur votre PC.</string>
     <string name="connectors_old">Mettez à jour PiCode sur votre PC pour voir vos connecteurs ici.</string>
     <string name="connectors_no_window">Ouvrez PiCode sur votre PC pour voir vos connecteurs.</string>
+    <string name="connectors_scope">Ces applications fonctionnent dans les discussions lancées sur votre PC. Celles que vous lancez sur le téléphone ne peuvent pas les utiliser.</string>
     <string name="connectors_note">L’installation et la connexion se font sur votre PC. Vos mots de passe et vos clés y restent.</string>
     <string name="connectors_open">Ouvrir sur mon PC</string>
     <string name="connectors_opened">Ouvert sur votre PC.</string>

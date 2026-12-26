@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ConnectorRulesTest {
   private fun app(id: String, name: String, prefix: String? = null, state: ConnectorStatus = ConnectorStatus.Connected) =
-    Connector(id, name, ConnectorKind.App, state, toolPrefix = prefix)
+    Connector(id, name, ConnectorKind.App, state, toolPrefixes = listOfNotNull(prefix))
 
   @Test
   fun pisOwnToolNamesSplitAtTheDoubleUnderscore() {
@@ -23,6 +23,14 @@ class ConnectorRulesTest {
   fun aKnownPrefixDecidesWhereAServerNameWithUnderscoresEnds() {
     val known = listOf(app("g", "Google", "mcp_google_"), app("gc", "Google Calendar", "mcp_google_calend_"))
     assertEquals(ConnectorTool("Google Calendar", "list events"), connectorTool("mcp_google_calend_list_events", known))
+  }
+
+  @Test
+  fun anAppWithSeveralServersKeepsItsNameForAllOfThem() {
+    val known = listOf(Connector("google", "Google Workspace", ConnectorKind.App, ConnectorStatus.Connected, toolPrefixes = listOf("mcp__google_calendar__", "mcp__gmail__")))
+    assertEquals(ConnectorTool("Google Workspace", "create event"), connectorTool("mcp__google_calendar__create_event", known))
+    assertEquals(ConnectorTool("Google Workspace", "send"), connectorTool("mcp__gmail__send", known))
+    assertEquals(ConnectorTool("Dropbox", "get file content"), connectorTool("mcp__dropbox__get_file_content", known))
   }
 
   @Test
