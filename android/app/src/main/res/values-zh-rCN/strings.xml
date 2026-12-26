@@ -426,6 +426,7 @@
     <string name="connectors_empty">还没有连接器。请在电脑上的 PiCode 中添加。</string>
     <string name="connectors_old">请更新电脑上的 PiCode，以便在此查看连接器。</string>
     <string name="connectors_no_window">请在电脑上打开 PiCode 以查看连接器。</string>
+    <string name="connectors_scope">这些应用可在电脑上发起的对话中使用。在手机上发起的对话无法使用它们。</string>
     <string name="connectors_note">安装和登录都在电脑上进行。你的密码和密钥会留在电脑上。</string>
     <string name="connectors_open">在电脑上打开</string>
     <string name="connectors_opened">已在电脑上打开。</string>

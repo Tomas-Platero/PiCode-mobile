@@ -246,7 +246,7 @@ private fun JsonObject.toConnector(): dev.picode.mobile.connectors.Connector? =
     kind = if (string("kind") == "issues") dev.picode.mobile.connectors.ConnectorKind.Issues else dev.picode.mobile.connectors.ConnectorKind.App,
     state = dev.picode.mobile.connectors.ConnectorStatus.fromWire(string("state")),
     brand = string("brand"),
-    toolPrefix = string("toolPrefix"),
+    toolPrefixes = (this["toolPrefixes"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { p -> (p as? JsonPrimitive)?.takeIf { it.isString }?.content?.ifEmpty { null } },
   )
 
 private fun JsonObject.toIssue(source: dev.picode.mobile.connectors.IssueSource): dev.picode.mobile.connectors.Issue? =

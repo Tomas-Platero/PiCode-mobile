@@ -25,11 +25,11 @@ class ConnectorSyncTest {
 
   @Test
   fun connectorsAreReadAndBadRowsSkipped() {
-    val m = from("""{"type":"connectors","id":"connectors:1","available":true,"items":[{"id":"sentry","name":"Sentry","kind":"app","state":"connected","brand":"sentry","toolPrefix":"mcp_sentry_"},{"name":"no id"},{"id":"jira","name":"Jira issues","kind":"issues","state":"signedOut"},{"id":"x","name":"X","kind":"app","state":"later"}]}""")
+    val m = from("""{"type":"connectors","id":"connectors:1","available":true,"items":[{"id":"sentry","name":"Sentry","kind":"app","state":"connected","brand":"sentry","toolPrefixes":["mcp__sentry__",7,""]},{"name":"no id"},{"id":"jira","name":"Jira issues","kind":"issues","state":"signedOut"},{"id":"x","name":"X","kind":"app","state":"later"}]}""")
     val state = UiState(connectors = ConnectorsState(loading = true)).applyServer(m).connectors
     assertFalse(state.loading)
     assertEquals(listOf("sentry", "jira", "x"), state.items!!.map { it.id })
-    assertEquals("mcp_sentry_", state.items[0].toolPrefix)
+    assertEquals(listOf("mcp__sentry__"), state.items[0].toolPrefixes)
     assertEquals(ConnectorKind.Issues, state.items[1].kind)
     assertEquals(ConnectorStatus.Unavailable, state.items[2].state)
   }

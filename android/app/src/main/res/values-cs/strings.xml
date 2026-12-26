@@ -441,6 +441,7 @@
     <string name="connectors_empty">Zatím žádné konektory. Přidejte je v PiCode na počítači.</string>
     <string name="connectors_old">Aktualizujte PiCode na počítači, ať tu vidíte své konektory.</string>
     <string name="connectors_no_window">Otevřete PiCode na počítači, ať vidíte své konektory.</string>
+    <string name="connectors_scope">Tyto aplikace fungují v chatech zahájených na počítači. Chaty zahájené v telefonu je používat nemohou.</string>
     <string name="connectors_note">Instalace a přihlášení probíhají na počítači. Vaše hesla a klíče zůstávají tam.</string>
     <string name="connectors_open">Otevřít na počítači</string>
     <string name="connectors_opened">Otevřeno na počítači.</string>

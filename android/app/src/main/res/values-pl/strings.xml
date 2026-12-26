@@ -441,6 +441,7 @@
     <string name="connectors_empty">Nie ma jeszcze konektorów. Dodaj je w PiCode na komputerze.</string>
     <string name="connectors_old">Zaktualizuj PiCode na komputerze, aby zobaczyć tu swoje konektory.</string>
     <string name="connectors_no_window">Otwórz PiCode na komputerze, aby zobaczyć swoje konektory.</string>
+    <string name="connectors_scope">Te aplikacje działają w czatach rozpoczętych na komputerze. Czaty rozpoczęte na telefonie nie mogą z nich korzystać.</string>
     <string name="connectors_note">Instalacja i logowanie odbywają się na komputerze. Hasła i klucze tam zostają.</string>
     <string name="connectors_open">Otwórz na komputerze</string>
     <string name="connectors_opened">Otwarto na komputerze.</string>

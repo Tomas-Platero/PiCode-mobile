@@ -436,6 +436,7 @@
     <string name="connectors_empty">Ainda não há conectores. Adicione-os no PiCode do seu PC.</string>
     <string name="connectors_old">Atualize o PiCode no seu PC para ver seus conectores aqui.</string>
     <string name="connectors_no_window">Abra o PiCode no seu PC para ver seus conectores.</string>
+    <string name="connectors_scope">Estes apps funcionam em chats iniciados no seu PC. Os que você inicia no celular não podem usá-los.</string>
     <string name="connectors_note">A instalação e o login são feitos no seu PC. Suas senhas e chaves ficam lá.</string>
     <string name="connectors_open">Abrir no meu PC</string>
     <string name="connectors_opened">Aberto no seu PC.</string>

@@ -436,6 +436,7 @@
     <string name="connectors_empty">Aún no hay conectores. Añádelos en PiCode en tu PC.</string>
     <string name="connectors_old">Actualiza PiCode en tu PC para ver aquí tus conectores.</string>
     <string name="connectors_no_window">Abre PiCode en tu PC para ver tus conectores.</string>
+    <string name="connectors_scope">Estas apps funcionan en los chats iniciados en tu PC. Los que inicias en el móvil no pueden usarlas.</string>
     <string name="connectors_note">Los conectores se instalan y se inicia sesión en tu PC. Tus contraseñas y claves se quedan allí.</string>
     <string name="connectors_open">Abrir en mi PC</string>
     <string name="connectors_opened">Abierto en tu PC.</string>

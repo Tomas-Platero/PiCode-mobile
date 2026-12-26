@@ -426,6 +426,7 @@
     <string name="connectors_empty">コネクタはまだありません。PC の PiCode で追加してください。</string>
     <string name="connectors_old">コネクタをここに表示するには、PC の PiCode を更新してください。</string>
     <string name="connectors_no_window">コネクタを表示するには、PC で PiCode を開いてください。</string>
+    <string name="connectors_scope">これらのアプリは PC で開始したチャットで使えます。スマートフォンで開始したチャットでは使えません。</string>
     <string name="connectors_note">インストールとサインインは PC で行います。パスワードとキーは PC に残ります。</string>
     <string name="connectors_open">PC で開く</string>
     <string name="connectors_opened">PC で開きました。</string>

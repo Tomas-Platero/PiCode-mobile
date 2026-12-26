@@ -25,8 +25,8 @@ data class Connector(
   val kind: ConnectorKind,
   val state: ConnectorStatus,
   val brand: String? = null,
-  /** How the editor starts the names of this connector's tools, e.g. `mcp_sentry_`. */
-  val toolPrefix: String? = null,
+  /** How the names of this connector's tools start, e.g. `mcp__sentry__`: one for each server the app brings. */
+  val toolPrefixes: List<String> = emptyList(),
 )
 
 /** What the phone knows about the PC's connectors; it belongs to the PC, not to one chat. */
@@ -65,11 +65,16 @@ private fun title(text: String) = words(text).replaceFirstChar { it.uppercase() 
 private fun slug(text: String) = text.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 
 /**
- * Reads a connector tool's name, or null when the tool is not a connector's. Chats the phone starts use pi's own spelling
- * (`mcp__server__tool`); PiCode's chats use the editor's (`mcp_server_tool`), where a server name with underscores can only
- * be told from the tool by the prefix the PC reported in [known].
+ * Reads a connector tool's name, or null when the tool is not a connector's. pi's own servers, which include the apps
+ * installed from Connectors, are spelled `mcp__server__tool`; servers the editor itself runs are `mcp_server_tool`. The
+ * prefixes the PC reported in [known] come first: they give the app's real name, also when it brings several servers.
  */
 fun connectorTool(name: String, known: List<Connector> = emptyList()): ConnectorTool? {
+  if (!name.startsWith(EDITOR_PREFIX)) return null
+  known.flatMap { app -> app.toolPrefixes.map { app to it } }
+    .filter { (_, prefix) -> name.startsWith(prefix) }
+    .maxByOrNull { (_, prefix) -> prefix.length }
+    ?.let { (app, prefix) -> return ConnectorTool(app.name, words(name.removePrefix(prefix)).ifEmpty { return null }) }
   if (name.startsWith(PI_PREFIX)) {
     val rest = name.removePrefix(PI_PREFIX)
     val end = rest.indexOf("__")
@@ -78,10 +83,6 @@ fun connectorTool(name: String, known: List<Connector> = emptyList()): Connector
     val action = words(rest.substring(end + 2)).ifEmpty { return null }
     val listed = known.firstOrNull { slug(it.id) == slug(server) || slug(it.name) == slug(server) }
     return ConnectorTool(listed?.name ?: title(server), action)
-  }
-  if (!name.startsWith(EDITOR_PREFIX)) return null
-  known.filter { !it.toolPrefix.isNullOrEmpty() && name.startsWith(it.toolPrefix) }.maxByOrNull { it.toolPrefix!!.length }?.let { listed ->
-    return ConnectorTool(listed.name, words(name.removePrefix(listed.toolPrefix!!)).ifEmpty { return null })
   }
   val rest = name.removePrefix(EDITOR_PREFIX)
   val end = rest.indexOf('_')

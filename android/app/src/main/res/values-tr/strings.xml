@@ -431,6 +431,7 @@
     <string name="connectors_empty">Henüz bağlayıcı yok. Bilgisayarınızdaki PiCode’da ekleyin.</string>
     <string name="connectors_old">Bağlayıcılarınızı burada görmek için bilgisayarınızdaki PiCode’u güncelleyin.</string>
     <string name="connectors_no_window">Bağlayıcılarınızı görmek için bilgisayarınızda PiCode’u açın.</string>
+    <string name="connectors_scope">Bu uygulamalar bilgisayarınızda başlatılan sohbetlerde çalışır. Telefonda başlattığınız sohbetler bunları kullanamaz.</string>
     <string name="connectors_note">Kurulum ve oturum açma bilgisayarınızda yapılır. Parolalarınız ve anahtarlarınız orada kalır.</string>
     <string name="connectors_open">Bilgisayarımda aç</string>
     <string name="connectors_opened">Bilgisayarınızda açıldı.</string>
