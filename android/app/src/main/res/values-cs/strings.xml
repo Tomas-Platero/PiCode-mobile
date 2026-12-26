@@ -460,6 +460,8 @@
     <string name="issue_rate">Příliš mnoho požadavků. Zkuste to za pár minut.</string>
     <string name="issue_not_pro">Připojování issues vyžaduje PiCode Pro.</string>
     <string name="issue_no_access">PiCode nemá k těmto issues přístup. Zkontrolujte připojení na počítači.</string>
+    <string name="issue_no_repository">Složka tohoto chatu není repozitář GitHubu.</string>
+    <string name="issue_no_window">Chcete-li připojit issues, otevřete PiCode na počítači.</string>
     <string name="issue_failed">Issues se nepodařilo načíst.</string>
     <string name="issue_stale">Toto je poslední seznam, který počítač dokázal přečíst.</string>
     <string name="issue_external">Napsal někdo mimo tým</string>

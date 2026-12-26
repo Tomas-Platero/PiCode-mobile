@@ -445,6 +445,8 @@
     <string name="issue_rate">請求過多。請幾分鐘後再試。</string>
     <string name="issue_not_pro">附加 issue 需要 PiCode Pro。</string>
     <string name="issue_no_access">PiCode 無法存取這些 issue。請在電腦上檢查連線。</string>
+    <string name="issue_no_repository">此對話的資料夾不是 GitHub 儲存庫。</string>
+    <string name="issue_no_window">請在電腦上開啟 PiCode 以附加 issue。</string>
     <string name="issue_failed">無法載入 issue。</string>
     <string name="issue_stale">顯示的是電腦上次讀取到的清單。</string>
     <string name="issue_external">由團隊外部人員撰寫</string>

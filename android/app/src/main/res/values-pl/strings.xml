@@ -460,6 +460,8 @@
     <string name="issue_rate">Zbyt wiele żądań. Spróbuj ponownie za kilka minut.</string>
     <string name="issue_not_pro">Dołączanie zgłoszeń wymaga PiCode Pro.</string>
     <string name="issue_no_access">PiCode nie ma dostępu do tych zgłoszeń. Sprawdź połączenie na komputerze.</string>
+    <string name="issue_no_repository">Folder tego czatu nie jest repozytorium GitHub.</string>
+    <string name="issue_no_window">Otwórz PiCode na komputerze, aby dołączyć zgłoszenia.</string>
     <string name="issue_failed">Nie udało się wczytać zgłoszeń.</string>
     <string name="issue_stale">To ostatnia lista, którą komputer zdołał odczytać.</string>
     <string name="issue_external">Napisane przez osobę spoza zespołu</string>
