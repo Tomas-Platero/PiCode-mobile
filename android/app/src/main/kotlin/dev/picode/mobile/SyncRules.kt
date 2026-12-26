@@ -10,6 +10,7 @@ import dev.picode.mobile.chat.scheduledMessageFromJson
 import dev.picode.mobile.chat.withGapNotice
 import dev.picode.mobile.connectors.IssuePrompt
 import dev.picode.mobile.connectors.IssuesStatus
+import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.ServerMessage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -245,6 +246,16 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }
+
+/**
+ * The link changed. The PC sends nothing to the agent when the phone leaves while it is still reading the issues, so a
+ * prompt still waiting for them goes back to the composer instead of being lost.
+ */
+fun UiState.withLink(link: LinkState): UiState {
+  if (link is LinkState.Connected) return copy(link = link)
+  val offline = copy(link = link, authed = false)
+  return issuePrompt?.let { offline.issuePromptFailed(it, "Not connected.") } ?: offline
+}
 
 /** Nothing was sent: the text, the issues and the files go back to the composer. */
 private fun UiState.issuePromptFailed(prompt: IssuePrompt, reason: String): UiState =

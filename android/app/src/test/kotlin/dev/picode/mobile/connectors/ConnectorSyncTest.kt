@@ -6,10 +6,12 @@ import dev.picode.mobile.applyServer
 import dev.picode.mobile.chat.parseUserFiles
 import dev.picode.mobile.chat.AttachedIssue
 import dev.picode.mobile.clearSessionExtras
+import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.ClientMessages
 import dev.picode.mobile.protocol.ServerMessage
 import dev.picode.mobile.protocol.parseServerMessage
 import dev.picode.mobile.protocol.SessionInfo
+import dev.picode.mobile.withLink
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -105,6 +107,19 @@ class ConnectorSyncTest {
     val fine = sent.applyServer(from("""{"type":"response","sessionId":"a","id":"prompt:a","response":{"type":"response","success":true}}"""))
     assertNull(fine.issuePrompt)
     assertNull(fine.enhancedDraft)
+  }
+
+  @Test
+  fun aLinkLostWhileThePcReadsTheIssuesGivesTheMessageBack() {
+    val sent = chat().copy(issuePrompt = IssuePrompt("prompt:a", "fix it", listOf(issue), emptyList()))
+    for (link in listOf(LinkState.Disconnected, LinkState.Connecting)) {
+      val state = sent.withLink(link)
+      assertFalse(state.authed)
+      assertEquals("fix it", state.enhancedDraft)
+      assertEquals(listOf(issue), state.attachedIssues)
+      assertNull(state.issuePrompt)
+    }
+    assertNull(chat().withLink(LinkState.Disconnected).enhancedDraft)
   }
 
   @Test

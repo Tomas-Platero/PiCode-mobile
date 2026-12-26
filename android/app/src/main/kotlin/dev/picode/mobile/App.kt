@@ -181,6 +181,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onRemoveAttachment = vm::removeAttachment,
         connectors = ui.connectors,
         attachedIssues = ui.attachedIssues,
+        sendingIssues = ui.issuePrompt?.issues.orEmpty(),
         issuePicker = ui.issuePicker,
         onPickIssues = vm::pickIssues,
         onToggleIssue = vm::toggleIssue,
