@@ -117,7 +117,7 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - The Android chat shows an expandable strip above the composer when that conversation has tasks: running then finished, each row with state, kind, clock and what it is doing. It hides when there are none, refreshes every three seconds while the chat is open and is read only.
 - Tapping a task opens a bottom sheet with its live detail: a job's output or an agent's transcript. The phone asks the bridge with `get_task_detail { sessionId, taskId }` every 1.5 seconds while the sheet is open and receives the text in `task_detail`; the bridge reads the job's output file on the computer or serves the transcript the editor reported, and never sends a file path.
 
-### Connectors on the phone (app and standalone bridge done; editor half pending)
+### Connectors on the phone (done; editor half on its own branch, not released)
 
 - **Tool cards.** A connector's tool reads "Sentry · search issues" with a plug icon. Both spellings are understood: `mcp__server__tool` (pi's own servers, which include the apps installed from Connectors) and `mcp_server_tool` (servers the editor runs itself). The `toolPrefixes` the PC reports give the app's real name, one for each server it brings.
 - **Settings > Connectors.** Lists PiCode's connectors and their state, read only, with *Open on my PC*. Installing and signing in stay on the PC on purpose, and there is no bottom bar tab.
@@ -126,7 +126,8 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - **Apps do not reach chats started on the phone.** The editor registers an installed app in memory for each of its own chats; a phone chat only gets the servers in the profile's `mcp.json`. The Connectors page says so. (Reported by the editor's session: `mcp.json` servers tried against pi, the rest read from its code.)
 - `list_issues` and prompts with issues need a PiCode window open on the PC (state `noWindow`, or a failed prompt saying `Open PiCode on your PC to attach issues.`); a chat whose folder is not a GitHub repository gets `noRepository`; `issues` goes on `prompt` only.
 - An older PiCode refuses `get_connectors`; that never becomes an error banner, the page asks to update PiCode. The standalone bridge answers `available: false`.
-- Verified: Android and bridge unit tests, and all three parts on the emulator in Spanish against a scratch bridge with sample data. **Not verified:** a real PiCode, and a real GitHub or Jira account.
+- If the link drops while the PC is still reading the issues, the PC sends nothing to the agent and the phone puts the message back in the composer, which waits until then.
+- Verified: Android and bridge unit tests; all three parts on the emulator with sample data; and, against a real PiCode build of the editor's `feat/mobile-connectors` (9af6e2ea) over a direct connection, the Connectors page with the real apps, *Open on my PC*, `noRepository` and Jira signed out. **Not verified:** attaching a real issue (no open one was available), the tunnel, and a push after signing in or out.
 
 ## 2. Architecture
 
