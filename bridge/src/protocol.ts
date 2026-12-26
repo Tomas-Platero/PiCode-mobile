@@ -64,7 +64,7 @@ export interface SessionInfo {
 export const PRE_AUTH_MESSAGE_TYPES: ReadonlySet<string> = new Set(["pair", "auth"]);
 
 /** Things the phone may ask the PC's PiCode to do for it. A closed list: the phone never sends a command. */
-export const HOST_ACTIONS = ["open_providers"] as const;
+export const HOST_ACTIONS = ["open_providers", "open_connectors"] as const;
 export type HostAction = (typeof HOST_ACTIONS)[number];
 
 export type ClientMessage =
@@ -85,6 +85,7 @@ export type ClientMessage =
     }
   | { type: "close_session"; sessionId: string }
   | { type: "host_action"; action: HostAction }
+  | { type: "get_connectors"; id: string }
   | { type: "transcribe"; id: string; mime: string; audio: string; language?: string; interim?: boolean };
 
 export type ServerMessage =
@@ -103,6 +104,8 @@ export type ServerMessage =
   | { type: "session_closed"; sessionId: string }
   /** `handled` false: this bridge has no PiCode window to act (the standalone bridge); tell the person to do it on the PC. */
   | { type: "host_action_result"; action: HostAction; handled: boolean }
+  /** PiCode's connectors. This bridge has no PiCode window, so it always answers `available: false`. */
+  | { type: "connectors"; id: string; available: false; items: [] }
   /** Pushed to every authenticated device when a session starts/stops running or exits. */
   | { type: "session_updated"; session: SessionInfo }
   /** The bridge is shutting down on purpose; the socket closes right after with code 1001. */
@@ -214,6 +217,10 @@ export function parseClientMessage(value: unknown): ClientMessage | string {
     case "host_action": {
       const action = HOST_ACTIONS.find((candidate) => candidate === value.action);
       return action ? { type: "host_action", action } : "unknown host action";
+    }
+    case "get_connectors": {
+      const id = str("id");
+      return id ? { type: "get_connectors", id } : "id required";
     }
     case "transcribe": {
       const id = str("id");

@@ -192,6 +192,9 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
           send({ type: "host_action_result", action: message.action, handled });
           break;
         }
+        case "get_connectors":
+          send({ type: "connectors", id: message.id, available: false, items: [] });
+          break;
         case "transcribe": {
           if (!options.transcribe) throw new Error("transcription is not available on this PC");
           const audio = Buffer.from(message.audio, "base64");

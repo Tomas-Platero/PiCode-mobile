@@ -536,6 +536,24 @@ test("a bridge without a host hook answers handled:false instead of pretending",
   c.ws.close();
 });
 
+test("open_connectors is a host action too", async () => {
+  const c = await connect();
+  c.send({ type: "host_action", id: "open_connectors", action: "open_connectors" });
+  const result = await c.waitFor((m) => m.type === "host_action_result");
+  assert.deepEqual({ action: result.action, handled: result.handled }, { action: "open_connectors", handled: false });
+  c.ws.close();
+});
+
+test("without a PiCode window there are no connectors to tell about", async () => {
+  const c = await connect();
+  c.send({ type: "get_connectors", id: "connectors:1" });
+  const answer = await c.waitFor((m) => m.type === "connectors");
+  assert.deepEqual({ id: answer.id, available: answer.available, items: answer.items }, { id: "connectors:1", available: false, items: [] });
+  c.send({ type: "get_connectors" });
+  assert.match((await c.waitFor((m) => m.type === "error")).message, /id required/);
+  c.ws.close();
+});
+
 test("host actions outside the allowlist are refused and never reach the host", async () => {
   const seen: string[] = [];
   const own = await startBridgeServer({ host: "127.0.0.1", port: 0, manager, auth, onHostAction: (a) => (seen.push(a), true) });
