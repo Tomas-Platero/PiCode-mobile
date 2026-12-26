@@ -37,6 +37,12 @@ import dev.picode.mobile.telemetry.TelemetryEvents
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.net.Target
+import dev.picode.mobile.connectors.Issue
+import dev.picode.mobile.connectors.IssuePicker
+import dev.picode.mobile.connectors.IssuePrompt
+import dev.picode.mobile.connectors.IssueSource
+import dev.picode.mobile.connectors.IssuesStatus
+import dev.picode.mobile.connectors.toggled
 import dev.picode.mobile.protocol.ClientMessages
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
@@ -554,18 +560,52 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun sendPrompt(text: String) {
     val id = _ui.value.currentSession ?: return
     val attachments = _ui.value.attachments
+    val issues = _ui.value.attachedIssues
     val message = text.trim()
-    if (message.isEmpty() && attachments.isEmpty()) return
+    if (message.isEmpty() && attachments.isEmpty() && issues.isEmpty()) return
+    // Only a prompt with issues waits for its answer: the PC may fail to read one, and then nothing was sent.
+    val issuePrompt = if (issues.isEmpty()) null else IssuePrompt("prompt:${++connectorSeq}", message, issues, attachments)
     val images = attachments.mapNotNull { it.asPromptImage() }
     val files = attachments.mapNotNull { it.asPromptFile() }
-    if (!client.send(ClientMessages.prompt(id, message, images = images, attachments = files))) {
+    if (!client.send(ClientMessages.prompt(id, message, id = issuePrompt?.requestId, images = images, attachments = files, issues = issues))) {
       _ui.update { it.copy(error = "Not connected.") }
     } else {
-      if (attachments.isNotEmpty()) _ui.update { it.copy(attachments = emptyList()) }
+      if (attachments.isNotEmpty() || issuePrompt != null) {
+        _ui.update { it.copy(attachments = emptyList(), attachedIssues = emptyList(), issuePrompt = issuePrompt ?: it.issuePrompt) }
+      }
       telemetry.track(TelemetryEvents.PROMPT_SENT)
       telemetry.flush(viewModelScope)
     }
   }
+
+  // ---- connectors ----
+
+  private var connectorSeq = 0
+
+  /** Ask the PC for its connectors. An older PiCode refuses, which [applyServer] keeps out of the error banner. */
+  fun refreshConnectors() {
+    _ui.update { it.copy(connectors = it.connectors.copy(loading = true, failed = false, hint = null)) }
+    if (!client.send(ClientMessages.getConnectors("connectors:${++connectorSeq}"))) {
+      _ui.update { it.copy(connectors = it.connectors.copy(loading = false, failed = true)) }
+    }
+  }
+
+  fun openConnectorsOnPc() {
+    if (!client.send(ClientMessages.openConnectors())) _ui.update { it.copy(connectors = it.connectors.copy(hint = ProviderHint.DoItOnPc)) }
+  }
+
+  /** Opens the "Attach issue" sheet, or asks again for [source]. */
+  fun pickIssues(source: IssueSource) {
+    val requestId = "issues:${++connectorSeq}"
+    _ui.update { it.copy(issuePicker = IssuePicker(source, requestId), connectors = it.connectors.copy(hint = null)) }
+    if (!client.send(ClientMessages.listIssues(requestId, source, _ui.value.currentSession))) {
+      _ui.update { it.copy(issuePicker = it.issuePicker?.copy(loading = false, status = IssuesStatus.Failed)) }
+    }
+  }
+
+  fun closeIssuePicker() = _ui.update { it.copy(issuePicker = null) }
+
+  fun toggleIssue(issue: Issue) = _ui.update { it.copy(attachedIssues = toggled(it.attachedIssues, issue)) }
 
   fun addImageAttachment(uri: Uri) {
     val key = nextAttachmentKey()
@@ -1057,6 +1097,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, error = null) }
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
+        refreshConnectors()
       }
       is ServerMessage.SessionCreated -> {
         loadControls(message.session.sessionId)
@@ -1076,6 +1117,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (latencyProbeStarted == null) latencyProbeStarted = SystemClock.elapsedRealtime()
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
+        refreshConnectors()
         // After a dropped link, resume the open chat from the last event we applied.
         _ui.value.currentSession?.let {
           client.send(ClientMessages.attach(it, since = _ui.value.chat.lastSeq))

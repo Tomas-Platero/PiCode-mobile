@@ -42,6 +42,7 @@ object Messages {
     "Your PC is not reachable. Open PiCode on it and check Remote Mobile is on." to R.string.err_pc_unreachable,
     "Too many phones are connected to this PC." to R.string.err_too_many_phones,
     "You can attach up to 8 images." to R.string.attach_err_images_max,
+    "That issue could not be read." to R.string.issue_err_read,
     "You can attach up to 4 files." to R.string.attach_err_files_max,
     "That image is too large (max 8 MB)." to R.string.attach_err_image_size,
     "That file is too large (max 10 MB)." to R.string.attach_err_file_size,

@@ -67,6 +67,8 @@ import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.ModelOption
 import dev.picode.mobile.chat.PendingAttachment
 import dev.picode.mobile.chat.SlashCommand
+import dev.picode.mobile.connectors.Issue
+import dev.picode.mobile.ui.connectors.PendingIssuesRow
 import dev.picode.mobile.ui.components.PiGlyph
 import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.components.rememberMotionAllowed
@@ -138,6 +140,10 @@ fun ComposerDock(
   canSend: Boolean,
   attachments: List<PendingAttachment>,
   onRemoveAttachment: (String) -> Unit,
+  issues: List<Issue> = emptyList(),
+  onRemoveIssue: (Issue) -> Unit = {},
+  /** Null while there is nowhere to pick issues from; the menu then leaves the entry out. */
+  onPickIssue: (() -> Unit)? = null,
   controls: Controls?,
   planMode: Boolean,
   onTogglePlan: () -> Unit,
@@ -170,7 +176,7 @@ fun ComposerDock(
       fieldValue = TextFieldValue(draft, selection = TextRange(draft.length))
     }
   }
-  val active = focused || draft.isNotBlank() || attachments.isNotEmpty()
+  val active = focused || draft.isNotBlank() || attachments.isNotEmpty() || issues.isNotEmpty()
   fun insert(token: String) {
     val base = draft.trimEnd()
     val next = when {
@@ -224,6 +230,9 @@ fun ComposerDock(
     if (attachments.isNotEmpty()) {
       PendingAttachmentsRow(attachments, onRemoveAttachment, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
     }
+    if (issues.isNotEmpty()) {
+      PendingIssuesRow(issues, onRemoveIssue, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
+    }
 
     Row(
       Modifier.fillMaxWidth().clip(shape)
@@ -258,6 +267,12 @@ fun ComposerDock(
           ComposerMenuItem(PiGlyph.File, stringResource(R.string.chat_attach_file), enabled = inputEnabled) {
             toolsOpen = false
             onPickFile()
+          }
+          if (onPickIssue != null) {
+            ComposerMenuItem(PiGlyph.Bug, stringResource(R.string.issue_attach), enabled = inputEnabled) {
+              toolsOpen = false
+              onPickIssue()
+            }
           }
           ComposerMenuItem(
             glyph = PiGlyph.Sparkle,

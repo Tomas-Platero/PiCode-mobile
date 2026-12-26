@@ -93,7 +93,10 @@ fun App(vm: AppViewModel = viewModel()) {
 
   PiCodeTheme(ui.themeMode) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-      CompositionLocalProvider(LocalPlayfulAnimations provides ui.animations) {
+      CompositionLocalProvider(
+        LocalPlayfulAnimations provides ui.animations,
+        dev.picode.mobile.ui.connectors.LocalConnectors provides ui.connectors.items.orEmpty(),
+      ) {
         Box(Modifier.fillMaxSize()) {
           Frame(vm, ui, session)
           if (ui.onboarded && !ui.showWhatsNew && ui.update.prompt && ui.update.available != null) {
@@ -176,6 +179,13 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onTogglePlan = vm::togglePlanMode,
         attachments = ui.attachments,
         onRemoveAttachment = vm::removeAttachment,
+        connectors = ui.connectors,
+        attachedIssues = ui.attachedIssues,
+        issuePicker = ui.issuePicker,
+        onPickIssues = vm::pickIssues,
+        onToggleIssue = vm::toggleIssue,
+        onCloseIssues = vm::closeIssuePicker,
+        onOpenConnectors = vm::openConnectorsOnPc,
         onAddImage = vm::addImageAttachment,
         onAddFile = vm::addFileAttachment,
         enhancePending = ui.enhancePending,
@@ -247,6 +257,9 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         latencyMs = ui.latencyMs,
         lastSyncAt = ui.lastSyncAt,
         onProbeLatency = vm::probeLatency,
+        connectors = ui.connectors,
+        onRefreshConnectors = vm::refreshConnectors,
+        onOpenConnectors = vm::openConnectorsOnPc,
         onSync = vm::refreshSessions,
       )
     ui.bridge != null && ui.showMemory ->

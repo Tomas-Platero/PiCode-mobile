@@ -77,6 +77,14 @@ data class UiState(
   /** The Memory section is on screen. */
   val showMemory: Boolean = false,
   val memory: dev.picode.mobile.memory.MemoryState = dev.picode.mobile.memory.MemoryState(),
+  /** PiCode's connectors; they belong to the PC, so they outlive a chat. */
+  val connectors: dev.picode.mobile.connectors.ConnectorsState = dev.picode.mobile.connectors.ConnectorsState(),
+  /** Issues waiting to be sent with the next prompt. */
+  val attachedIssues: List<dev.picode.mobile.connectors.Issue> = emptyList(),
+  /** The "Attach issue" sheet, while it is open. */
+  val issuePicker: dev.picode.mobile.connectors.IssuePicker? = null,
+  /** The last prompt sent with issues, until the PC accepts it. */
+  val issuePrompt: dev.picode.mobile.connectors.IssuePrompt? = null,
   val performance: dev.picode.mobile.performance.PerformanceState = dev.picode.mobile.performance.PerformanceState(),
   val currentSession: String? = null,
   val chat: ChatState = ChatState(),
@@ -109,6 +117,9 @@ data class UiState(
 /** Chat-only state that must not survive switching sessions. */
 fun UiState.clearSessionExtras(): UiState = copy(
   attachments = emptyList(),
+  attachedIssues = emptyList(),
+  issuePicker = null,
+  issuePrompt = null,
   enhancePending = false,
   enhancedDraft = null,
   scheduled = ScheduledState(),

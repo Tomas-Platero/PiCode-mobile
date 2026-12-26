@@ -8,6 +8,8 @@ import dev.picode.mobile.chat.modelErrorMessage
 import dev.picode.mobile.chat.replaceWithHistory
 import dev.picode.mobile.chat.scheduledMessageFromJson
 import dev.picode.mobile.chat.withGapNotice
+import dev.picode.mobile.connectors.IssuePrompt
+import dev.picode.mobile.connectors.IssuesStatus
 import dev.picode.mobile.protocol.ServerMessage
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -37,8 +39,21 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         resumeRequested = false,
         workspaceNotice = false,
       ).clearSessionExtras()
-    is ServerMessage.HostActionResult ->
-      if (message.action == "open_providers") copy(providerHint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc) else this
+    is ServerMessage.HostActionResult -> {
+      val hint = if (message.handled) ProviderHint.OpenedOnPc else ProviderHint.DoItOnPc
+      when (message.action) {
+        "open_providers" -> copy(providerHint = hint)
+        "open_connectors" -> copy(connectors = connectors.copy(hint = hint))
+        else -> this
+      }
+    }
+    is ServerMessage.Connectors ->
+      copy(connectors = connectors.copy(items = message.items, available = message.available, loading = false, unsupported = false, failed = false))
+    is ServerMessage.Issues -> {
+      val picker = issuePicker
+      if (picker == null || message.id != picker.requestId) this
+      else copy(issuePicker = picker.copy(loading = false, status = message.status, items = message.items, stale = message.stale))
+    }
     is ServerMessage.Folders -> copy(folders = message.listing)
     is ServerMessage.History -> copy(history = message.items)
     is ServerMessage.Workspaces -> {
@@ -117,7 +132,18 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.ArtifactOpened ->
       if (artifacts.opening == message.file.id) copy(artifacts = artifacts.copy(opening = null, opened = message.file, error = null)) else this
     is ServerMessage.Error ->
-      if (message.id != null && message.id == voiceRequestId) {
+      if (message.id?.startsWith("connectors:") == true) {
+        // Asked for in the background: an older PiCode must not greet the person with an error.
+        val unknown = message.message.startsWith("unknown message type")
+        copy(connectors = connectors.copy(loading = false, unsupported = unknown, failed = !unknown))
+      } else if (message.id == "open_connectors") {
+        copy(connectors = connectors.copy(hint = ProviderHint.DoItOnPc))
+      } else if (message.id?.startsWith("issues:") == true) {
+        if (issuePicker?.requestId != message.id) this
+        else copy(issuePicker = issuePicker.copy(loading = false, status = IssuesStatus.Failed, items = emptyList()))
+      } else if (issuePrompt != null && message.id == issuePrompt.requestId) {
+        issuePromptFailed(issuePrompt, friendlyError(message.message))
+      } else if (message.id != null && message.id == voiceRequestId) {
         // A failed transcription belongs to the microphone button, not to the chat banner.
         // Interim sketches fail quietly; only the final answer is worth telling the person about.
         val final = message.id.startsWith("transcribe:final:")
@@ -156,6 +182,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         when (id) {
           "history:${message.sessionId}" -> copy(chat = chat.copy(loadingHistory = false))
           "enhance:${message.sessionId}" -> copy(enhancePending = false, error = error)
+          issuePrompt?.requestId -> issuePromptFailed(issuePrompt!!, error)
           "plan:${message.sessionId}" -> copy(error = error)
           "model:${message.sessionId}" -> copy(error = modelErrorMessage(error) ?: error)
           "schedule:list:${message.sessionId}" -> copy(scheduled = scheduled.copy(loading = false, error = error))
@@ -167,6 +194,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         val stored = data?.get("messages") as? JsonArray
         when {
           id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.replaceWithHistory(stored))
+          id == issuePrompt?.requestId -> copy(issuePrompt = null)
           data == null -> this
           id == "state:${message.sessionId}" -> {
             val next = controls.withState(data)
@@ -217,6 +245,10 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     }
     is ServerMessage.Hello, is ServerMessage.Paired, is ServerMessage.Unknown -> this
   }
+
+/** Nothing was sent: the text, the issues and the files go back to the composer. */
+private fun UiState.issuePromptFailed(prompt: IssuePrompt, reason: String): UiState =
+  copy(issuePrompt = null, enhancedDraft = prompt.text, attachedIssues = prompt.issues, attachments = prompt.attachments, error = reason)
 
 private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
