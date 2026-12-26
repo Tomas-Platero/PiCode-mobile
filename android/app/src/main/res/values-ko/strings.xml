@@ -445,6 +445,8 @@
     <string name="issue_rate">요청이 너무 많아요. 몇 분 후에 다시 시도하세요.</string>
     <string name="issue_not_pro">이슈를 첨부하려면 PiCode Pro가 필요해요.</string>
     <string name="issue_no_access">PiCode가 이 이슈에 접근할 수 없어요. PC에서 연결을 확인하세요.</string>
+    <string name="issue_no_repository">이 채팅의 폴더는 GitHub 저장소가 아니에요.</string>
+    <string name="issue_no_window">이슈를 첨부하려면 PC에서 PiCode를 여세요.</string>
     <string name="issue_failed">이슈를 불러오지 못했어요.</string>
     <string name="issue_stale">PC가 마지막으로 읽은 목록을 표시하고 있어요.</string>
     <string name="issue_external">팀 외부 사람이 작성함</string>

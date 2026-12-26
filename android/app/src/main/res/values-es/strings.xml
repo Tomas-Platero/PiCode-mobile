@@ -455,6 +455,8 @@
     <string name="issue_rate">Demasiadas solicitudes. Inténtalo dentro de unos minutos.</string>
     <string name="issue_not_pro">Para adjuntar issues necesitas PiCode Pro.</string>
     <string name="issue_no_access">PiCode no tiene acceso a estos issues. Revisa la conexión en tu PC.</string>
+    <string name="issue_no_repository">La carpeta de este chat no es un repositorio de GitHub.</string>
+    <string name="issue_no_window">Abre PiCode en tu PC para adjuntar issues.</string>
     <string name="issue_failed">No se pudieron cargar los issues.</string>
     <string name="issue_stale">Se muestra la última lista que tu PC pudo leer.</string>
     <string name="issue_external">Escrito por alguien ajeno al equipo</string>

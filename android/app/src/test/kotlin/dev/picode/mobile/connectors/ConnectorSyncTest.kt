@@ -83,6 +83,14 @@ class ConnectorSyncTest {
   }
 
   @Test
+  fun aFolderWithoutARepositoryAndAClosedPiCodeAreNotAccountProblems() {
+    assertEquals(IssuesStatus.NoRepository, IssuesStatus.fromWire("noRepository"))
+    assertEquals(IssuesStatus.NoWindow, IssuesStatus.fromWire("noWindow"))
+    assertFalse(IssuesStatus.NoRepository.fixedOnPc)
+    assertFalse(IssuesStatus.NoWindow.fixedOnPc)
+  }
+
+  @Test
   fun aPromptWhoseIssueCouldNotBeReadComesBackToTheComposer() {
     val sent = chat().copy(issuePrompt = IssuePrompt("prompt:a", "fix it", listOf(issue), emptyList()))
     val refused = """{"type":"response","sessionId":"a","id":"prompt:a","response":{"type":"response","success":false,"error":"That issue could not be read."}}"""

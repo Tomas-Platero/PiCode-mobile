@@ -450,6 +450,8 @@
     <string name="issue_rate">Çok fazla istek yapıldı. Birkaç dakika sonra yeniden deneyin.</string>
     <string name="issue_not_pro">Issue eklemek için PiCode Pro gerekir.</string>
     <string name="issue_no_access">PiCode’un bu issue’lara erişimi yok. Bilgisayarınızdaki bağlantıyı kontrol edin.</string>
+    <string name="issue_no_repository">Bu sohbetin klasörü bir GitHub deposu değil.</string>
+    <string name="issue_no_window">Issue eklemek için bilgisayarınızda PiCode’u açın.</string>
     <string name="issue_failed">Issue’lar yüklenemedi.</string>
     <string name="issue_stale">Bilgisayarınızın okuyabildiği son liste gösteriliyor.</string>
     <string name="issue_external">Ekip dışından biri yazdı</string>

@@ -460,6 +460,8 @@
     <string name="issue_rate">Слишком много запросов. Попробуйте через несколько минут.</string>
     <string name="issue_not_pro">Чтобы прикреплять задачи, нужен PiCode Pro.</string>
     <string name="issue_no_access">У PiCode нет доступа к этим задачам. Проверьте подключение на компьютере.</string>
+    <string name="issue_no_repository">Папка этого чата не является репозиторием GitHub.</string>
+    <string name="issue_no_window">Откройте PiCode на компьютере, чтобы прикрепить задачи.</string>
     <string name="issue_failed">Не удалось загрузить задачи.</string>
     <string name="issue_stale">Показан последний список, который удалось прочитать компьютеру.</string>
     <string name="issue_external">Автор не из вашей команды</string>

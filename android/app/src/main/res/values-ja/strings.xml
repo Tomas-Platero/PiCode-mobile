@@ -445,6 +445,8 @@
     <string name="issue_rate">リクエストが多すぎます。数分後にもう一度お試しください。</string>
     <string name="issue_not_pro">Issue の添付には PiCode Pro が必要です。</string>
     <string name="issue_no_access">PiCode はこれらの Issue にアクセスできません。PC で接続を確認してください。</string>
+    <string name="issue_no_repository">このチャットのフォルダーは GitHub リポジトリではありません。</string>
+    <string name="issue_no_window">Issue を添付するには、PC で PiCode を開いてください。</string>
     <string name="issue_failed">Issue を読み込めませんでした。</string>
     <string name="issue_stale">PC が最後に読み込めた一覧を表示しています。</string>
     <string name="issue_external">チーム外の人が書いたものです</string>

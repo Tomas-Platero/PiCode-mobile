@@ -451,6 +451,8 @@
     <string name="issue_rate">Too many requests. Try again in a few minutes.</string>
     <string name="issue_not_pro">Attaching issues needs PiCode Pro.</string>
     <string name="issue_no_access">PiCode has no access to these issues. Check the connection on your PC.</string>
+    <string name="issue_no_repository">This chat\'s folder is not a GitHub repository.</string>
+    <string name="issue_no_window">Open PiCode on your PC to attach issues.</string>
     <string name="issue_failed">The issues could not be loaded.</string>
     <string name="issue_stale">Showing the last list your PC could read.</string>
     <string name="issue_external">Written by someone outside the team</string>

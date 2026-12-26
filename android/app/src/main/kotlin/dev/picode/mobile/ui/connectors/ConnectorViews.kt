@@ -156,6 +156,8 @@ private fun explain(status: IssuesStatus): Int = when (status) {
   IssuesStatus.RateLimited -> R.string.issue_rate
   IssuesStatus.NotPro -> R.string.issue_not_pro
   IssuesStatus.NoAccess -> R.string.issue_no_access
+  IssuesStatus.NoRepository -> R.string.issue_no_repository
+  IssuesStatus.NoWindow -> R.string.issue_no_window
   IssuesStatus.Failed -> R.string.issue_failed
 }
 

@@ -455,6 +455,8 @@
     <string name="issue_rate">Trop de requêtes. Réessayez dans quelques minutes.</string>
     <string name="issue_not_pro">Joindre des tickets nécessite PiCode Pro.</string>
     <string name="issue_no_access">PiCode n’a pas accès à ces tickets. Vérifiez la connexion sur votre PC.</string>
+    <string name="issue_no_repository">Le dossier de cette discussion n’est pas un dépôt GitHub.</string>
+    <string name="issue_no_window">Ouvrez PiCode sur votre PC pour joindre des tickets.</string>
     <string name="issue_failed">Impossible de charger les tickets.</string>
     <string name="issue_stale">Voici la dernière liste que votre PC a pu lire.</string>
     <string name="issue_external">Écrit par une personne extérieure à l’équipe</string>

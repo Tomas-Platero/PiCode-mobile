@@ -115,7 +115,7 @@ data class Issue(
 )
 
 enum class IssuesStatus {
-  Ok, NotConnected, Reconnect, Offline, RateLimited, NotPro, NoAccess, Failed;
+  Ok, NotConnected, Reconnect, Offline, RateLimited, NotPro, NoAccess, NoRepository, NoWindow, Failed;
 
   /** Something to fix in PiCode on the PC, not by trying again. */
   val fixedOnPc: Boolean get() = this == NotConnected || this == Reconnect || this == NotPro || this == NoAccess
@@ -129,6 +129,8 @@ enum class IssuesStatus {
       "rateLimited" -> RateLimited
       "notPro" -> NotPro
       "notInstalled", "notVisible" -> NoAccess
+      "noRepository" -> NoRepository
+      "noWindow" -> NoWindow
       else -> Failed
     }
   }
