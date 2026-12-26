@@ -461,4 +461,8 @@
     <string name="issue_stale">Voici la dernière liste que votre PC a pu lire.</string>
     <string name="issue_external">Écrit par une personne extérieure à l’équipe</string>
     <string name="issue_err_read">Impossible de lire ce ticket.</string>
+    <string name="whats_new_connectors_title">Vos connecteurs</string>
+    <string name="whats_new_connectors_body">Dans Paramètres &gt; Connecteurs, voyez quelles applications PiCode peut utiliser et si elles sont connectées. La discussion indique désormais l’application utilisée.</string>
+    <string name="whats_new_issues_title">Joindre des tickets</string>
+    <string name="whats_new_issues_body">Ajoutez jusqu’à 3 tickets GitHub ou Jira à votre message avec le bouton +. Il faut PiCode Pro et la dernière version de PiCode sur votre PC.</string>
 </resources>

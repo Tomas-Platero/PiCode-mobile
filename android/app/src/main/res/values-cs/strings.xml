@@ -466,4 +466,8 @@
     <string name="issue_stale">Toto je poslední seznam, který počítač dokázal přečíst.</string>
     <string name="issue_external">Napsal někdo mimo tým</string>
     <string name="issue_err_read">Toto issue se nepodařilo přečíst.</string>
+    <string name="whats_new_connectors_title">Vaše konektory</string>
+    <string name="whats_new_connectors_body">V Nastavení &gt; Konektory uvidíte, které aplikace může PiCode používat a zda jsou připojené. V chatu teď vidíte, která aplikace se právě používá.</string>
+    <string name="whats_new_issues_title">Připojte issues</string>
+    <string name="whats_new_issues_body">Tlačítkem + přidáte ke zprávě až 3 issues z GitHubu nebo Jiry. Potřebujete PiCode Pro a nejnovější PiCode na počítači.</string>
 </resources>

@@ -466,4 +466,8 @@
     <string name="issue_stale">To ostatnia lista, którą komputer zdołał odczytać.</string>
     <string name="issue_external">Napisane przez osobę spoza zespołu</string>
     <string name="issue_err_read">Nie udało się odczytać tego zgłoszenia.</string>
+    <string name="whats_new_connectors_title">Twoje konektory</string>
+    <string name="whats_new_connectors_body">W Ustawienia &gt; Konektory zobaczysz, z jakich aplikacji może korzystać PiCode i czy są połączone. Na czacie widać teraz, która aplikacja jest używana.</string>
+    <string name="whats_new_issues_title">Dołączaj zgłoszenia</string>
+    <string name="whats_new_issues_body">Dodaj do wiadomości do 3 zgłoszeń z GitHuba lub Jiry przyciskiem +. Potrzebujesz PiCode Pro i najnowszej wersji PiCode na komputerze.</string>
 </resources>

@@ -451,4 +451,8 @@
     <string name="issue_stale">PC가 마지막으로 읽은 목록을 표시하고 있어요.</string>
     <string name="issue_external">팀 외부 사람이 작성함</string>
     <string name="issue_err_read">이 이슈를 읽지 못했어요.</string>
+    <string name="whats_new_connectors_title">내 커넥터</string>
+    <string name="whats_new_connectors_body">설정 &gt; 커넥터에서 PiCode가 사용할 수 있는 앱과 연결 상태를 확인하세요. 이제 채팅에서 어떤 앱을 사용하는지 볼 수 있어요.</string>
+    <string name="whats_new_issues_title">이슈 첨부</string>
+    <string name="whats_new_issues_body">+ 버튼으로 GitHub 또는 Jira 이슈를 최대 3개까지 메시지에 추가하세요. PiCode Pro와 PC의 최신 PiCode가 필요해요.</string>
 </resources>

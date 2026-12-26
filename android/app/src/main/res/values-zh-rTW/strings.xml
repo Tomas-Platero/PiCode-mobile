@@ -451,4 +451,8 @@
     <string name="issue_stale">顯示的是電腦上次讀取到的清單。</string>
     <string name="issue_external">由團隊外部人員撰寫</string>
     <string name="issue_err_read">無法讀取該 issue。</string>
+    <string name="whats_new_connectors_title">你的連接器</string>
+    <string name="whats_new_connectors_body">在「設定 &gt; 連接器」中查看 PiCode 可以使用哪些應用程式以及是否已連接。現在，對話中會顯示正在使用的應用程式。</string>
+    <string name="whats_new_issues_title">附加 issue</string>
+    <string name="whats_new_issues_body">點按 + 按鈕，最多可在訊息中加入 3 個 GitHub 或 Jira issue。需要 PiCode Pro，並在電腦上安裝最新版 PiCode。</string>
 </resources>

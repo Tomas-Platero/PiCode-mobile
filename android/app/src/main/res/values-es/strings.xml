@@ -461,4 +461,8 @@
     <string name="issue_stale">Se muestra la última lista que tu PC pudo leer.</string>
     <string name="issue_external">Escrito por alguien ajeno al equipo</string>
     <string name="issue_err_read">No se pudo leer ese issue.</string>
+    <string name="whats_new_connectors_title">Tus conectores</string>
+    <string name="whats_new_connectors_body">Mira en Ajustes &gt; Conectores qué apps puede usar PiCode y si están conectadas. En el chat ahora ves qué app se está usando.</string>
+    <string name="whats_new_issues_title">Adjunta issues</string>
+    <string name="whats_new_issues_body">Añade hasta 3 issues de GitHub o Jira a tu mensaje desde el botón +. Necesitas PiCode Pro y la última versión de PiCode en tu PC.</string>
 </resources>
