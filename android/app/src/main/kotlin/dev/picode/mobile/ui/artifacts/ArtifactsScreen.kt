@@ -51,6 +51,10 @@ import dev.picode.mobile.artifacts.projectsOf
 import dev.picode.mobile.protocol.ArtifactItem
 import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.ui.components.Chip
+import dev.picode.mobile.ui.components.Offline
+import dev.picode.mobile.ui.components.OfflineNotice
+import dev.picode.mobile.ui.components.OfflineState
+import androidx.compose.ui.draw.alpha
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 /** The files PiCode made in sessions on the PC, with a viewer on top while one is open. */
@@ -58,6 +62,7 @@ import dev.picode.mobile.ui.theme.PiCodeColors
 fun ArtifactsScreen(
   state: ArtifactsState,
   authed: Boolean,
+  offline: Offline?,
   onBack: () -> Unit,
   onFilter: (String?) -> Unit,
   onOpen: (ArtifactItem) -> Unit,
@@ -93,7 +98,7 @@ fun ArtifactsScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(R.string.nav_artifacts), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       if (!state.items.isNullOrEmpty()) PiScene(Scene.Filing, 64.dp, Modifier.padding(end = 4.dp))
-      TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
+      if (offline == null) TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
     }
     Text(
       stringResource(R.string.art_subtitle),
@@ -101,15 +106,17 @@ fun ArtifactsScreen(
       style = MaterialTheme.typography.bodyMedium,
     )
     if (state.opening != null && state.mode != OpenMode.Here) Text(stringResource(R.string.status_opening), color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
-    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (offline != null && state.items != null) OfflineNotice(offline, Modifier.padding(top = 10.dp))
+    if (state.error != null && authed) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val items = state.items
     val projects = remember(items) { items?.let(::projectsOf).orEmpty() }
     if (projects.size > 1) ProjectChips(projects, state.project, onFilter)
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).alpha(if (offline != null && items != null) 0.5f else 1f)) {
       val shown = items?.let { filterByProject(it, state.project) }
       when {
+        shown == null && offline != null -> OfflineState(offline, Scene.Filing)
         shown == null -> SceneState(Scene.Filing, if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
         shown.isEmpty() -> ArtifactsEmpty(onRefresh = onRetry, onSessions = onBack, refreshEnabled = authed && !state.loading)
         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {

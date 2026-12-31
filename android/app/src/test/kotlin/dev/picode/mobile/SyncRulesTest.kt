@@ -9,6 +9,7 @@ import dev.picode.mobile.chat.PendingAttachment
 import dev.picode.mobile.chat.ScheduledState
 import dev.picode.mobile.chat.withHistory
 import dev.picode.mobile.chat.ModelOption
+import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.ArtifactFile
 import dev.picode.mobile.protocol.FolderEntry
 import dev.picode.mobile.protocol.FolderListing
@@ -528,5 +529,27 @@ class SyncRulesTest {
     assertEquals(OpenMode.Share, ui.artifacts.mode)
     assertNull(ui.artifacts.opening)
     assertFalse(ui.artifacts.showViewer)
+  }
+
+  @Test
+  fun theLinkCountsAsLostFromAFailureUntilThePcAcceptsThePhoneAgain() {
+    val fresh = UiState().withLink(LinkState.Connecting)
+    assertFalse(fresh.linkLost)
+    val failed = fresh.withLink(LinkState.Failed("timeout"))
+    assertTrue(failed.linkLost)
+    // Trying again must not make the screen jump back and forth.
+    assertTrue(failed.withLink(LinkState.Connecting).linkLost)
+    assertTrue(failed.withLink(LinkState.Connected).linkLost)
+    assertFalse(failed.withLink(LinkState.Connected).applyServer(ServerMessage.Authed("d")).linkLost)
+  }
+
+  @Test
+  fun reconnectingClearsTheErrorsThatOnlySaidThereWasNoConnection() {
+    val offline = UiState(error = "Not connected.", artifacts = ArtifactsState(error = "x")).applyServer(ServerMessage.Authed("d"))
+    assertNull(offline.error)
+    assertNull(offline.artifacts.error)
+    // Inside a chat it explains why the prompt came back, and other errors are never touched.
+    assertEquals("Not connected.", inChat("a").copy(error = "Not connected.").applyServer(ServerMessage.Authed("d")).error)
+    assertEquals("Other", UiState(error = "Other").applyServer(ServerMessage.Authed("d")).error)
   }
 }

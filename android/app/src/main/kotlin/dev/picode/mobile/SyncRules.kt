@@ -24,7 +24,16 @@ import kotlinx.serialization.json.contentOrNull
  */
 fun UiState.applyServer(message: ServerMessage): UiState =
   when (message) {
-    is ServerMessage.Authed -> copy(authed = true, bridgeStopped = false)
+    // Whatever failed for lack of a connection is asked again now, so its error is out of date.
+    is ServerMessage.Authed ->
+      copy(
+        authed = true,
+        bridgeStopped = false,
+        linkLost = false,
+        artifacts = artifacts.copy(error = null),
+        memory = memory.copy(error = null),
+        error = error.takeUnless { currentSession == null && it == "Not connected." },
+      )
     is ServerMessage.Sessions -> copy(sessions = message.sessions)
     is ServerMessage.SessionCreated ->
       copy(
@@ -253,7 +262,8 @@ fun UiState.applyServer(message: ServerMessage): UiState =
  */
 fun UiState.withLink(link: LinkState): UiState {
   if (link is LinkState.Connected) return copy(link = link)
-  val offline = copy(link = link, authed = false)
+  val lost = linkLost || link is LinkState.Failed || (link is LinkState.Disconnected && authed)
+  val offline = copy(link = link, authed = false, linkLost = lost)
   return issuePrompt?.let { offline.issuePromptFailed(it, "Not connected.") } ?: offline
 }
 

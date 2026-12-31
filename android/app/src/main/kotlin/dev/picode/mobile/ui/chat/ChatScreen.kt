@@ -2,7 +2,18 @@ package dev.picode.mobile.ui.chat
 
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import dev.picode.mobile.chat.DisplayRow
+import dev.picode.mobile.chat.ToolKind
+import dev.picode.mobile.chat.displayRows
+import dev.picode.mobile.chat.durationText
+import dev.picode.mobile.chat.promptBefore
+import dev.picode.mobile.chat.summarizeTools
+import dev.picode.mobile.ui.components.Offline
+import dev.picode.mobile.ui.components.OfflineNotice
+import androidx.compose.runtime.key
+import java.util.Locale
 import android.Manifest
 import android.content.ClipData
 import android.content.pm.PackageManager
@@ -55,15 +66,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -89,7 +97,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
@@ -106,7 +113,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.picode.mobile.ProviderHint
-import dev.picode.mobile.chat.Approval
 import dev.picode.mobile.chat.AssistantMessage
 import dev.picode.mobile.chat.ChatItem
 import dev.picode.mobile.chat.ChatState
@@ -155,7 +161,8 @@ fun ChatScreen(
   error: String?,
   link: LinkState,
   authed: Boolean,
-  bridgeStopped: Boolean,
+  /** Set while the PC cannot be reached. */
+  offline: Offline? = null,
   onNewSession: () -> Unit,
   onSend: (String) -> Unit,
   onAbort: () -> Unit,
@@ -319,9 +326,9 @@ fun ChatScreen(
       if (!scrolling) follow = !listState.canScrollForward
     }
   }
-  val display = remember(state.items) { displayRows(state.items) }
+  val display = remember(state.items, state.running) { displayRows(state.items, foldLatest = !state.running) }
   val tail = (state.items.lastOrNull() as? AssistantMessage)?.text?.length ?: 0
-  LaunchedEffect(display.size, tail) {
+  LaunchedEffect(display.size, tail, state.approval?.id) {
     if (follow && display.isNotEmpty()) {
       listState.scrollToItem(display.lastIndex)
       listState.scrollBy(1_000_000f)
@@ -369,7 +376,7 @@ fun ChatScreen(
         state = state,
         link = link,
         authed = authed,
-        bridgeStopped = bridgeStopped,
+        offline = offline,
         planMode = planMode,
         mood = mood,
         onBack = onBack,
@@ -400,9 +407,11 @@ fun ChatScreen(
                 is DisplayRow.One -> Item(
                   row.item,
                   isLast = row.item.key == lastAssistantKey,
+                  promptOf = { promptBefore(state.items, it) },
                   onResend = { text -> if (text.isNotBlank()) { onSend(text); follow = true } },
                 )
-                is DisplayRow.Tools -> ToolGroupCard(row.tools)
+                is DisplayRow.Tools -> WorkCard(row.tools)
+                is DisplayRow.Work -> WorkCard(row.items)
               }
             }
           }
@@ -425,7 +434,7 @@ fun ChatScreen(
         )
       }
 
-      if (error != null) {
+      if (error != null && !(offline != null && error == "Not connected.")) {
         GlassNotice(
           text = localized(error),
           icon = PiGlyph.Warning,
@@ -435,7 +444,7 @@ fun ChatScreen(
         )
       }
 
-      ConnectionBanner(link, authed, bridgeStopped)
+      ConnectionBanner(link, authed, offline)
 
       if (voiceNotice != null) {
         GlassNotice(
@@ -449,8 +458,14 @@ fun ChatScreen(
 
       SessionTasksPanel(state.tasks, onOpenTask)
 
+      state.approval?.let {
+        ApprovalPanel(it, enabled = authed, onAnswer = onApproval, modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp))
+      }
+
       if (demoBar != null) {
         demoBar()
+      } else if (state.approval != null) {
+        Unit // the panel above takes the composer's place until it is answered
       } else if (state.ended) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -523,7 +538,6 @@ fun ChatScreen(
     }
   }
 
-  state.approval?.let { ApprovalDialog(it, onApproval) }
   if (showSchedule) {
     ScheduleSheet(
       initialMessage = draft,
@@ -556,7 +570,7 @@ private fun ChatHeader(
   state: ChatState,
   link: LinkState,
   authed: Boolean,
-  bridgeStopped: Boolean,
+  offline: Offline?,
   planMode: Boolean,
   mood: dev.picode.mobile.chat.PiMood,
   onBack: () -> Unit,
@@ -585,15 +599,15 @@ private fun ChatHeader(
       )
       val statusLabel =
         when {
-          bridgeStopped -> stringResource(R.string.conn_stopped)
+          offline?.stopped == true -> stringResource(R.string.conn_stopped)
           link is LinkState.Connected && authed -> stringResource(if (state.running) R.string.session_working else R.string.session_idle)
-          link is LinkState.Failed -> stringResource(R.string.conn_offline)
+          offline != null -> stringResource(R.string.conn_offline)
           else -> stringResource(R.string.status_connecting)
         }
       val statusColor =
         when {
-          bridgeStopped || link is LinkState.Failed -> PiCodeColors.Danger
           link is LinkState.Connected && authed -> if (state.running) PiCodeColors.Accent else PiCodeColors.Added
+          offline != null -> PiCodeColors.Danger
           else -> PiCodeColors.Accent
         }
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -645,41 +659,11 @@ private fun WorkspaceHandoffNotice(onFollowPc: () -> Unit, onKeepHere: () -> Uni
 
 // ---- messages ----
 
-private sealed interface DisplayRow {
-  val key: String
-  data class One(val item: ChatItem) : DisplayRow {
-    override val key: String get() = item.key
-  }
-  data class Tools(val tools: List<ToolCall>) : DisplayRow {
-    override val key: String get() = "tools:" + tools.first().key
-  }
-}
-
-/** Consecutive tool calls collapse into one accordion; an isolated call keeps its own row. */
-private fun displayRows(items: List<ChatItem>): List<DisplayRow> {
-  val rows = ArrayList<DisplayRow>()
-  var i = 0
-  while (i < items.size) {
-    val item = items[i]
-    if (item is ToolCall) {
-      var j = i + 1
-      while (j < items.size && items[j] is ToolCall) j++
-      val group = items.subList(i, j).filterIsInstance<ToolCall>()
-      rows.add(if (group.size >= 2) DisplayRow.Tools(group) else DisplayRow.One(item))
-      i = j
-    } else {
-      rows.add(DisplayRow.One(item))
-      i++
-    }
-  }
-  return rows
-}
-
 @Composable
-private fun Item(item: ChatItem, isLast: Boolean, onResend: (String) -> Unit) {
+private fun Item(item: ChatItem, isLast: Boolean, promptOf: (String) -> String?, onResend: (String) -> Unit) {
   when (item) {
     is UserMessage -> UserBubble(item, onResend = onResend)
-    is AssistantMessage -> AssistantBlock(item, isLast, onResend = onResend)
+    is AssistantMessage -> AssistantBlock(item, isLast, promptOf, onResend)
     is ToolCall -> ToolCard(item)
     is Notice -> {
       val (icon, container, content) = when (item.level) {
@@ -738,7 +722,7 @@ private fun UserBubble(message: UserMessage, onResend: (String) -> Unit) {
 }
 
 @Composable
-private fun AssistantBlock(message: AssistantMessage, isLast: Boolean, onResend: (String) -> Unit) {
+private fun AssistantBlock(message: AssistantMessage, isLast: Boolean, promptOf: (String) -> String?, onResend: (String) -> Unit) {
   var menu by remember { mutableStateOf(false) }
   var copied by remember(message.key) { mutableStateOf(false) }
   val clipboard = LocalClipboard.current
@@ -797,10 +781,12 @@ private fun AssistantBlock(message: AssistantMessage, isLast: Boolean, onResend:
             menu = false
           },
         )
-        if (message.text.isNotBlank()) {
+        // Asking again repeats the person's question, never the agent's own words.
+        val prompt = if (menu) promptOf(message.key) else null
+        if (prompt != null) {
           DropdownMenuItem(
             text = { Text(stringResource(R.string.chat_resend)) },
-            onClick = { menu = false; onResend(message.text) },
+            onClick = { menu = false; onResend(prompt) },
           )
         }
       }
@@ -1058,31 +1044,31 @@ private fun toolIcon(name: String): PiGlyph =
     else -> PiGlyph.Cube
   }
 
+/** What the agent did, in one line: "Read 3 files · Ran 2 commands · 4.2 s". Tapping it shows every step. */
 @Composable
-private fun ToolGroupCard(tools: List<ToolCall>) {
-  var expanded by remember(tools.first().key + ":" + tools.size) { mutableStateOf(false) }
+private fun WorkCard(items: List<ChatItem>) {
+  var expanded by rememberSaveable { mutableStateOf(false) }
+  val tools = items.filterIsInstance<ToolCall>()
   val running = tools.any { it.status == ToolStatus.Running }
   val failed = tools.any { it.status == ToolStatus.Failed }
   val totalMs = tools.mapNotNull { it.durationMs }.takeIf { it.isNotEmpty() }?.sum()
+  val done = summarizeTools(tools).map { (kind, count) -> pluralStringResource(workLabel(kind), count, count) }
   val shape = RoundedCornerShape(12.dp)
   Column(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
       .border(1.dp, PiCodeColors.Border, shape),
   ) {
     Row(
-      Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 9.dp),
+      Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       PiIcon(PiGlyph.Cube, PiCodeColors.Muted, 16.dp)
       Text(
-        buildString {
-          append(stringResource(R.string.chat_tool_group, tools.size))
-          if (totalMs != null) append(" · $totalMs ms")
-        },
-        style = CodeTextStyle,
-        color = PiCodeColors.Foreground.copy(alpha = 0.9f),
-        maxLines = 1,
+        (done + listOfNotNull(totalMs?.let { durationText(it, Locale.getDefault()) })).joinToString(" · "),
+        style = MaterialTheme.typography.bodyMedium,
+        color = PiCodeColors.Muted,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
       )
@@ -1094,12 +1080,32 @@ private fun ToolGroupCard(tools: List<ToolCall>) {
       PiIcon(if (expanded) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted, 16.dp)
     }
     if (expanded) {
-      Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        tools.forEach { tool -> ToolCard(tool) }
+      Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { item ->
+          key(item.key) {
+            when (item) {
+              is ToolCall -> ToolCard(item)
+              is AssistantMessage -> {
+                if (item.thinking.isNotBlank()) ThinkingCard(item)
+                if (item.text.isNotBlank()) MarkdownText(item.text, textStyle = MaterialTheme.typography.bodyMedium)
+              }
+              else -> Unit
+            }
+          }
+        }
       }
     }
   }
 }
+
+private fun workLabel(kind: ToolKind): Int =
+  when (kind) {
+    ToolKind.Read -> R.plurals.work_read
+    ToolKind.Ran -> R.plurals.work_ran
+    ToolKind.Edited -> R.plurals.work_edited
+    ToolKind.Searched -> R.plurals.work_searched
+    ToolKind.Other -> R.plurals.work_used
+  }
 
 @Composable
 private fun ToolCard(tool: ToolCall) {
@@ -1134,7 +1140,7 @@ private fun ToolCard(tool: ToolCall) {
           ToolStatus.Done -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Added))
           ToolStatus.Failed -> Box(Modifier.size(7.dp).clip(CircleShape).background(PiCodeColors.Danger))
         }
-        tool.durationMs?.let { Text("$it ms", color = PiCodeColors.Disabled, style = dev.picode.mobile.ui.theme.NumericTextStyle) }
+        tool.durationMs?.let { Text(durationText(it, Locale.getDefault()), color = PiCodeColors.Muted, style = dev.picode.mobile.ui.theme.NumericTextStyle) }
         if (expandable) PiIcon(if (expanded) PiGlyph.ChevronDown else PiGlyph.ChevronRight, PiCodeColors.Muted, 15.dp)
       }
     }
@@ -1181,31 +1187,11 @@ private fun ToolCard(tool: ToolCall) {
 // ---- connection, approval and provider notices ----
 
 @Composable
-private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
+private fun ConnectionBanner(link: LinkState, authed: Boolean, offline: Offline?) {
   val modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)
   when {
-    bridgeStopped -> GlassNotice(
-      text = stringResource(R.string.chat_bridge_stopped),
-      icon = PiGlyph.Warning,
-      container = PiCodeColors.DangerSoft,
-      content = PiCodeColors.Danger,
-      modifier = modifier,
-    )
     link is LinkState.Connected && authed -> Unit
-    link is LinkState.Failed && link.authRejected -> GlassNotice(
-      text = link.reason,
-      icon = PiGlyph.Warning,
-      container = PiCodeColors.DangerSoft,
-      content = PiCodeColors.Danger,
-      modifier = modifier,
-    )
-    link is LinkState.Failed -> GlassNotice(
-      text = stringResource(R.string.chat_offline),
-      icon = PiGlyph.Plug,
-      container = PiCodeColors.WarningSoft,
-      content = PiCodeColors.ThinkingText,
-      modifier = modifier,
-    )
+    offline != null -> OfflineNotice(offline, modifier)
     else -> GlassNotice(
       text = stringResource(R.string.status_connecting),
       icon = PiGlyph.Plug,
@@ -1214,116 +1200,6 @@ private fun ConnectionBanner(link: LinkState, authed: Boolean, bridgeStopped: Bo
       modifier = modifier,
     )
   }
-}
-
-@Composable
-private fun ApprovalPill(
-  label: String,
-  primary: Boolean,
-  container: Color = PiCodeColors.Primary,
-  content: Color = Color.White,
-  onClick: () -> Unit,
-) {
-  val shape = RoundedCornerShape(12.dp)
-  Box(
-    Modifier.clip(shape)
-      .background(if (primary) SolidColor(PiCodeColors.Primary) else SolidColor(PiCodeColors.Surface))
-      .border(1.dp, if (primary) PiCodeColors.Primary else PiCodeColors.Danger.copy(alpha = 0.45f), shape)
-      .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 11.dp),
-    contentAlignment = Alignment.Center,
-  ) { Text(label, color = content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold) }
-}
-
-@Composable
-private fun ApprovalDialog(approval: Approval, onAnswer: (String, Boolean?, String?, Boolean?) -> Unit) {
-  var text by remember(approval.id) { mutableStateOf("") }
-  val icon = when (approval.method) {
-    "confirm" -> PiGlyph.Shield
-    "select" -> PiGlyph.List
-    else -> PiGlyph.Pencil
-  }
-  AlertDialog(
-    onDismissRequest = { onAnswer(approval.id, null, null, true) },
-    shape = RoundedCornerShape(28.dp),
-    containerColor = PiCodeColors.Glass,
-    titleContentColor = PiCodeColors.Foreground,
-    textContentColor = PiCodeColors.Foreground,
-    title = {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PiIcon(icon, PiCodeColors.Accent, 22.dp)
-        Text(approval.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-      }
-    },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        approval.message?.takeIf { it.isNotBlank() }?.let { message ->
-          val insetShape = RoundedCornerShape(14.dp)
-          Text(
-            message,
-            style = CodeTextStyle,
-            color = PiCodeColors.Muted,
-            modifier = Modifier.fillMaxWidth().clip(insetShape).background(PiCodeColors.GlassField)
-              .border(1.dp, PiCodeColors.GlassBorder, insetShape).padding(12.dp),
-          )
-        }
-        if (approval.method == "select") {
-          approval.options.forEach { option ->
-            val optionShape = RoundedCornerShape(14.dp)
-            Row(
-              Modifier.fillMaxWidth().clip(optionShape).background(PiCodeColors.OverlaySurface)
-                .border(1.dp, PiCodeColors.GlassBorder, optionShape)
-                .clickable { onAnswer(approval.id, null, option, null) }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-              PiIcon(PiGlyph.ChevronRight, PiCodeColors.Accent, 18.dp)
-              Text(option, style = MaterialTheme.typography.bodyLarge)
-            }
-          }
-        }
-        if (approval.method == "input" || approval.method == "editor") {
-          OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-              focusedBorderColor = PiCodeColors.Accent,
-              unfocusedBorderColor = PiCodeColors.GlassBorderStrong,
-              focusedContainerColor = PiCodeColors.GlassField,
-              unfocusedContainerColor = PiCodeColors.GlassField,
-              cursorColor = PiCodeColors.Accent,
-              focusedTextColor = PiCodeColors.Foreground,
-              unfocusedTextColor = PiCodeColors.Foreground,
-            ),
-          )
-        }
-      }
-    },
-    confirmButton = {
-      when (approval.method) {
-        "confirm" -> ApprovalPill(stringResource(R.string.action_allow), primary = true) {
-          onAnswer(approval.id, true, null, null)
-        }
-        "input", "editor" -> ApprovalPill(stringResource(R.string.action_send), primary = true) {
-          onAnswer(approval.id, null, text, null)
-        }
-        else -> {}
-      }
-    },
-    dismissButton = {
-      val label = if (approval.method == "confirm") stringResource(R.string.action_deny) else stringResource(R.string.action_cancel)
-      ApprovalPill(
-        label = label,
-        primary = false,
-        container = PiCodeColors.Danger.copy(alpha = 0.16f),
-        content = PiCodeColors.Danger,
-      ) {
-        onAnswer(approval.id, if (approval.method == "confirm") false else null, null, if (approval.method == "confirm") null else true)
-      }
-    },
-  )
 }
 
 /** PiCode on the PC has no AI provider yet, so nothing can be sent. Say so before the person tries, and offer the way out. */

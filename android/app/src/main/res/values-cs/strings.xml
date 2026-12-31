@@ -401,7 +401,37 @@
     <string name="quick_tests">Spustit testy</string>
     <string name="chat_quick_paste">Vložit</string>
     <string name="chat_resend">Odeslat znovu</string>
-    <string name="chat_tool_group">%1$d akcí</string>
+    <string name="action_retry">Zkusit znovu</string>
+    <plurals name="work_read">
+        <item quantity="one">Přečten %1$d soubor</item>
+        <item quantity="few">Přečteny %1$d soubory</item>
+        <item quantity="many">Přečteno %1$d souboru</item>
+        <item quantity="other">Přečteno %1$d souborů</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="one">Spuštěn %1$d příkaz</item>
+        <item quantity="few">Spuštěny %1$d příkazy</item>
+        <item quantity="many">Spuštěno %1$d příkazu</item>
+        <item quantity="other">Spuštěno %1$d příkazů</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="one">Upraven %1$d soubor</item>
+        <item quantity="few">Upraveny %1$d soubory</item>
+        <item quantity="many">Upraveno %1$d souboru</item>
+        <item quantity="other">Upraveno %1$d souborů</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="one">%1$d hledání</item>
+        <item quantity="few">%1$d hledání</item>
+        <item quantity="many">%1$d hledání</item>
+        <item quantity="other">%1$d hledání</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="one">Použit %1$d nástroj</item>
+        <item quantity="few">Použity %1$d nástroje</item>
+        <item quantity="many">Použito %1$d nástroje</item>
+        <item quantity="other">Použito %1$d nástrojů</item>
+    </plurals>
     <string name="perf_thresholds">Normál do 70 % · upozornění 70–89 % · kritické 90 %+</string>
     <string name="perf_chart_note">Nejnovější měření uložená v telefonu, na škále 0–100 %.</string>
     <string name="settings_latency">Latence</string>

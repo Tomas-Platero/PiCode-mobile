@@ -386,7 +386,22 @@
     <string name="quick_tests">테스트 실행</string>
     <string name="chat_quick_paste">붙여넣기</string>
     <string name="chat_resend">다시 보내기</string>
-    <string name="chat_tool_group">%1$d개 작업</string>
+    <string name="action_retry">다시 시도</string>
+    <plurals name="work_read">
+        <item quantity="other">파일 %1$d개 읽음</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="other">명령 %1$d개 실행</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="other">파일 %1$d개 수정</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="other">%1$d번 검색</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="other">도구 %1$d개 사용</item>
+    </plurals>
     <string name="perf_thresholds">70% 미만 정상 · 70–89% 주의 · 90% 이상 심각</string>
     <string name="perf_chart_note">휴대폰에 저장된 최근 측정값(0–100% 눈금).</string>
     <string name="settings_latency">지연 시간</string>

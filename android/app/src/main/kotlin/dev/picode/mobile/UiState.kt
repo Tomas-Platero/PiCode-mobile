@@ -27,6 +27,8 @@ data class UiState(
   val pairing: Boolean = false,
   val link: LinkState = LinkState.Disconnected,
   val authed: Boolean = false,
+  /** The PC could not be reached; stays true through the retries until it accepts this phone again. */
+  val linkLost: Boolean = false,
   /** The bridge announced a deliberate shutdown; cleared when we are connected again. */
   val bridgeStopped: Boolean = false,
   /** Round trip of the last session list request, in ms; null until measured. */

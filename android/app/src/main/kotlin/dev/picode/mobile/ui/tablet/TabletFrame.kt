@@ -123,7 +123,7 @@ private fun TabletRail(vm: AppViewModel, ui: UiState, collapsed: Boolean, onTogg
         val connected = ui.link is LinkState.Connected && ui.authed && !ui.bridgeStopped
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (connected) PiCodeColors.Added else PiCodeColors.Warning))
         Text(
-          stringResource(if (connected) R.string.conn_connected else R.string.status_connecting),
+          stringResource(if (connected) R.string.conn_connected else if (ui.linkLost) R.string.conn_offline else R.string.status_connecting),
           color = PiCodeColors.Muted,
           style = MaterialTheme.typography.labelSmall,
           maxLines = 1,

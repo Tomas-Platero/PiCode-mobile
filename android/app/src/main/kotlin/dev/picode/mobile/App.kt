@@ -9,6 +9,7 @@ import dev.picode.mobile.ui.components.LocalPlayfulAnimations
 import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.ui.settings.LinkKind
 import dev.picode.mobile.ui.settings.SettingsScreen
+import dev.picode.mobile.ui.components.Offline
 import dev.picode.mobile.ui.theme.PiCodeTheme
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -136,6 +137,11 @@ private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
 
 @Composable
 private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
+  val offline = Offline(
+    retrying = ui.link is LinkState.Connecting || ui.link is LinkState.Connected,
+    stopped = ui.bridgeStopped,
+    onRetry = vm::retryConnection,
+  ).takeIf { ui.linkLost }
   when {
     ui.showWhatsNew -> WhatsNewScreen(version = ui.appVersion, onClose = vm::dismissWhatsNew)
     ui.bridge != null && ui.showPair -> {
@@ -173,7 +179,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         error = ui.error,
         link = ui.link,
         authed = ui.authed,
-        bridgeStopped = ui.bridgeStopped,
+        offline = offline,
         controls = ui.controls,
         planMode = session?.planMode == true,
         onTogglePlan = vm::togglePlanMode,
@@ -267,6 +273,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       MemoryScreen(
         state = ui.memory,
         authed = ui.authed,
+        offline = offline,
         onBack = vm::hideMemory,
         onRefresh = vm::refreshMemory,
         onProject = vm::chooseMemoryProject,
@@ -275,11 +282,12 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onCloseDetail = vm::closeMemory,
       )
     ui.bridge != null && ui.showPerformance ->
-      PerformanceScreen(state = ui.performance, onBack = vm::hidePerformance, onFilter = vm::filterProcesses, onSort = vm::sortProcesses)
+      PerformanceScreen(state = ui.performance, authed = ui.authed, offline = offline, onBack = vm::hidePerformance, onFilter = vm::filterProcesses, onSort = vm::sortProcesses)
     ui.bridge != null && ui.showArtifacts ->
       ArtifactsScreen(
         state = ui.artifacts,
         authed = ui.authed,
+        offline = offline,
         onBack = vm::hideArtifacts,
         onFilter = vm::filterArtifacts,
         onOpen = { vm.openArtifact(it) },
@@ -296,7 +304,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       SessionsScreen(
         link = ui.link,
         authed = ui.authed,
-        bridgeStopped = ui.bridgeStopped,
+        offline = offline,
         sessions = ui.sessions,
         history = ui.history,
         error = ui.error,

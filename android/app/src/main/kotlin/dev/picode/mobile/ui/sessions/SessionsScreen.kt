@@ -65,6 +65,10 @@ import dev.picode.mobile.protocol.SessionOwner
 import dev.picode.mobile.ui.components.rememberMotionAllowed
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.NumericTextStyle
+import dev.picode.mobile.ui.components.Offline
+import dev.picode.mobile.ui.components.OfflineNotice
+import dev.picode.mobile.ui.components.OfflineState
+import androidx.compose.ui.draw.alpha
 import dev.picode.mobile.ui.theme.PiCodeColors
 import kotlin.math.PI
 import kotlin.math.sin
@@ -75,7 +79,8 @@ import kotlinx.coroutines.delay
 fun SessionsScreen(
   link: LinkState,
   authed: Boolean,
-  bridgeStopped: Boolean,
+  /** Set while the PC cannot be reached; the lists then show what it last said. */
+  offline: Offline?,
   sessions: List<SessionInfo>,
   history: List<HistoryItem>,
   error: String?,
@@ -125,12 +130,20 @@ fun SessionsScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
         Text(stringResource(R.string.nav_sessions), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = PiCodeColors.Foreground)
-        ConnectionLine(link, authed, bridgeStopped)
+        if (offline == null) ConnectionLine(link, authed)
       }
       PiScene(Scene.Wave, 62.dp)
     }
 
-    if (error != null) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    val empty = sessions.isEmpty() && history.isEmpty()
+    if (offline != null) {
+      if (empty) {
+        OfflineState(offline, Scene.Wave)
+        return@Column
+      }
+      OfflineNotice(offline, Modifier.padding(top = 10.dp))
+    }
+    if (error != null && (offline == null || error != "Not connected.")) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     SessionSearchField(query, onQuery = { query = it })
     Row(
@@ -146,17 +159,17 @@ fun SessionsScreen(
       Chip(stringResource(R.string.sessions_filter_idle), activeFilter == "idle") { activeFilter = "idle" }
     }
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp).alpha(if (offline != null) 0.5f else 1f)) {
       PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
           refreshing = true
-          onRefresh()
+          if (offline != null) offline.onRetry() else onRefresh()
         },
         modifier = Modifier.fillMaxSize(),
       ) {
         val noMatches = authed && (sessions.isNotEmpty() || history.isNotEmpty()) && filteredSessions.isEmpty() && filteredHistory.isEmpty()
-        if (sessions.isEmpty() && history.isEmpty()) {
+        if (empty) {
           SceneState(Scene.Wave, if (authed) stringResource(R.string.sessions_empty) else stringResource(R.string.status_connecting))
         } else if (noMatches) {
           SceneState(Scene.Wave, stringResource(R.string.sessions_no_match))
@@ -165,7 +178,7 @@ fun SessionsScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
           ) {
-            items(filteredSessions, key = { it.sessionId }) { SessionRow(it, onClick = { onOpen(it.sessionId) }) }
+            items(filteredSessions, key = { it.sessionId }) { SessionRow(it, onClick = { if (authed) onOpen(it.sessionId) }) }
             if (filteredHistory.isNotEmpty()) {
               item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
               items(filteredHistory, key = { "h:" + it.id }) { HistoryRow(it, onClick = { onResume(it) }, enabled = authed) }
@@ -176,7 +189,7 @@ fun SessionsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
           ) {
-            items(filteredSessions, key = { it.sessionId }) { SessionCard(it, onClick = { onOpen(it.sessionId) }) }
+            items(filteredSessions, key = { it.sessionId }) { SessionCard(it, onClick = { if (authed) onOpen(it.sessionId) }) }
             if (filteredHistory.isNotEmpty()) {
               item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
               items(filteredHistory, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
@@ -240,10 +253,9 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ConnectionLine(link: LinkState, authed: Boolean, bridgeStopped: Boolean) {
+private fun ConnectionLine(link: LinkState, authed: Boolean) {
   val (color, label) =
     when {
-      bridgeStopped -> PiCodeColors.Danger to stringResource(R.string.conn_stopped)
       link is LinkState.Connected && authed -> PiCodeColors.Added to stringResource(R.string.conn_connected)
       link is LinkState.Connected || link is LinkState.Connecting -> PiCodeColors.Accent to stringResource(R.string.conn_connecting)
       link is LinkState.Failed -> PiCodeColors.Danger to stringResource(R.string.conn_offline)
