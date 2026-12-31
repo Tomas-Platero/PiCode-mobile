@@ -101,6 +101,8 @@ data class UiState(
   val issuePrompt: dev.picode.mobile.connectors.IssuePrompt? = null,
   val performance: dev.picode.mobile.performance.PerformanceState = dev.picode.mobile.performance.PerformanceState(),
   val currentSession: String? = null,
+  /** Questions of running chats that are not open, by session. The open chat keeps its own in [chat]. */
+  val waiting: Map<String, dev.picode.mobile.chat.Approval> = emptyMap(),
   val chat: ChatState = ChatState(),
   /** Images and documents waiting to be sent with the next prompt. */
   val attachments: List<PendingAttachment> = emptyList(),

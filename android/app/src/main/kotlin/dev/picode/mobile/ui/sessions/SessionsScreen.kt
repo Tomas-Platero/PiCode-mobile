@@ -105,6 +105,8 @@ fun SessionsScreen(
   style: SessionStyle = SessionStyle.Cards,
   pins: Set<String> = emptySet(),
   transcripts: Map<String, String> = emptyMap(),
+  /** Chats with a question for the person. */
+  waiting: Set<String> = emptySet(),
 ) {
   var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
   var refreshing by remember { mutableStateOf(false) }
@@ -116,8 +118,8 @@ fun SessionsScreen(
     }
   }
 
-  val ordered = remember(sessions) {
-    sessions.sortedWith(compareByDescending<SessionInfo> { it.running && !it.exited }.thenByDescending { it.lastActivity })
+  val ordered = remember(sessions, waiting) {
+    sessions.sortedWith(compareByDescending<SessionInfo> { it.sessionId in waiting }.thenByDescending { it.running && !it.exited }.thenByDescending { it.lastActivity })
   }
   val repoOptions = remember(ordered, history) {
     (ordered.map { repoOf(it.cwd) } + history.map { repoOf(it.cwd) }).filter { it.isNotBlank() }.distinct().take(4)
@@ -216,14 +218,14 @@ fun SessionsScreen(
           SessionSectionsList(
             sections,
             spacing = 4.dp,
-            session = { SessionRow(it, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
+            session = { SessionRow(it, waiting = it.sessionId in waiting, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
             stored = { HistoryRow(it, onClick = { onResume(it) }, onLongClick = { actionsFor = it.id }, enabled = authed) },
           )
         } else {
           SessionSectionsList(
             sections,
             spacing = 8.dp,
-            session = { SessionCard(it, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
+            session = { SessionCard(it, waiting = it.sessionId in waiting, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
             stored = { HistoryCard(it, onClick = { onResume(it) }, onLongClick = { actionsFor = it.id }, enabled = authed) },
           )
         }
@@ -387,7 +389,7 @@ private fun ExpandableTitle(
 }
 
 @Composable
-private fun SessionCard(session: SessionInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun SessionCard(session: SessionInfo, waiting: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
   val working = session.running && !session.exited
   var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
   val shape = RoundedCornerShape(14.dp)
@@ -408,13 +410,13 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit, onLongClick: 
       Text("·", color = PiCodeColors.Disabled, style = MaterialTheme.typography.labelMedium)
       Text(session.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
-    SessionStatusRow(session, working, modifier = Modifier.padding(start = 16.dp))
+    SessionStatusRow(session, working, waiting, modifier = Modifier.padding(start = 16.dp))
   }
 }
 
 /** Compact row variant for the "List" sessions layout. */
 @Composable
-private fun SessionRow(session: SessionInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun SessionRow(session: SessionInfo, waiting: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
   val working = session.running && !session.exited
   var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
   val shape = RoundedCornerShape(12.dp)
@@ -446,13 +448,13 @@ private fun SessionRow(session: SessionInfo, onClick: () -> Unit, onLongClick: (
         Text(repoOf(session.cwd).ifBlank { folderName(session.cwd) }, color = PiCodeColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
         Text(session.cwd, style = NumericTextStyle, color = PiCodeColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
       }
-      SessionStatusRow(session, working)
+      SessionStatusRow(session, working, waiting)
     }
   }
 }
 
 @Composable
-private fun SessionStatusRow(session: SessionInfo, working: Boolean, modifier: Modifier = Modifier) {
+private fun SessionStatusRow(session: SessionInfo, working: Boolean, waiting: Boolean, modifier: Modifier = Modifier) {
   val status =
     when {
       session.exited -> stringResource(R.string.session_ended)
@@ -461,7 +463,16 @@ private fun SessionStatusRow(session: SessionInfo, working: Boolean, modifier: M
     }
   val time = session.lastActivity.takeIf { it > 0L }?.let { relativeTime(it) }
   Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    if (working) {
+    if (waiting) {
+      Row(
+        Modifier.clip(RoundedCornerShape(50)).background(PiCodeColors.WarningSoft).padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+      ) {
+        PiIcon(PiGlyph.Bell, PiCodeColors.ThinkingText, 12.dp)
+        Text(stringResource(R.string.session_waiting), color = PiCodeColors.ThinkingText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+      }
+    } else if (working) {
       Row(
         Modifier.clip(RoundedCornerShape(50)).background(PiCodeColors.Accent.copy(alpha = 0.14f))
           .padding(horizontal = 8.dp, vertical = 3.dp),
