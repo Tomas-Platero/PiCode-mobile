@@ -1,5 +1,6 @@
 package dev.picode.mobile.ui.chat
 
+import dev.picode.mobile.chat.SessionStats
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
 import androidx.compose.ui.res.pluralStringResource
@@ -164,13 +165,21 @@ fun ChatScreen(
   /** Set while the PC cannot be reached. */
   offline: Offline? = null,
   onNewSession: () -> Unit,
-  onSend: (String) -> Unit,
+  /** [later]: while the agent works, wait until it finishes. */
+  onSend: (text: String, later: Boolean) -> Unit,
   onAbort: () -> Unit,
   onApproval: (id: String, confirmed: Boolean?, value: String?, cancelled: Boolean?) -> Unit,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
   /** Model and reasoning controls; null hides them (the onboarding demo has no live session). */
   controls: Controls? = null,
+  /** The session behind the title; null leaves the title as plain text. */
+  details: SessionDetails? = null,
+  stats: SessionStats? = null,
+  onRename: (String) -> Unit = {},
+  onTogglePin: () -> Unit = {},
+  /** Brings the messages the agent has not read yet back to the composer. */
+  onTakeBackQueued: () -> Unit = {},
   planMode: Boolean = false,
   onTogglePlan: () -> Unit = {},
   attachments: List<PendingAttachment> = emptyList(),
@@ -235,6 +244,8 @@ fun ChatScreen(
     onDraftChanged(text)
   }
   var showSchedule by rememberSaveable { mutableStateOf(false) }
+  var showDetails by rememberSaveable { mutableStateOf(false) }
+  var sendLater by rememberSaveable { mutableStateOf(false) }
   val context = LocalContext.current
   val listState = rememberLazyListState()
   val scope = rememberCoroutineScope()
@@ -379,6 +390,8 @@ fun ChatScreen(
         offline = offline,
         planMode = planMode,
         mood = mood,
+        percent = stats?.percent,
+        onOpenDetails = if (details == null) null else { { showDetails = true } },
         onBack = onBack,
       )
 
@@ -393,7 +406,7 @@ fun ChatScreen(
           state.items.isEmpty() && state.loadingHistory -> LoadingSkeleton()
           state.items.isEmpty() -> EmptyState(
             enabled = authed && !state.ended && controls?.noProvider != true,
-            onPick = onSend,
+            onPick = { onSend(it, false) },
           )
           else -> LazyColumn(
             state = listState,
@@ -408,7 +421,7 @@ fun ChatScreen(
                   row.item,
                   isLast = row.item.key == lastAssistantKey,
                   promptOf = { promptBefore(state.items, it) },
-                  onResend = { text -> if (text.isNotBlank()) { onSend(text); follow = true } },
+                  onResend = { text -> if (text.isNotBlank()) { onSend(text, false); follow = true } },
                 )
                 is DisplayRow.Tools -> WorkCard(row.tools)
                 is DisplayRow.Work -> WorkCard(row.items)
@@ -499,7 +512,12 @@ fun ChatScreen(
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp),
           )
         }
+        if (state.queued.isNotEmpty()) {
+          QueuedMessages(state.queued, enabled = authed, onTakeBack = onTakeBackQueued, modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp))
+        }
         ComposerDock(
+          sendLater = sendLater,
+          onSendLater = { sendLater = it },
           draft = draft,
           onDraft = setDraft,
           running = state.running,
@@ -528,8 +546,9 @@ fun ChatScreen(
           onSchedule = { showSchedule = true; onRefreshScheduled() },
           onVoice = toggleVoice,
           onSend = {
-            onSend(draft)
+            onSend(draft, sendLater)
             setDraft("")
+            sendLater = false
             follow = true
           },
           onAbort = onAbort,
@@ -538,6 +557,30 @@ fun ChatScreen(
     }
   }
 
+  if (showDetails && details != null) {
+    SessionDetailsSheet(
+      details = details,
+      stats = stats,
+      enabled = authed && !state.ended,
+      running = state.running,
+      model = controls?.takeIf { !it.noProvider && !state.ended }?.let { known ->
+        {
+          ControlsBar(
+            controls = known,
+            enabled = authed,
+            onOpenModels = onOpenModels,
+            onSetModel = onSetModel,
+            onSetThinking = onSetThinking,
+            onCompact = onCompact,
+          )
+        }
+      },
+      onRename = onRename,
+      onTogglePin = onTogglePin,
+      onCompact = { onCompact(); showDetails = false },
+      onDismiss = { showDetails = false },
+    )
+  }
   if (showSchedule) {
     ScheduleSheet(
       initialMessage = draft,
@@ -562,6 +605,27 @@ fun ChatScreen(
   state.taskDetail?.let { TaskDetailSheet(detail = it, onClose = onCloseTaskDetail) }
 }
 
+/** What was sent while the agent works and it has not read yet. */
+@Composable
+private fun QueuedMessages(messages: List<String>, enabled: Boolean, onTakeBack: () -> Unit, modifier: Modifier = Modifier) {
+  val shape = RoundedCornerShape(16.dp)
+  Row(
+    modifier.fillMaxWidth().clip(shape).background(PiCodeColors.GlassTranslucent).border(1.dp, PiCodeColors.GlassBorder, shape)
+      .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    PiIcon(PiGlyph.Clock, PiCodeColors.Accent, 16.dp)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(stringResource(R.string.queue_waiting), color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall)
+      messages.forEach { Text(it, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+    TextButton(onClick = onTakeBack, enabled = enabled) {
+      Text(stringResource(R.string.queue_take_back), color = if (enabled) PiCodeColors.Accent else PiCodeColors.Disabled)
+    }
+  }
+}
+
 // ---- header ----
 
 @Composable
@@ -573,6 +637,9 @@ private fun ChatHeader(
   offline: Offline?,
   planMode: Boolean,
   mood: dev.picode.mobile.chat.PiMood,
+  /** How full the context is, when pi says. */
+  percent: Int?,
+  onOpenDetails: (() -> Unit)?,
   onBack: () -> Unit,
 ) {
   val backLabel = stringResource(R.string.action_back)
@@ -589,14 +656,24 @@ private fun ChatHeader(
       contentAlignment = Alignment.Center,
     ) { PiIcon(PiGlyph.Back, PiCodeColors.Foreground, 20.dp) }
 
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-      Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
+    val detailsLabel = stringResource(R.string.session_details)
+    Column(
+      Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+        .then(if (onOpenDetails == null) Modifier else Modifier.clickable(onClickLabel = detailsLabel, onClick = onOpenDetails))
+        .padding(vertical = 4.dp),
+      verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+          title,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false),
+        )
+        if (onOpenDetails != null) PiIcon(PiGlyph.ChevronDown, PiCodeColors.Muted, 13.dp)
+      }
       val statusLabel =
         when {
           offline?.stopped == true -> stringResource(R.string.conn_stopped)
@@ -613,6 +690,17 @@ private fun ChatHeader(
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
         Text(statusLabel, color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (percent != null) {
+          val contextLabel = stringResource(R.string.context_title)
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(start = 4.dp).semantics(mergeDescendants = true) { contentDescription = contextLabel },
+          ) {
+            ContextRing(percent)
+            Text("$percent %", color = PiCodeColors.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+          }
+        }
         if (planMode) {
           val badgeShape = RoundedCornerShape(50)
           Text(

@@ -133,6 +133,9 @@ fun GlassNotice(
  */
 @Composable
 fun ComposerDock(
+  /** While the agent works: hold the message until it finishes instead of passing it on now. */
+  sendLater: Boolean,
+  onSendLater: (Boolean) -> Unit,
   draft: String,
   onDraft: (String) -> Unit,
   running: Boolean,
@@ -227,6 +230,12 @@ fun ComposerDock(
         onStop = onAbort,
         modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp),
       )
+    }
+    if (running && canSend) {
+      Row(Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ChoicePill(stringResource(R.string.queue_now), selected = !sendLater) { onSendLater(false) }
+        ChoicePill(stringResource(R.string.queue_later), selected = sendLater) { onSendLater(true) }
+      }
     }
     if (attachments.isNotEmpty()) {
       PendingAttachmentsRow(attachments, onRemoveAttachment, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
@@ -326,7 +335,8 @@ fun ComposerDock(
         )
       }
       SendStopButton(
-        running = running,
+        // With something written the button sends it; Stop stays in the row above.
+        running = running && !(canSend && inputEnabled),
         canSend = canSend && inputEnabled,
         onSend = onSend,
         onAbort = onAbort,

@@ -57,6 +57,9 @@ enum class PiGlyph {
   External,
   Cards,
   Chat,
+  Pin,
+  Camera,
+  Lock,
 }
 
 @Composable
@@ -365,6 +368,28 @@ private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
       box(3f, 4.5f, 18f, 12f, 2.2f)
       line(12f, 16.5f, 12f, 20f)
       line(8.5f, 20f, 15.5f, 20f)
+    }
+    PiGlyph.Pin -> {
+      path {
+        moveTo(8.5f * u, 4f * u); lineTo(15.5f * u, 4f * u); lineTo(14.6f * u, 10f * u)
+        lineTo(17.5f * u, 14f * u); lineTo(6.5f * u, 14f * u); lineTo(9.4f * u, 10f * u); close()
+      }
+      line(12f, 14f, 12f, 20f)
+    }
+    PiGlyph.Camera -> {
+      path {
+        moveTo(8.5f * u, 7f * u); lineTo(10f * u, 4.5f * u); lineTo(14f * u, 4.5f * u); lineTo(15.5f * u, 7f * u)
+      }
+      box(3f, 7f, 18f, 12.5f, 2.5f)
+      ring(12f, 13f, 3.4f)
+    }
+    PiGlyph.Lock -> {
+      box(5f, 10.5f, 14f, 10f, 2.5f)
+      path {
+        moveTo(8f * u, 10.5f * u); lineTo(8f * u, 7.5f * u)
+        cubicTo(8f * u, 2.2f * u, 16f * u, 2.2f * u, 16f * u, 7.5f * u); lineTo(16f * u, 10.5f * u)
+      }
+      dot(12f, 15.5f)
     }
     PiGlyph.Chat -> {
       path {

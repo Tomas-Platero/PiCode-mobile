@@ -1,5 +1,9 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.chat.sessionStats
+import dev.picode.mobile.sessions.Rename
+import dev.picode.mobile.sessions.stillNeeded
+import dev.picode.mobile.sessions.withRenames
 import dev.picode.mobile.artifacts.friendlyError
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
@@ -34,7 +38,10 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         memory = memory.copy(error = null),
         error = error.takeUnless { currentSession == null && it == "Not connected." },
       )
-    is ServerMessage.Sessions -> copy(sessions = message.sessions)
+    is ServerMessage.Sessions -> {
+      val needed = renames.stillNeeded(message.sessions)
+      copy(sessions = message.sessions.withRenames(needed), renames = needed)
+    }
     is ServerMessage.SessionCreated ->
       copy(
         sessions = sessions.filterNot { it.sessionId == message.session.sessionId } + message.session,
@@ -47,6 +54,8 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         workspacesLoaded = false,
         openingWorkspaceId = null,
         resumeRequested = false,
+        transcripts = resumeId?.let { transcripts + (message.session.sessionId to it) } ?: transcripts,
+        resumeId = null,
         workspaceNotice = false,
       ).clearSessionExtras()
     is ServerMessage.HostActionResult -> {
@@ -84,12 +93,18 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         voiceNotice = if (voiceOn) voiceNotice else null,
       )
     }
-    is ServerMessage.SessionUpdated ->
-      copy(sessions = if (sessions.any { it.sessionId == message.session.sessionId }) {
-        sessions.map { if (it.sessionId == message.session.sessionId) message.session else it }
-      } else {
-        sessions + message.session
-      })
+    is ServerMessage.SessionUpdated -> {
+      val needed = renames.stillNeeded(listOf(message.session))
+      val session = listOf(message.session).withRenames(needed).single()
+      copy(
+        renames = needed,
+        sessions = if (sessions.any { it.sessionId == session.sessionId }) {
+          sessions.map { if (it.sessionId == session.sessionId) session else it }
+        } else {
+          sessions + session
+        },
+      )
+    }
     is ServerMessage.SessionClosed -> {
       val wasOpen = currentSession == message.sessionId
       val closed = copy(
@@ -185,7 +200,12 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       val data = response["data"] as? JsonObject
       val ok = (response["success"] as? JsonPrimitive)?.booleanOrNull != false
       val id = message.id
-      if (id == null || message.sessionId != currentSession) {
+      val stored = if (ok && id == "state:${message.sessionId}") data?.str("sessionId") else null
+      if (stored != null && transcripts[message.sessionId] != stored) {
+        copy(transcripts = transcripts + (message.sessionId to stored)).applyServer(message)
+      } else if (id == "rename:${message.sessionId}") {
+        if (ok) this else renameRefused(message.sessionId, responseError(response))
+      } else if (id == null || message.sessionId != currentSession) {
         this
       } else if (!ok) {
         val error = responseError(response)
@@ -193,7 +213,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           "history:${message.sessionId}" -> copy(chat = chat.copy(loadingHistory = false))
           "enhance:${message.sessionId}" -> copy(enhancePending = false, error = error)
           issuePrompt?.requestId -> issuePromptFailed(issuePrompt!!, error)
-          "plan:${message.sessionId}" -> copy(error = error)
+          "plan:${message.sessionId}", "steer:${message.sessionId}", "unqueue:${message.sessionId}" -> copy(error = error)
           "model:${message.sessionId}" -> copy(error = modelErrorMessage(error) ?: error)
           "schedule:list:${message.sessionId}" -> copy(scheduled = scheduled.copy(loading = false, error = error))
           "schedule:add:${message.sessionId}" -> copy(scheduled = scheduled.copy(adding = false, error = error))
@@ -201,15 +221,27 @@ fun UiState.applyServer(message: ServerMessage): UiState =
           else -> this
         }
       } else {
-        val stored = data?.get("messages") as? JsonArray
+        val messages = data?.get("messages") as? JsonArray
         when {
-          id == "history:${message.sessionId}" && stored != null -> copy(chat = chat.replaceWithHistory(stored))
+          id == "history:${message.sessionId}" && messages != null -> copy(chat = chat.replaceWithHistory(messages))
           id == issuePrompt?.requestId -> copy(issuePrompt = null)
           data == null -> this
           id == "state:${message.sessionId}" -> {
             val next = controls.withState(data)
             // Once a model shows up, the "connect a provider" hint has done its job.
             copy(controls = next, providerHint = if (next.noProvider) providerHint else null)
+          }
+          id == "stats:${message.sessionId}" -> copy(stats = sessionStats(data))
+          id == "unqueue:${message.sessionId}" -> {
+            val waiting = listOf("steering", "followUp").flatMap { key ->
+              (data[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            }
+            copy(
+              chat = chat.copy(queued = emptyList()),
+              enhancedDraft = if (waiting.isEmpty()) enhancedDraft
+              else (listOfNotNull(takeBackOnto) + waiting).filter { it.isNotBlank() }.joinToString("\n\n"),
+              takeBackOnto = null,
+            )
           }
           id == "models:${message.sessionId}" -> copy(controls = controls.withModels(data))
           id == "levels:${message.sessionId}" -> copy(controls = controls.withLevels(data))
@@ -268,6 +300,26 @@ fun UiState.withLink(link: LinkState): UiState {
 }
 
 /** Nothing was sent: the text, the issues and the files go back to the composer. */
+/** Shows the new name at once; the PC may take a while to send it, or never do. */
+fun UiState.renamed(sessionId: String, name: String): UiState {
+  val session = sessions.firstOrNull { it.sessionId == sessionId } ?: return this
+  val earlier = renames[sessionId]
+  val from = if (earlier != null) earlier.from else session.name
+  return copy(
+    renames = renames + (sessionId to Rename(from, name)),
+    sessions = sessions.map { if (it.sessionId == sessionId) it.copy(name = name) else it },
+  )
+}
+
+private fun UiState.renameRefused(sessionId: String, reason: String): UiState {
+  val rename = renames[sessionId] ?: return copy(error = reason)
+  return copy(
+    renames = renames - sessionId,
+    sessions = sessions.map { if (it.sessionId == sessionId) it.copy(name = rename.from) else it },
+    error = reason,
+  )
+}
+
 private fun UiState.issuePromptFailed(prompt: IssuePrompt, reason: String): UiState =
   copy(issuePrompt = null, enhancedDraft = prompt.text, attachedIssues = prompt.issues, attachments = prompt.attachments, error = reason)
 

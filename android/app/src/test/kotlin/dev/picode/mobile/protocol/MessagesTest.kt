@@ -334,4 +334,13 @@ class MessagesTest {
       parseServerMessage("""{"type":"transcript","id":"transcribe:1","text":"Hi"}"""),
     )
   }
+
+  @Test
+  fun aPromptSentWhileTheAgentWorksSaysWhenItShouldArrive() {
+    fun behavior(busy: WhileBusy?) =
+      Json.parseToJsonElement(ClientMessages.prompt("s1", "hi", whileBusy = busy)).jsonObject["command"]!!.jsonObject["streamingBehavior"]?.jsonPrimitive?.content
+    assertEquals(null, behavior(null))
+    assertEquals("steer", behavior(WhileBusy.Now))
+    assertEquals("followUp", behavior(WhileBusy.Later))
+  }
 }

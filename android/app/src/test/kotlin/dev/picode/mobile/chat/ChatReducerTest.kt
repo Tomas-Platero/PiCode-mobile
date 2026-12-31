@@ -349,4 +349,12 @@ class ChatReducerTest {
     ).items.single() as ToolCall
     assertEquals(listOf(ChatImage("DDDD", "image/webp")), tool.images)
   }
+
+  @Test
+  fun messagesSentWhileItWorksWaitUntilTheAgentPicksThemUp() {
+    val waiting = replay(listOf(event("""{"type":"agent_start"}"""), event("""{"type":"queue_update","steering":["look here"],"followUp":["then test"]}""")))
+    assertEquals(listOf("look here", "then test"), waiting.queued)
+    assertTrue(replay(listOf(event("""{"type":"queue_update","steering":[],"followUp":[]}""")), waiting).queued.isEmpty())
+    assertTrue(replay(listOf(event("""{"type":"bridge_session_exit","code":0}""")), waiting).queued.isEmpty())
+  }
 }

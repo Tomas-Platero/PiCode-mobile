@@ -171,6 +171,10 @@ export function startBridgeServer(options: BridgeServerOptions): Promise<BridgeS
           const type = String(message.command.type);
           if (!ALLOWED_PI_COMMANDS.has(type)) throw new Error(`command not allowed: ${type}`);
           const response = await session.proc.request(message.command);
+          // pi does not announce its new name, so the other devices learn it from here.
+          if (type === "set_session_name" && response.success === true && typeof message.command.name === "string") {
+            session.name = message.command.name;
+          }
           send({ type: "response", sessionId: session.id, id: message.id, response });
           break;
         }

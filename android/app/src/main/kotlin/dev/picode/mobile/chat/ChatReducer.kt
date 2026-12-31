@@ -41,6 +41,7 @@ private fun ChatState.reduce(event: JsonObject): ChatState =
     "tool_execution_end" -> onToolEnd(event)
 
     "extension_ui_request" -> onUiRequest(event)
+    "queue_update" -> copy(queued = event.texts("steering") + event.texts("followUp"))
     // extension_error: a plug-in failing on the PC is for whoever sits at the PC, not for the chat on the phone.
     "compaction_start" -> withNotice("Compacting context…", NoticeLevel.Info)
     "auto_retry_start" -> withNotice("Retrying…", NoticeLevel.Warning)
@@ -56,6 +57,7 @@ private fun ChatState.onExit(code: Long?): ChatState {
   return state.copy(
     running = false,
     approval = null,
+    queued = emptyList(),
     ended = true,
     loadingHistory = false,
     items = state.items.map(::stopStreaming) + Notice(key, text, if (clean) NoticeLevel.Info else NoticeLevel.Error),
@@ -78,7 +80,10 @@ fun ChatState.withHistory(messages: JsonArray): ChatState =
  */
 fun ChatState.replaceWithHistory(messages: JsonArray): ChatState =
   if (running) copy(loadingHistory = false)
-  else ChatState().withHistory(messages).copy(lastSeq = lastSeq, approval = approval, ended = ended, tasks = tasks)
+  else ChatState().withHistory(messages).copy(lastSeq = lastSeq, approval = approval, ended = ended, tasks = tasks, queued = queued)
+
+private fun JsonObject.texts(key: String): List<String> =
+  (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
 
 /** The phone was away longer than the bridge keeps history: say so rather than pretend the chat is complete. */
 fun ChatState.withGapNotice(): ChatState = withNotice("You missed some earlier activity while this phone was away.", NoticeLevel.Warning)

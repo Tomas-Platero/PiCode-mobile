@@ -42,6 +42,16 @@ data class UiState(
   val history: List<HistoryItem> = emptyList(),
   /** Model and reasoning effort of the open session. */
   val controls: Controls = Controls(),
+  /** How full the open session's context is; null until pi says, and for chats PiCode holds on the PC. */
+  val stats: dev.picode.mobile.chat.SessionStats? = null,
+  /** Names given here that the PC has not sent back yet. */
+  val renames: Map<String, dev.picode.mobile.sessions.Rename> = emptyMap(),
+  /** Ids of pinned chats, running or stored. */
+  val pins: Set<String> = emptySet(),
+  /** Which stored conversation each running chat writes. */
+  val transcripts: Map<String, String> = emptyMap(),
+  /** What was typed when the waiting messages were asked back; they are added after it. */
+  val takeBackOnto: String? = null,
   val pickingFolder: Boolean = false,
   /** The "new session" chooser is on screen: current and recent workspaces/projects plus a folder browser. */
   val showNewSession: Boolean = false,
@@ -51,6 +61,8 @@ data class UiState(
   val openingWorkspaceId: String? = null,
   /** The next created session is a reopened stored conversation. */
   val resumeRequested: Boolean = false,
+  /** The stored conversation being reopened. */
+  val resumeId: String? = null,
   /** What the PC answered when the phone asked it to open provider settings; cleared on the next session. */
   val providerHint: ProviderHint? = null,
   /** What the folder picker is showing; null until the bridge answers. */
@@ -118,6 +130,8 @@ data class UiState(
 
 /** Chat-only state that must not survive switching sessions. */
 fun UiState.clearSessionExtras(): UiState = copy(
+  stats = null,
+  takeBackOnto = null,
   attachments = emptyList(),
   attachedIssues = emptyList(),
   issuePicker = null,
