@@ -160,6 +160,7 @@ fun ComposerDock(
   voiceListening: Boolean,
   voiceTranscribing: Boolean = false,
   onPickImage: () -> Unit,
+  onTakePhoto: () -> Unit,
   onPickFile: () -> Unit,
   onEnhance: () -> Unit,
   onSchedule: () -> Unit,
@@ -273,6 +274,10 @@ fun ComposerDock(
           ) {
             toolsOpen = false
             onTogglePlan()
+          }
+          ComposerMenuItem(PiGlyph.Camera, stringResource(R.string.chat_take_photo), enabled = inputEnabled) {
+            toolsOpen = false
+            onTakePhoto()
           }
           ComposerMenuItem(PiGlyph.Image, stringResource(R.string.chat_attach_image), enabled = inputEnabled) {
             toolsOpen = false

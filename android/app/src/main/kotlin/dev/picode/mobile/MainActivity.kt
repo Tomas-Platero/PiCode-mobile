@@ -1,5 +1,6 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.share.sharedFrom
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun follow(intent: Intent) {
+    sharedFrom(intent, this)?.let { (text, uris) -> vm.receiveShared(text, uris) }
     LaunchRequest.of(intent.action, intent.getStringExtra(LaunchRequest.EXTRA_SESSION))?.let(vm::launch)
   }
 

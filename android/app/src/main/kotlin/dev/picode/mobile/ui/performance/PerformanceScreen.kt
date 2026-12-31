@@ -72,7 +72,7 @@ fun PerformanceScreen(
   modifier: Modifier = Modifier,
 ) {
   BackHandler(onBack = onBack)
-  Column(modifier.fillMaxWidth().fillMaxHeight().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxWidth().fillMaxHeight().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
         Text(stringResource(R.string.nav_performance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)

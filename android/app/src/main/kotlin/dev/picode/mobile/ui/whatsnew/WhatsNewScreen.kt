@@ -40,7 +40,7 @@ import dev.picode.mobile.update.WhatsNewItem
 fun WhatsNewScreen(version: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
   BackHandler(onBack = onClose)
   val entry = ReleaseHighlights.forVersion(version)
-  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.weight(1f)) {
         Text(

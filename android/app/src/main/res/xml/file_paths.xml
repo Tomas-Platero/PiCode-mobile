@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the artifacts the person chose to open or share elsewhere; nothing else of the app is reachable. -->
+<!-- The artifacts the person chose to open or share elsewhere, and the photo the camera app is writing; nothing else of the app is reachable. -->
 <paths>
     <cache-path name="artifacts" path="artifacts/" />
+    <cache-path name="camera" path="camera/" />
     <cache-path name="updates" path="updates/" />
 </paths>

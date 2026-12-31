@@ -94,7 +94,7 @@ fun ArtifactsScreen(
   }
   BackHandler(onBack = onBack)
 
-  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(R.string.nav_artifacts), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       if (!state.items.isNullOrEmpty()) PiScene(Scene.Filing, 64.dp, Modifier.padding(end = 4.dp))

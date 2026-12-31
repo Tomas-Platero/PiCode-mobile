@@ -1,5 +1,9 @@
 package dev.picode.mobile
 
+import android.os.Build
+import android.view.WindowManager
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import dev.picode.mobile.lock.LockScreen
 import dev.picode.mobile.ui.chat.SessionDetails
 import dev.picode.mobile.sessions.isPinned
 import dev.picode.mobile.protocol.SessionOwner
@@ -95,6 +99,16 @@ fun App(vm: AppViewModel = viewModel()) {
     }
   }
 
+  // A locked app must not show its content among the recent apps either.
+  LaunchedEffect(ui.appLock, context) {
+    val activity = context as? ComponentActivity ?: return@LaunchedEffect
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) activity.setRecentsScreenshotEnabled(!ui.appLock)
+    else if (ui.appLock) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+  }
+  // Locking takes the screens away; this brings them back as they were.
+  val kept = rememberSaveableStateHolder()
+
   PiCodeTheme(ui.themeMode) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       CompositionLocalProvider(
@@ -102,7 +116,11 @@ fun App(vm: AppViewModel = viewModel()) {
         dev.picode.mobile.ui.connectors.LocalConnectors provides ui.connectors.items.orEmpty(),
       ) {
         Box(Modifier.fillMaxSize()) {
-          Frame(vm, ui, session)
+          if (ui.locked) {
+            LockScreen(onUnlocked = vm::unlocked)
+            return@Box
+          }
+          kept.SaveableStateProvider("app") { Frame(vm, ui, session) }
           if (ui.onboarded && !ui.showWhatsNew && ui.update.prompt && ui.update.available != null) {
             UpdateDialog(ui.update, onStartUpdate = { vm.startUpdate() }, onDismiss = vm::dismissUpdatePrompt)
           }
@@ -265,6 +283,8 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         onSessionStyle = vm::setSessionStyle,
         notifications = ui.notifications,
         onNotifications = vm::setNotifications,
+        appLock = ui.appLock,
+        onAppLock = vm::setAppLock,
         telemetry = ui.telemetry,
         onTelemetry = vm::setTelemetry,
         mobileSettings = ui.mobileSettings,
@@ -327,6 +347,8 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         pins = ui.pins,
         transcripts = ui.transcripts,
         waiting = ui.waitingSessions(),
+        sharing = ui.shared != null,
+        onDropShared = vm::dropShared,
         onTogglePin = vm::togglePin,
         onRename = vm::renameSession,
         onOpen = vm::openSession,

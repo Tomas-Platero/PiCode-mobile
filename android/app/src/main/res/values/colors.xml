@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="picode_background">#FF050811</color>
+    <!-- The home screen widget and the shortcut icons cannot read ui/theme/Color.kt; keep these equal to it. -->
+    <color name="picode_foreground">#FFF1F5F9</color>
+    <color name="picode_primary">#FF2563EB</color>
 </resources>

@@ -72,7 +72,7 @@ fun NewSessionScreen(
     modifier.fillMaxSize()
       .background(Brush.verticalGradient(listOf(PiCodeColors.Background, PiCodeColors.MidnightBottom))),
   ) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
           Modifier.size(40.dp).clip(CircleShape).background(PiCodeColors.GlassTranslucent)

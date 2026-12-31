@@ -51,7 +51,7 @@ fun FolderPickerScreen(
   val back = { if (atRoots) onCancel() else onBrowse(listing?.parent) }
   BackHandler(onBack = back)
 
-  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       TextButton(onClick = back) { Text("‹", color = PiCodeColors.Muted, style = MaterialTheme.typography.titleLarge) }
       Text(stringResource(R.string.folder_choose), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

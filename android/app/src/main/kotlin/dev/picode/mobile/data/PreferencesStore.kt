@@ -56,10 +56,20 @@ class PreferencesStore(context: Context) {
     get() = prefs.getBoolean("notifications", true)
     set(value) = prefs.edit().putBoolean("notifications", value).apply()
 
+  /** Ask for the fingerprint or the phone's PIN before showing anything. */
+  var appLock: Boolean
+    get() = prefs.getBoolean("app_lock", false)
+    set(value) = prefs.edit().putBoolean("app_lock", value).apply()
+
   /** Ids of pinned chats; they name conversations of the paired PC and nothing else. */
   var pins: Set<String>
     get() = prefs.getStringSet("pins", null)?.toSet().orEmpty()
     set(value) = prefs.edit().putStringSet("pins", value).apply()
+
+  /** The last chat opened, for the home screen widget. */
+  var lastSession: String?
+    get() = prefs.getString("last_session", null)
+    set(value) = prefs.edit().putString("last_session", value).apply()
 
   /** Opt-in: nothing is collected or sent until the person turns it on. */
   var telemetry: Boolean
