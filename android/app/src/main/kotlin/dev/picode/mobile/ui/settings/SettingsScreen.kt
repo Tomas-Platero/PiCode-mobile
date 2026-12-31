@@ -884,8 +884,8 @@ private fun PiSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
     enabled = enabled,
     colors = SwitchDefaults.colors(
       checkedThumbColor = Color.White,
-      checkedTrackColor = PiCodeColors.Accent,
-      checkedBorderColor = PiCodeColors.Accent,
+      checkedTrackColor = PiCodeColors.Primary,
+      checkedBorderColor = PiCodeColors.Primary,
       uncheckedThumbColor = PiCodeColors.Muted,
       uncheckedTrackColor = PiCodeColors.OverlaySurface,
       uncheckedBorderColor = PiCodeColors.GlassBorderStrong,

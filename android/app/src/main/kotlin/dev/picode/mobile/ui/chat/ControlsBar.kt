@@ -320,7 +320,7 @@ private fun ModelRow(option: ModelOption, current: Boolean, onClick: () -> Unit)
     }
     if (current) {
       Box(
-        Modifier.size(22.dp).clip(CircleShape).background(PiCodeColors.Accent),
+        Modifier.size(22.dp).clip(CircleShape).background(PiCodeColors.Primary),
         contentAlignment = Alignment.Center,
       ) { PiIcon(PiGlyph.Check, Color.White, 14.dp) }
     } else {

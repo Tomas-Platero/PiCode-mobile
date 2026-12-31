@@ -17,7 +17,7 @@ private fun schemeOf(palette: PiCodePalette, dark: Boolean): ColorScheme {
       onPrimary = Color.White,
       primaryContainer = palette.primaryHover,
       onPrimaryContainer = Color.White,
-      secondary = palette.accent,
+      secondary = palette.primary,
       onSecondary = Color.White,
       tertiary = palette.markAccent,
       background = palette.background,
