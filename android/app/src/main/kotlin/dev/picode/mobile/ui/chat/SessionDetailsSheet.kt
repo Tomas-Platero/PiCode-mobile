@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import dev.picode.mobile.R
 import dev.picode.mobile.chat.SessionStats
 import dev.picode.mobile.chat.shortCount
+import dev.picode.mobile.ui.sessions.repoOf
 import dev.picode.mobile.ui.components.PiGlyph
 import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.theme.NumericTextStyle
@@ -102,6 +104,7 @@ fun SessionDetailsSheet(
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     containerColor = PiCodeColors.Glass,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     dragHandle = { BottomSheetDefaults.DragHandle(color = PiCodeColors.GlassBorderStrong) },
@@ -118,7 +121,7 @@ fun SessionDetailsSheet(
           Text(details.name, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge)
           Text(stringResource(R.string.session_rename_pc), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
         } else {
-          NameField(details.name, enabled, onRename)
+          NameField(details.name, enabled, onRename, unnamed = repoOf(details.folder))
         }
         Text(details.folder, color = PiCodeColors.Muted, style = NumericTextStyle)
       }
@@ -142,7 +145,13 @@ fun SessionDetailsSheet(
 }
 
 @Composable
-internal fun NameField(name: String, enabled: Boolean, onRename: (String) -> Unit) {
+internal fun NameField(
+  name: String,
+  enabled: Boolean,
+  onRename: (String) -> Unit,
+  /** What the chat is called while it has no name of its own. */
+  unnamed: String = "",
+) {
   var text by rememberSaveable(name) { mutableStateOf(name) }
   val label = stringResource(R.string.session_name)
   val shape = RoundedCornerShape(12.dp)
@@ -157,7 +166,10 @@ internal fun NameField(name: String, enabled: Boolean, onRename: (String) -> Uni
       modifier = Modifier.weight(1f).height(46.dp).clip(shape).background(PiCodeColors.GlassField)
         .border(1.dp, PiCodeColors.GlassBorder, shape).padding(horizontal = 12.dp)
         .semantics { contentDescription = label },
-      decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
+      decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) {
+        if (text.isEmpty()) Text(unnamed, color = PiCodeColors.Disabled, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+        inner()
+      } },
     )
     Button(
       onClick = { onRename(text) },
@@ -207,7 +219,7 @@ private fun ContextBlock(stats: SessionStats, canCompact: Boolean, onCompact: ()
 
 @Composable
 private fun StatLine(label: String, value: String) {
-  Row(Modifier.fillMaxWidth()) {
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(label, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     Text(value, color = PiCodeColors.Foreground, style = NumericTextStyle)
   }

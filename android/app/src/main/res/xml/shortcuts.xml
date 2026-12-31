@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new" android:icon="@drawable/ic_shortcut_new" android:shortcutShortLabel="@string/sessions_new">
+        <intent android:action="dev.picode.mobile.NEW_SESSION" android:targetPackage="dev.picode.mobile" android:targetClass="dev.picode.mobile.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="artifacts" android:icon="@drawable/ic_shortcut_artifacts" android:shortcutShortLabel="@string/nav_artifacts">
+        <intent android:action="dev.picode.mobile.ARTIFACTS" android:targetPackage="dev.picode.mobile" android:targetClass="dev.picode.mobile.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="performance" android:icon="@drawable/ic_shortcut_performance" android:shortcutShortLabel="@string/nav_performance">
+        <intent android:action="dev.picode.mobile.PERFORMANCE" android:targetPackage="dev.picode.mobile" android:targetClass="dev.picode.mobile.MainActivity" />
+    </shortcut>
+</shortcuts>

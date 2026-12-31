@@ -82,6 +82,12 @@ data class UiState(
   val sessionStyle: dev.picode.mobile.data.SessionStyle = dev.picode.mobile.data.SessionStyle.Cards,
   /** Session alerts in the notification shade (also needs the system permission on Android 13+). */
   val notifications: Boolean = true,
+  /** The app asks for the phone's own unlock before it shows anything. */
+  val appLock: Boolean = false,
+  /** Waiting for that unlock right now. */
+  val locked: Boolean = false,
+  /** Sent by another app and waiting for a chat. */
+  val shared: dev.picode.mobile.share.SharedContent? = null,
   /** Opt-in anonymous usage events. */
   val telemetry: Boolean = false,
   /** Settings pushed by PiCode's Remote Mobile panel (defaults for new sessions and voice switches). */

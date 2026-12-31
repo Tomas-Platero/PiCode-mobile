@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.settings
 
+import dev.picode.mobile.lock.canLock
+import dev.picode.mobile.lock.rememberUnlock
 import dev.picode.mobile.ui.components.PiGlyph
 import dev.picode.mobile.ui.components.PiIcon
 import dev.picode.mobile.ui.components.PiScene
@@ -110,6 +112,8 @@ fun SettingsScreen(
   onSessionStyle: (SessionStyle) -> Unit,
   notifications: Boolean,
   onNotifications: (Boolean) -> Unit,
+  appLock: Boolean,
+  onAppLock: (Boolean) -> Unit,
   telemetry: Boolean,
   onTelemetry: (Boolean) -> Unit,
   mobileSettings: MobileSettings? = null,
@@ -161,7 +165,7 @@ fun SettingsScreen(
     if (page != null) pageName = null else onBack()
   }
 
-  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+  Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     if (page == null) {
       Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f)) {
@@ -501,6 +505,18 @@ fun SettingsScreen(
           }
 
           SettingsPage.Privacy -> SectionCard(PiGlyph.Shield, stringResource(R.string.settings_privacy)) {
+            val lockable = canLock(context)
+            // Both ways need the owner: otherwise whoever holds an open phone could turn it off.
+            val change = rememberUnlock { onAppLock(!appLock) }
+            ToggleRow(
+              icon = PiGlyph.Lock,
+              title = stringResource(R.string.settings_lock_title),
+              hint = stringResource(if (lockable) R.string.settings_lock_hint else R.string.settings_lock_unavailable),
+              checked = appLock && lockable,
+              onCheckedChange = { change() },
+              enabled = lockable,
+            )
+            CardDivider()
             Body(stringResource(R.string.settings_privacy_note))
             Note(stringResource(R.string.settings_perf_note))
             CardDivider()

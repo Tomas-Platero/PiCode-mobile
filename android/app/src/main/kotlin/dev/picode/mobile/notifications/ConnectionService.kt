@@ -1,5 +1,6 @@
 package dev.picode.mobile.notifications
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -44,6 +45,7 @@ class ConnectionService : Service() {
       false
     }
 
+    @SuppressLint("MissingPermission") // canPost has just checked it
     fun update(context: Context, count: Int) {
       if (SystemNotifications.canPost(context)) {
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, SystemNotifications.working(context, count))

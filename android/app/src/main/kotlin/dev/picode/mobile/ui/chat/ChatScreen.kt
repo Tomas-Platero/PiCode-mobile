@@ -1,5 +1,9 @@
 package dev.picode.mobile.ui.chat
 
+import android.content.ActivityNotFoundException
+import dev.picode.mobile.data.CameraPhotos
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.picode.mobile.chat.SessionStats
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.R
@@ -254,6 +258,23 @@ fun ChatScreen(
   val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
     if (uri != null) onAddImage(uri)
   }
+  // Saved because the camera app may push this one out of memory while it is in front.
+  var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
+  val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+    photo?.let { if (taken) onAddImage(it) }
+    photo = null
+  }
+  val noCamera = stringResource(R.string.chat_no_camera)
+  val takePhoto = {
+    val target = CameraPhotos.next(context)
+    photo = target
+    try {
+      camera.launch(target)
+    } catch (_: ActivityNotFoundException) {
+      photo = null
+      Toast.makeText(context, noCamera, Toast.LENGTH_SHORT).show()
+    }
+  }
   val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     if (uri != null) onAddFile(uri)
   }
@@ -345,11 +366,14 @@ fun ChatScreen(
       listState.scrollBy(1_000_000f)
     }
   }
+  // Felt, not only seen: a question to answer, and the end of a run.
+  val haptics = LocalHapticFeedback.current
+  LaunchedEffect(state.approval?.id) { if (state.approval != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
   // Pi celebrates for a moment when a run settles; its mood is otherwise a pure function of the state.
   var celebrate by remember { mutableStateOf(false) }
   var wasRunning by remember { mutableStateOf(false) }
   LaunchedEffect(state.running) {
-    if (wasRunning && !state.running) { celebrate = true; delay(2500); celebrate = false }
+    if (wasRunning && !state.running) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); celebrate = true; delay(2500); celebrate = false }
     wasRunning = state.running
   }
   val mood = moodFor(state, connected = link is LinkState.Connected && authed, celebrate = celebrate)
@@ -540,12 +564,14 @@ fun ChatScreen(
           voiceEnabled = voiceEnabled,
           voiceListening = voiceListening,
           voiceTranscribing = voiceTranscribing,
+          onTakePhoto = takePhoto,
           onPickImage = { imagePicker.launch("image/*") },
           onPickFile = { filePicker.launch(arrayOf("*/*")) },
           onEnhance = { onEnhance(draft) },
           onSchedule = { showSchedule = true; onRefreshScheduled() },
           onVoice = toggleVoice,
           onSend = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onSend(draft, sendLater)
             setDraft("")
             sendLater = false

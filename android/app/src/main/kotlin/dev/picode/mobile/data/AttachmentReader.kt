@@ -1,5 +1,9 @@
 package dev.picode.mobile.data
 
+import android.media.ExifInterface
+import android.graphics.Matrix
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -101,6 +105,24 @@ object AttachmentReader {
   }
 
   /** Re-encodes and downscales until the JPEG fits in the target size, or null when it cannot. */
+  /** Cameras store the photo as the sensor saw it plus a note on how to turn it; re-encoding loses the note. */
+  private fun upright(bitmap: Bitmap, bytes: ByteArray): Bitmap {
+    val orientation = try {
+      ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    } catch (_: IOException) {
+      ExifInterface.ORIENTATION_NORMAL
+    }
+    val degrees = when (orientation) {
+      ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+      ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+      ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+      else -> return bitmap
+    }
+    val turned = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(degrees) }, true)
+    if (turned !== bitmap) bitmap.recycle()
+    return turned
+  }
+
   private fun compressImage(bytes: ByteArray): ByteArray? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -108,6 +130,7 @@ object AttachmentReader {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2048) sample *= 2
     var current: Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    current = upright(current, bytes)
     try {
       var quality = 85
       repeat(8) {

@@ -1,5 +1,12 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.lock.canLock
+import dev.picode.mobile.lock.shouldLock
+import dev.picode.mobile.launcher.SessionWidget
+import dev.picode.mobile.notifications.sessionLabel
+import dev.picode.mobile.share.SharedContent
+import dev.picode.mobile.share.draftWith
+import dev.picode.mobile.data.CameraPhotos
 import dev.picode.mobile.nav.Section
 import dev.picode.mobile.notifications.ConnectionService
 import dev.picode.mobile.notifications.answeredElsewhere
@@ -127,6 +134,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         notifications = preferences.notifications,
         telemetry = preferences.telemetry,
         pins = preferences.pins,
+        appLock = preferences.appLock,
+        locked = shouldLock(preferences.appLock && canLock(app), hiddenAt = null, now = SystemClock.elapsedRealtime()),
       )
     }
     SystemNotifications.ensureChannel(app)
@@ -192,7 +201,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       sessionStyle = preferences.sessionStyle,
       notifications = preferences.notifications,
       telemetry = preferences.telemetry,
+      appLock = preferences.appLock,
     )
+    SessionWidget.remember(getApplication(), null, null)
+    preferences.lastSession = null
     preferences.pins = emptySet() // they belong to the PC that is no longer paired
   }
 
@@ -463,7 +475,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update {
       it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls(), waiting = it.waiting - id).clearSessionExtras()
     }
+    deliverShared(id)
     SystemNotifications.clear(getApplication(), id)
+    rememberForWidget()
     client.send(ClientMessages.attach(id, since = 0))
     // The bridge only replays what it still holds; pi's own history is the complete conversation.
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
@@ -676,7 +690,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun addImageAttachment(uri: Uri) {
     val key = nextAttachmentKey()
     viewModelScope.launch {
-      val result = withContext(Dispatchers.IO) { AttachmentReader.readImage(getApplication(), uri, key) }
+      val result = withContext(Dispatchers.IO) {
+        AttachmentReader.readImage(getApplication(), uri, key).also { CameraPhotos.discard(getApplication(), uri) }
+      }
       addAttachmentResult(result, AttachmentKind.Image)
     }
   }
@@ -880,8 +896,73 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   /** Called by the activity so session alerts only fire while the app is in the background. */
   fun setForeground(value: Boolean) {
     inForeground = value
+    if (!value) {
+      hiddenAt = SystemClock.elapsedRealtime()
+    } else if (hiddenAt != null && shouldLock(preferences.appLock && canLock(getApplication()), hiddenAt, SystemClock.elapsedRealtime())) {
+      _ui.update { it.copy(locked = true) }
+    }
     if (value) _ui.value.currentSession?.let { SystemNotifications.clear(getApplication(), it) }
     holdConnection()
+  }
+
+  // ---- app lock ----
+
+  private var hiddenAt: Long? = null
+
+  fun unlocked() = _ui.update { it.copy(locked = false) }
+
+  /** Only called once Android has confirmed who is asking. */
+  fun setAppLock(on: Boolean) {
+    preferences.appLock = on
+    _ui.update { it.copy(appLock = on) }
+    rememberForWidget()
+  }
+
+  private fun rememberForWidget() {
+    val state = _ui.value
+    val id = state.currentSession ?: preferences.lastSession ?: return
+    val session = state.sessions.firstOrNull { it.sessionId == id } ?: return
+    preferences.lastSession = id
+    SessionWidget.remember(getApplication(), id, if (state.appLock) null else sessionLabel(session))
+  }
+
+  // ---- shared from another app ----
+
+  /** Reads the files now, while the other app still lets us, and waits for the person to choose a chat. */
+  fun receiveShared(text: String, uris: List<Uri>) {
+    val app = getApplication<Application>()
+    viewModelScope.launch {
+      var attachments = emptyList<PendingAttachment>()
+      var problem: String? = null
+      for (uri in uris) {
+        val key = nextAttachmentKey()
+        val image = app.contentResolver.getType(uri)?.startsWith("image/") == true
+        val result = withContext(Dispatchers.IO) { if (image) AttachmentReader.readImage(app, uri, key) else AttachmentReader.readFile(app, uri, key) }
+        when (result) {
+          is AttachmentReadResult.Failed -> problem = result.error.message
+          is AttachmentReadResult.Ready -> {
+            val rejection = AttachmentRules.reject(attachments, if (image) AttachmentKind.Image else AttachmentKind.File, result.attachment.size)
+            if (rejection != null) problem = rejection.message else attachments = attachments + result.attachment
+          }
+        }
+      }
+      if (text.isBlank() && attachments.isEmpty()) {
+        _ui.update { it.copy(error = problem ?: UNREADABLE_SHARE) }
+        return@launch
+      }
+      if (_ui.value.currentSession != null) closeChat()
+      goTo(Section.Sessions)
+      _ui.update { it.copy(shared = SharedContent(text, attachments), error = problem, showNewSession = false, pickingFolder = false) }
+    }
+  }
+
+  fun dropShared() = _ui.update { it.copy(shared = null) }
+
+  /** Puts what was shared in the composer of the chat just opened, for the person to review and send. */
+  private fun deliverShared(id: String) {
+    val shared = _ui.value.shared ?: return
+    keepDraft(id, draftWith(draftOf(id), shared.text))
+    _ui.update { it.copy(shared = null, attachments = shared.attachments) }
   }
 
   // ---- the connection while the app is out of sight ----
@@ -1280,6 +1361,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           pendingQuickPrompt = null
           sendPrompt(quick)
         }
+        deliverShared(message.session.sessionId)
+        rememberForWidget()
         if (_ui.value.chat.loadingHistory) {
           client.send(ClientMessages.command(message.session.sessionId, buildJsonObject { put("type", "get_messages") }, id = "history:${message.session.sessionId}"))
         }
@@ -1317,6 +1400,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.close()
   }
 }
+
+/** Nothing usable came with the share. */
+private val UNREADABLE_SHARE = dev.picode.mobile.chat.AttachmentError.FileUnreadable.message
 
 /** How long the background connection is kept while the PC does not answer. */
 private const val GIVE_UP_MS = 10 * 60_000L

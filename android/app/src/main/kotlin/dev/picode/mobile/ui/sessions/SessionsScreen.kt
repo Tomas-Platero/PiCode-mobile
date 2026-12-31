@@ -1,5 +1,7 @@
 package dev.picode.mobile.ui.sessions
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.BottomSheetDefaults
@@ -107,6 +109,9 @@ fun SessionsScreen(
   transcripts: Map<String, String> = emptyMap(),
   /** Chats with a question for the person. */
   waiting: Set<String> = emptySet(),
+  /** Another app sent something and it needs a chat. */
+  sharing: Boolean = false,
+  onDropShared: () -> Unit = {},
 ) {
   var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
   var refreshing by remember { mutableStateOf(false) }
@@ -185,6 +190,24 @@ fun SessionsScreen(
       OfflineNotice(offline, Modifier.padding(top = 10.dp))
     }
     if (error != null && (offline == null || error != "Not connected.")) Text(localized(error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+
+    if (sharing) {
+      val shape = RoundedCornerShape(16.dp)
+      Row(
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(shape).background(PiCodeColors.Accent.copy(alpha = 0.14f))
+          .border(1.dp, PiCodeColors.Accent.copy(alpha = 0.45f), shape).padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(stringResource(R.string.share_title), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+          Text(stringResource(R.string.share_hint), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        val cancel = stringResource(R.string.action_cancel)
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = cancel, onClick = onDropShared).semantics { contentDescription = cancel }, contentAlignment = Alignment.Center) {
+          PiIcon(PiGlyph.Close, PiCodeColors.Muted, 16.dp)
+        }
+      }
+    }
 
     SessionSearchField(query, onQuery = { query = it })
     Row(
@@ -566,7 +589,7 @@ private fun HistoryRow(item: HistoryItem, onClick: () -> Unit, onLongClick: () -
   }
 }
 
-private fun repoOf(cwd: String): String {
+internal fun repoOf(cwd: String): String {
   val clean = cwd.trimEnd('\\', '/')
   val folder = clean.substringAfterLast('\\').substringAfterLast('/')
   return folder.ifEmpty { clean }
