@@ -1319,7 +1319,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       val settled = before.chat.running && !after.chat.running && !after.chat.ended
       val compacted = message is ServerMessage.Event && message.sessionId == open &&
         (message.event["type"] as? JsonPrimitive)?.content == "compaction_end"
-      if (settled || compacted) refreshStats(open)
+      val answeredOnPc = message is ServerMessage.Event && after.endsTurnOnPc(message)
+      if (settled || compacted || answeredOnPc) refreshStats(open)
     }
     when (message) {
       is ServerMessage.Authed -> { followed.clear(); givingUp?.cancel() }

@@ -61,8 +61,10 @@ data class SessionDetails(
   val name: String,
   val folder: String,
   val pinned: Boolean,
-  /** PiCode holds this chat on the PC: the phone cannot rename it. */
+  /** PiCode holds this chat on the PC: the phone cannot compact it. */
   val heldByPc: Boolean = false,
+  /** False when only the PC can rename it. */
+  val canRename: Boolean = true,
 )
 
 /** Blue while there is room, amber when it fills up, red just before pi has to compact. */
@@ -117,7 +119,7 @@ fun SessionDetailsSheet(
 
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.session_name))
-        if (details.heldByPc) {
+        if (!details.canRename) {
           Text(details.name, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge)
           Text(stringResource(R.string.session_rename_pc), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall)
         } else {
@@ -133,7 +135,7 @@ fun SessionDetailsSheet(
         }
       }
 
-      if (stats != null) ContextBlock(stats, enabled && !running, onCompact)
+      if (stats != null) ContextBlock(stats, enabled && !running, onCompact.takeUnless { details.heldByPc })
 
       SheetAction(
         icon = PiGlyph.Pin,
@@ -182,7 +184,7 @@ internal fun NameField(
 }
 
 @Composable
-private fun ContextBlock(stats: SessionStats, canCompact: Boolean, onCompact: () -> Unit) {
+private fun ContextBlock(stats: SessionStats, canCompact: Boolean, onCompact: (() -> Unit)?) {
   val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     SectionTitle(stringResource(R.string.context_title))
@@ -207,8 +209,10 @@ private fun ContextBlock(stats: SessionStats, canCompact: Boolean, onCompact: ()
         Box(Modifier.fillMaxWidth(percent / 100f).height(8.dp).clip(bar).background(contextColor(percent)))
       }
     }
-    OutlinedButton(onClick = onCompact, enabled = canCompact, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-      Text(stringResource(R.string.controls_compact), color = if (canCompact) PiCodeColors.Foreground else PiCodeColors.Disabled)
+    if (onCompact != null) {
+      OutlinedButton(onClick = onCompact, enabled = canCompact, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.controls_compact), color = if (canCompact) PiCodeColors.Foreground else PiCodeColors.Disabled)
+      }
     }
     stats.messages?.let { StatLine(stringResource(R.string.stats_messages), it.toString()) }
     stats.totalTokens?.let { StatLine(stringResource(R.string.stats_tokens), shortCount(it, locale)) }

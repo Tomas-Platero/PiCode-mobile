@@ -208,6 +208,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
             folder = it.cwd,
             pinned = isPinned(it.sessionId, ui.pins, ui.transcripts),
             heldByPc = it.owner == SessionOwner.Editor,
+            canRename = ui.canRenameOpenChat(),
           )
         },
         stats = ui.stats,
