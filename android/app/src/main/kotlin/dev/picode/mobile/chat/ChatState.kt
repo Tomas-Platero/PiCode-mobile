@@ -71,6 +71,8 @@ data class ChatState(
   /** True from `agent_start` until `agent_settled`. */
   val running: Boolean = false,
   val approval: Approval? = null,
+  /** Messages sent while the agent works that it has not picked up yet. */
+  val queued: List<String> = emptyList(),
   /** pi exited: nothing more will happen in this session. */
   val ended: Boolean = false,
   /** A stored conversation was reopened and pi has not yet sent its past. */

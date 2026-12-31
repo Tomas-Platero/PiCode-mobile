@@ -1,5 +1,8 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.ui.chat.SessionDetails
+import dev.picode.mobile.sessions.isPinned
+import dev.picode.mobile.protocol.SessionOwner
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -181,6 +184,18 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         authed = ui.authed,
         offline = offline,
         controls = ui.controls,
+        details = session?.let {
+          SessionDetails(
+            name = it.name.orEmpty(),
+            folder = it.cwd,
+            pinned = isPinned(it.sessionId, ui.pins, ui.transcripts),
+            heldByPc = it.owner == SessionOwner.Editor,
+          )
+        },
+        stats = ui.stats,
+        onRename = { vm.renameSession(sessionId, it) },
+        onTogglePin = { vm.togglePin(sessionId) },
+        onTakeBackQueued = vm::takeBackQueued,
         planMode = session?.planMode == true,
         onTogglePlan = vm::togglePlanMode,
         attachments = ui.attachments,
@@ -309,6 +324,10 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         history = ui.history,
         error = ui.error,
         style = ui.sessionStyle,
+        pins = ui.pins,
+        transcripts = ui.transcripts,
+        onTogglePin = vm::togglePin,
+        onRename = vm::renameSession,
         onOpen = vm::openSession,
         onResume = vm::resume,
         onNew = vm::newSession,

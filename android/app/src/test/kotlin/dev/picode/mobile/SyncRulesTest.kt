@@ -552,4 +552,63 @@ class SyncRulesTest {
     assertEquals("Not connected.", inChat("a").copy(error = "Not connected.").applyServer(ServerMessage.Authed("d")).error)
     assertEquals("Other", UiState(error = "Other").applyServer(ServerMessage.Authed("d")).error)
   }
+
+  private fun answer(id: String, body: String, session: String = "a") =
+    ServerMessage.Response(session, id, Json.parseToJsonElement(body).jsonObject)
+
+  @Test
+  fun aRenameTheAgentRefusesPutsTheOldNameBack() {
+    val state = inChat("a").copy(sessions = listOf(session("a").copy(name = "old"))).renamed("a", "new")
+    assertEquals("new", state.sessions.single().name)
+    val listed = state.applyServer(ServerMessage.Sessions(listOf(session("a").copy(name = "old"))))
+    assertEquals("new", listed.sessions.single().name)
+    val refused = listed.applyServer(answer("rename:a", """{"success":false,"error":"No."}"""))
+    assertEquals("old", refused.sessions.single().name)
+    assertEquals("No.", refused.error)
+    assertTrue(refused.renames.isEmpty())
+  }
+
+  @Test
+  fun aSecondRenameStillKnowsTheNameThePcHas() {
+    val state = inChat("a").copy(sessions = listOf(session("a").copy(name = "old"))).renamed("a", "one").renamed("a", "two")
+    assertEquals("two", state.applyServer(ServerMessage.SessionUpdated(session("a").copy(name = "old"))).sessions.single().name)
+  }
+
+  @Test
+  fun theStateAnswerSaysWhichStoredConversationAChatIsEvenWhenItIsNotOpen() {
+    val state = inChat("a").applyServer(answer("state:b", """{"success":true,"data":{"sessionId":"file-b"}}""", session = "b"))
+    assertEquals(mapOf("b" to "file-b"), state.transcripts)
+    assertNull(state.controls.model)
+  }
+
+  @Test
+  fun aReopenedConversationIsLinkedToTheOneItCameFrom() {
+    val state = UiState(authed = true, resumeRequested = true, resumeId = "file").applyServer(ServerMessage.SessionCreated(session("new")))
+    assertEquals(mapOf("new" to "file"), state.transcripts)
+    assertNull(state.resumeId)
+  }
+
+  @Test
+  fun statsFillTheMeterAndAFailureLeavesItHidden() {
+    val stats = """{"success":true,"data":{"contextUsage":{"tokens":1,"contextWindow":10,"percent":10}}}"""
+    val state = inChat("a").applyServer(answer("stats:a", stats))
+    assertEquals(10, state.stats?.percent)
+    assertNull(state.clearSessionExtras().stats)
+    val failed = inChat("a").applyServer(answer("stats:a", """{"success":false,"error":"x"}"""))
+    assertNull(failed.stats)
+    assertNull(failed.error)
+  }
+
+  @Test
+  fun takenBackMessagesReturnToTheComposerAfterWhatWasTyped() {
+    val waiting = inChat("a").copy(chat = ChatState(running = true, queued = listOf("one", "two")), takeBackOnto = "typed")
+    val state = waiting.applyServer(answer("unqueue:a", """{"success":true,"data":{"steering":["one"],"followUp":["two"]}}"""))
+    assertEquals("typed\n\none\n\ntwo", state.enhancedDraft)
+    assertTrue(state.chat.queued.isEmpty())
+  }
+
+  @Test
+  fun aMessageRefusedWhileTheAgentWorksSaysWhy() {
+    assertEquals("Busy.", inChat("a").applyServer(answer("steer:a", """{"success":false,"error":"Busy."}""")).error)
+  }
 }

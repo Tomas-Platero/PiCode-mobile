@@ -1,5 +1,16 @@
 package dev.picode.mobile.ui.sessions
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.unit.Dp
+import dev.picode.mobile.sessions.SessionSections
+import dev.picode.mobile.sessions.sessionSections
+import dev.picode.mobile.sessions.isPinned
+import dev.picode.mobile.ui.chat.NameField
+import dev.picode.mobile.ui.chat.SheetAction
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -88,9 +99,14 @@ fun SessionsScreen(
   onResume: (HistoryItem) -> Unit,
   onNew: () -> Unit,
   onRefresh: () -> Unit,
+  onTogglePin: (String) -> Unit,
+  onRename: (id: String, name: String) -> Unit,
   modifier: Modifier = Modifier,
   style: SessionStyle = SessionStyle.Cards,
+  pins: Set<String> = emptySet(),
+  transcripts: Map<String, String> = emptyMap(),
 ) {
+  var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
   var refreshing by remember { mutableStateOf(false) }
   LaunchedEffect(sessions, history) { if (refreshing) refreshing = false }
   LaunchedEffect(refreshing) {
@@ -124,6 +140,29 @@ fun SessionsScreen(
   val filteredHistory = if (activeFilter == "running") emptyList() else history.filter { item ->
     val repo = repoOf(item.cwd)
     matchesQuery("${item.title} ${item.cwd}") && (!activeFilter.startsWith("repo:") || repo == activeFilter.removePrefix("repo:"))
+  }
+
+  val sections = remember(filteredSessions, filteredHistory, pins, transcripts) {
+    sessionSections(filteredSessions, filteredHistory, pins, transcripts)
+  }
+
+  actionsFor?.let { id ->
+    val live = sessions.firstOrNull { it.sessionId == id }
+    val stored = history.firstOrNull { it.id == id }
+    if (live == null && stored == null) {
+      actionsFor = null
+    } else {
+      SessionActionsSheet(
+        title = live?.let { it.name?.takeIf(String::isNotBlank) ?: folderName(it.cwd) } ?: stored?.title.orEmpty(),
+        // Only a chat the phone runs can take a new name from here.
+        name = live?.takeIf { !it.exited && it.owner != SessionOwner.Editor }?.let { it.name.orEmpty() },
+        pinned = isPinned(id, pins, transcripts),
+        enabled = authed,
+        onTogglePin = { onTogglePin(id); actionsFor = null },
+        onRename = { onRename(id, it); actionsFor = null },
+        onDismiss = { actionsFor = null },
+      )
+    }
   }
 
   Column(modifier = modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -174,27 +213,19 @@ fun SessionsScreen(
         } else if (noMatches) {
           SceneState(Scene.Wave, stringResource(R.string.sessions_no_match))
         } else if (style == SessionStyle.List) {
-          LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-          ) {
-            items(filteredSessions, key = { it.sessionId }) { SessionRow(it, onClick = { if (authed) onOpen(it.sessionId) }) }
-            if (filteredHistory.isNotEmpty()) {
-              item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
-              items(filteredHistory, key = { "h:" + it.id }) { HistoryRow(it, onClick = { onResume(it) }, enabled = authed) }
-            }
-          }
+          SessionSectionsList(
+            sections,
+            spacing = 4.dp,
+            session = { SessionRow(it, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
+            stored = { HistoryRow(it, onClick = { onResume(it) }, onLongClick = { actionsFor = it.id }, enabled = authed) },
+          )
         } else {
-          LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-          ) {
-            items(filteredSessions, key = { it.sessionId }) { SessionCard(it, onClick = { if (authed) onOpen(it.sessionId) }) }
-            if (filteredHistory.isNotEmpty()) {
-              item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
-              items(filteredHistory, key = { "h:" + it.id }) { HistoryCard(it, onClick = { onResume(it) }, enabled = authed) }
-            }
-          }
+          SessionSectionsList(
+            sections,
+            spacing = 8.dp,
+            session = { SessionCard(it, onClick = { if (authed) onOpen(it.sessionId) }, onLongClick = { actionsFor = it.sessionId }) },
+            stored = { HistoryCard(it, onClick = { onResume(it) }, onLongClick = { actionsFor = it.id }, enabled = authed) },
+          )
         }
       }
     }
@@ -208,6 +239,63 @@ fun SessionsScreen(
     ) {
       PiIcon(PiGlyph.Plus, Color.White, 18.dp)
       Text(stringResource(R.string.sessions_new), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+    }
+  }
+}
+
+@Composable
+private fun SessionSectionsList(
+  sections: SessionSections,
+  spacing: Dp,
+  session: @Composable (SessionInfo) -> Unit,
+  stored: @Composable (HistoryItem) -> Unit,
+) {
+  LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing), contentPadding = PaddingValues(bottom = 24.dp)) {
+    if (!sections.pinnedEmpty) {
+      item(key = "pinned-header") {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+          PiIcon(PiGlyph.Pin, PiCodeColors.Muted, 14.dp, Modifier.padding(top = 6.dp))
+          SectionLabel(stringResource(R.string.sessions_pinned))
+        }
+      }
+      items(sections.pinnedSessions, key = { it.sessionId }) { session(it) }
+      items(sections.pinnedHistory, key = { "h:" + it.id }) { stored(it) }
+      if (sections.sessions.isNotEmpty()) item(key = "pinned-end") { Spacer(Modifier.height(8.dp)) }
+    }
+    items(sections.sessions, key = { it.sessionId }) { session(it) }
+    if (sections.history.isNotEmpty()) {
+      item(key = "history-header") { SectionLabel(stringResource(R.string.sessions_earlier)) }
+      items(sections.history, key = { "h:" + it.id }) { stored(it) }
+    }
+  }
+}
+
+/** What a long press on a chat offers. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SessionActionsSheet(
+  title: String,
+  /** Its current name, or null when it cannot be renamed from the phone. */
+  name: String?,
+  pinned: Boolean,
+  enabled: Boolean,
+  onTogglePin: () -> Unit,
+  onRename: (String) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    containerColor = PiCodeColors.Glass,
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { BottomSheetDefaults.DragHandle(color = PiCodeColors.GlassBorderStrong) },
+  ) {
+    Column(
+      Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      Text(title, color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      if (name != null) NameField(name, enabled, onRename)
+      SheetAction(PiGlyph.Pin, stringResource(if (pinned) R.string.session_unpin else R.string.session_pin), onTogglePin)
     }
   }
 }
@@ -299,7 +387,7 @@ private fun ExpandableTitle(
 }
 
 @Composable
-private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
+private fun SessionCard(session: SessionInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
   val working = session.running && !session.exited
   var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
   val shape = RoundedCornerShape(14.dp)
@@ -307,7 +395,7 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
   Column(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
       .border(1.dp, if (working) PiCodeColors.Accent.copy(alpha = 0.55f) else PiCodeColors.Border, shape)
-      .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+      .pressable(onClick, onLongClick).padding(horizontal = 12.dp, vertical = 11.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,7 +414,7 @@ private fun SessionCard(session: SessionInfo, onClick: () -> Unit) {
 
 /** Compact row variant for the "List" sessions layout. */
 @Composable
-private fun SessionRow(session: SessionInfo, onClick: () -> Unit) {
+private fun SessionRow(session: SessionInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
   val working = session.running && !session.exited
   var expanded by rememberSaveable(session.sessionId) { mutableStateOf(false) }
   val shape = RoundedCornerShape(12.dp)
@@ -334,7 +422,7 @@ private fun SessionRow(session: SessionInfo, onClick: () -> Unit) {
   Row(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface)
       .border(1.dp, if (working) PiCodeColors.Accent.copy(alpha = 0.45f) else PiCodeColors.Border, shape)
-      .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
+      .pressable(onClick, onLongClick).padding(horizontal = 10.dp, vertical = 9.dp),
     verticalAlignment = Alignment.Top,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
@@ -430,12 +518,12 @@ private fun PcBadge() {
 }
 
 @Composable
-private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, enabled: Boolean) {
+private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, onLongClick: () -> Unit, enabled: Boolean) {
   val shape = RoundedCornerShape(14.dp)
   var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
   Column(
     Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
-      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+      .pressable(onClick, onLongClick, enabled).padding(horizontal = 12.dp, vertical = 11.dp),
     verticalArrangement = Arrangement.spacedBy(5.dp),
   ) {
     ExpandableTitle(item.title, MaterialTheme.typography.titleSmall, FontWeight.SemiBold, expanded, onToggle = { expanded = !expanded })
@@ -450,12 +538,12 @@ private fun HistoryCard(item: HistoryItem, onClick: () -> Unit, enabled: Boolean
 
 /** Compact row variant for the stored history in the "List" sessions layout. */
 @Composable
-private fun HistoryRow(item: HistoryItem, onClick: () -> Unit, enabled: Boolean) {
+private fun HistoryRow(item: HistoryItem, onClick: () -> Unit, onLongClick: () -> Unit, enabled: Boolean) {
   var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
   Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PiCodeColors.Surface)
       .border(1.dp, PiCodeColors.Border, RoundedCornerShape(12.dp))
-      .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp, vertical = 9.dp),
+      .pressable(onClick, onLongClick, enabled).padding(horizontal = 10.dp, vertical = 9.dp),
     verticalArrangement = Arrangement.spacedBy(3.dp),
   ) {
     ExpandableTitle(item.title, MaterialTheme.typography.titleSmall, FontWeight.Medium, expanded, onToggle = { expanded = !expanded })
@@ -474,3 +562,10 @@ private fun repoOf(cwd: String): String {
 }
 
 private fun folderName(cwd: String) = repoOf(cwd)
+
+/** Tap opens, a long press offers the rest; screen readers hear that there is more. */
+@Composable
+private fun Modifier.pressable(onClick: () -> Unit, onLongClick: () -> Unit, enabled: Boolean = true): Modifier {
+  val label = stringResource(R.string.chat_more_actions)
+  return combinedClickable(onLongClickLabel = label, onLongClick = onLongClick) { if (enabled) onClick() }
+}

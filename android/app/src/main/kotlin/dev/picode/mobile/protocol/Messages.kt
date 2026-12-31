@@ -441,6 +441,14 @@ fun parseServerMessage(text: String): ServerMessage? {
   }
 }
 
+/** When a message sent during a run should reach the agent. Without it pi refuses the prompt. */
+enum class WhileBusy(val wire: String) {
+  /** Before its next step. */
+  Now("steer"),
+  /** Once it has finished what it is doing. */
+  Later("followUp"),
+}
+
 /** Builders for the frames the app sends. */
 object ClientMessages {
   private fun frame(block: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String =
@@ -561,7 +569,8 @@ object ClientMessages {
     images: List<PromptImage> = emptyList(),
     attachments: List<PromptFile> = emptyList(),
     issues: List<dev.picode.mobile.connectors.Issue> = emptyList(),
-  ) = promptCommand("prompt", sessionId, message, id, images, attachments, issues)
+    whileBusy: WhileBusy? = null,
+  ) = promptCommand("prompt", sessionId, message, id, images, attachments, issues, whileBusy)
 
   fun steer(
     sessionId: String,
@@ -587,11 +596,13 @@ object ClientMessages {
     images: List<PromptImage>,
     attachments: List<PromptFile>,
     issues: List<dev.picode.mobile.connectors.Issue> = emptyList(),
+    whileBusy: WhileBusy? = null,
   ) = command(
     sessionId,
     buildJsonObject {
       put("type", type)
       put("message", message)
+      if (whileBusy != null) put("streamingBehavior", whileBusy.wire)
       if (images.isNotEmpty()) {
         put("images", kotlinx.serialization.json.buildJsonArray {
           images.forEach { image ->

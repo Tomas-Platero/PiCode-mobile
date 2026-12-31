@@ -128,7 +128,7 @@ private fun Demo(onNext: () -> Unit) {
     link = LinkState.Connected,
     authed = true,
     onNewSession = { session.start() },
-    onSend = {},
+    onSend = { _, _ -> },
     onAbort = session::stop,
     onApproval = { _, confirmed, _, _ -> session.respond(confirmed == true) },
     onBack = onNext,

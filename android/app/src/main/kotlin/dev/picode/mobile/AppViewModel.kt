@@ -1,5 +1,8 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.protocol.WhileBusy
+import dev.picode.mobile.sessions.togglePin
+import dev.picode.mobile.sessions.withTranscripts
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.net.Uri
@@ -119,6 +122,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         sessionStyle = preferences.sessionStyle,
         notifications = preferences.notifications,
         telemetry = preferences.telemetry,
+        pins = preferences.pins,
       )
     }
     SystemNotifications.ensureChannel(app)
@@ -181,6 +185,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       notifications = preferences.notifications,
       telemetry = preferences.telemetry,
     )
+    preferences.pins = emptySet() // they belong to the PC that is no longer paired
   }
 
   /** The guide ended (finished or skipped); [pairNow] goes straight to the pairing screen. */
@@ -439,7 +444,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Reopen a stored conversation; its past is fetched once the new session exists (see [onMessage]). */
   fun resume(item: HistoryItem) {
-    _ui.update { it.copy(resumeRequested = true) }
+    _ui.update { it.copy(resumeRequested = true, resumeId = item.id) }
     client.send(ClientMessages.createSession(resumeId = item.id))
   }
 
@@ -461,6 +466,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private fun loadControls(sessionId: String) {
     for ((tag, type) in listOf("state" to "get_state", "levels" to "get_available_thinking_levels", "commands" to "get_commands")) {
       client.send(ClientMessages.command(sessionId, buildJsonObject { put("type", type) }, id = "$tag:$sessionId"))
+    }
+    refreshStats(sessionId)
+  }
+
+  /** How full the context is; it only changes when the agent finishes or the conversation is compacted. */
+  private fun refreshStats(sessionId: String) {
+    client.send(ClientMessages.command(sessionId, buildJsonObject { put("type", "get_session_stats") }, id = "stats:$sessionId"))
+  }
+
+  // ---- names and pins ----
+
+  fun renameSession(id: String, name: String) {
+    val clean = name.trim().take(200)
+    if (clean.isEmpty()) return
+    if (client.send(ClientMessages.command(id, buildJsonObject { put("type", "set_session_name"); put("name", clean) }, id = "rename:$id"))) {
+      _ui.update { it.renamed(id, clean) }
+    } else {
+      _ui.update { it.copy(error = "Not connected.") }
+    }
+  }
+
+  /** Pins a running or stored chat, or takes the pin off. */
+  fun togglePin(id: String) {
+    _ui.update { it.copy(pins = togglePin(it.pins, id, it.transcripts)) }
+    preferences.pins = _ui.value.pins
+    // Running chats have a passing id: ask which stored conversation this is, so the pin outlives it.
+    if (_ui.value.sessions.any { it.sessionId == id } && id !in _ui.value.transcripts) {
+      client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_state") }, id = "state:$id"))
+    }
+  }
+
+  private fun keepPins(before: UiState, after: UiState) {
+    if (before.transcripts == after.transcripts) return
+    val pins = after.pins.withTranscripts(after.transcripts)
+    if (pins == after.pins) return
+    preferences.pins = pins
+    _ui.update { it.copy(pins = pins) }
+  }
+
+  /** Takes the messages the agent has not read yet back to the composer. */
+  fun takeBackQueued() {
+    val id = _ui.value.currentSession ?: return
+    _ui.update { it.copy(takeBackOnto = draftOf(id)) }
+    if (!client.send(ClientMessages.command(id, buildJsonObject { put("type", "clear_queue") }, id = "unqueue:$id"))) {
+      _ui.update { it.copy(takeBackOnto = null, error = "Not connected.") }
     }
   }
 
@@ -557,7 +607,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     newSession()
   }
 
-  fun sendPrompt(text: String) {
+  /** [later] only matters while the agent works: wait until it finishes instead of telling it now. */
+  fun sendPrompt(text: String, later: Boolean = false) {
     val id = _ui.value.currentSession ?: return
     val attachments = _ui.value.attachments
     val issues = _ui.value.attachedIssues
@@ -567,7 +618,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val issuePrompt = if (issues.isEmpty()) null else IssuePrompt("prompt:${++connectorSeq}", message, issues, attachments)
     val images = attachments.mapNotNull { it.asPromptImage() }
     val files = attachments.mapNotNull { it.asPromptFile() }
-    if (!client.send(ClientMessages.prompt(id, message, id = issuePrompt?.requestId, images = images, attachments = files, issues = issues))) {
+    val busy = if (!_ui.value.chat.running) null else if (later) WhileBusy.Later else WhileBusy.Now
+    val requestId = issuePrompt?.requestId ?: busy?.let { "steer:$id" }
+    if (!client.send(ClientMessages.prompt(id, message, id = requestId, images = images, attachments = files, issues = issues, whileBusy = busy))) {
       _ui.update { it.copy(error = "Not connected.") }
     } else {
       if (attachments.isNotEmpty() || issuePrompt != null) {
@@ -1080,6 +1133,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       _ui.update { state ->
         state.copy(lastSyncAt = System.currentTimeMillis(), latencyMs = elapsed ?: state.latencyMs)
       }
+    }
+    keepPins(before, after)
+    val open = after.currentSession
+    if (open != null && open == before.currentSession) {
+      val settled = before.chat.running && !after.chat.running && !after.chat.ended
+      val compacted = message is ServerMessage.Event && message.sessionId == open &&
+        (message.event["type"] as? JsonPrimitive)?.content == "compaction_end"
+      if (settled || compacted) refreshStats(open)
     }
     emitSessionAlerts(before, after)
     if (message is ServerMessage.Response && message.sessionId == after.currentSession &&

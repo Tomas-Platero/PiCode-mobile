@@ -56,6 +56,11 @@ class PreferencesStore(context: Context) {
     get() = prefs.getBoolean("notifications", true)
     set(value) = prefs.edit().putBoolean("notifications", value).apply()
 
+  /** Ids of pinned chats; they name conversations of the paired PC and nothing else. */
+  var pins: Set<String>
+    get() = prefs.getStringSet("pins", null)?.toSet().orEmpty()
+    set(value) = prefs.edit().putStringSet("pins", value).apply()
+
   /** Opt-in: nothing is collected or sent until the person turns it on. */
   var telemetry: Boolean
     get() = prefs.getBoolean("telemetry", false)

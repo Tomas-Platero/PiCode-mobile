@@ -365,6 +365,20 @@ test("session info tracks running state and every device hears about changes", a
   b.ws.close();
 });
 
+test("a name given by one phone reaches every device", async () => {
+  const a = await connect();
+  const b = await connect();
+  a.send({ type: "create_session" });
+  const { session } = await a.waitFor((m) => m.type === "session_created");
+  a.send({ type: "command", sessionId: session.sessionId, id: "rename", command: { type: "set_session_name", name: "New name" } });
+  const update = await b.waitFor((m) => m.type === "session_updated" && m.session.name === "New name");
+  assert.equal(update.session.sessionId, session.sessionId);
+  a.send({ type: "close_session", sessionId: session.sessionId }); // the suite shares a limit of live sessions
+  await b.waitFor((m) => m.type === "session_closed" && m.sessionId === session.sessionId);
+  a.ws.close();
+  b.ws.close();
+});
+
 test("when pi dies, attached and unattached devices both learn the session ended", async () => {
   const a = await connect();
   const b = await connect();

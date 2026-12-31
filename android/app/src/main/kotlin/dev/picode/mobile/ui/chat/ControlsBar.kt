@@ -99,26 +99,7 @@ fun ControlsBar(
           }
         }
 
-        val actionShape = RoundedCornerShape(16.dp)
-        Row(
-          Modifier.fillMaxWidth().clip(actionShape).background(PiCodeColors.OverlaySurface)
-            .border(1.dp, PiCodeColors.GlassBorder, actionShape)
-            .clickable { onCompact(); open = false; query = "" }.padding(14.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PiCodeColors.Accent.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-          ) { PiIcon(PiGlyph.Compact, PiCodeColors.Accent, 18.dp) }
-          Text(
-            stringResource(R.string.controls_compact),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f),
-          )
-          PiIcon(PiGlyph.ChevronRight, PiCodeColors.Muted, 18.dp)
-        }
+        SheetAction(PiGlyph.Compact, stringResource(R.string.controls_compact)) { onCompact(); open = false; query = "" }
 
         SectionTitle(stringResource(R.string.controls_model))
         if (controls.models.isEmpty()) {
@@ -192,8 +173,27 @@ private fun ModelSearchField(query: String, onQuery: (String) -> Unit) {
   )
 }
 
+/** One action of a bottom sheet: icon, label and the whole row to tap. */
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SheetAction(icon: PiGlyph, label: String, onClick: () -> Unit) {
+  val shape = RoundedCornerShape(16.dp)
+  Row(
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.OverlaySurface)
+      .border(1.dp, PiCodeColors.GlassBorder, shape).clickable(onClick = onClick).padding(14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PiCodeColors.Accent.copy(alpha = 0.16f)),
+      contentAlignment = Alignment.Center,
+    ) { PiIcon(icon, PiCodeColors.Accent, 18.dp) }
+    Text(label, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+    PiIcon(PiGlyph.ChevronRight, PiCodeColors.Muted, 18.dp)
+  }
+}
+
+@Composable
+internal fun SectionTitle(text: String) {
   Text(
     text.uppercase(Locale.getDefault()),
     style = MaterialTheme.typography.labelSmall,
@@ -259,7 +259,7 @@ private fun ContextSelector(
 }
 
 @Composable
-private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
   val shape = RoundedCornerShape(50)
   Box(
     Modifier.height(34.dp).clip(shape)
