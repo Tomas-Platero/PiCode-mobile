@@ -1,5 +1,9 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.nav.Section
+import dev.picode.mobile.notifications.ConnectionService
+import dev.picode.mobile.notifications.answeredElsewhere
+import dev.picode.mobile.notifications.sessionsToHold
 import dev.picode.mobile.protocol.WhileBusy
 import dev.picode.mobile.sessions.togglePin
 import dev.picode.mobile.sessions.withTranscripts
@@ -173,6 +177,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     processPolling?.cancel()
     tasksPolling?.cancel()
     client.close()
+    followed.clear()
+    pendingLaunch = null
+    ConnectionService.stop(getApplication())
+    held = 0
     store.clear()
     pendingPair = null
     ArtifactFiles.clear(getApplication())
@@ -453,8 +461,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     telemetry.flush(viewModelScope)
     stopTaskDetailPolling()
     _ui.update {
-      it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls()).clearSessionExtras()
+      it.copy(currentSession = id, chat = ChatState(loadingHistory = true), controls = Controls(), waiting = it.waiting - id).clearSessionExtras()
     }
+    SystemNotifications.clear(getApplication(), id)
     client.send(ClientMessages.attach(id, since = 0))
     // The bridge only replays what it still holds; pi's own history is the complete conversation.
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
@@ -557,7 +566,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     stopTasksPolling()
     stopTaskDetailPolling()
     client.send(ClientMessages.detach(id))
-    _ui.update { it.copy(currentSession = null, chat = ChatState()).clearSessionExtras() }
+    _ui.update {
+      val question = it.chat.approval
+      it.copy(currentSession = null, chat = ChatState(), waiting = if (question == null) it.waiting else it.waiting + (id to question)).clearSessionExtras()
+    }
+    followRunningChats()
     client.send(ClientMessages.listSessions())
   }
 
@@ -867,6 +880,90 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   /** Called by the activity so session alerts only fire while the app is in the background. */
   fun setForeground(value: Boolean) {
     inForeground = value
+    if (value) _ui.value.currentSession?.let { SystemNotifications.clear(getApplication(), it) }
+    holdConnection()
+  }
+
+  // ---- the connection while the app is out of sight ----
+
+  /** How many chats the connection service was last told about; 0 when it is not running. */
+  private var held = 0
+  private var givingUp: Job? = null
+
+  private fun holdConnection() {
+    val app = getApplication<Application>()
+    val count = _ui.value.sessionsToHold(_ui.value.notifications && SystemNotifications.canPost(app), inForeground)
+    if (count == held) return
+    when {
+      count == 0 -> ConnectionService.stop(app)
+      held == 0 -> if (!ConnectionService.start(app, count)) return
+      else -> ConnectionService.update(app, count)
+    }
+    held = count
+  }
+
+  /** A PC that stays out of reach must not keep the phone awake for ever. */
+  private fun giveUpIfStillLost() {
+    if (held == 0 || givingUp?.isActive == true) return
+    givingUp = viewModelScope.launch {
+      delay(GIVE_UP_MS)
+      if (_ui.value.linkLost && held > 0) {
+        ConnectionService.stop(getApplication())
+        held = 0
+      }
+    }
+  }
+
+  // ---- running chats that are not open ----
+
+  private val followed = mutableSetOf<String>()
+
+  /** Listens to the running chats in the list, so a question in any of them is noticed. */
+  private fun followRunningChats() {
+    val wanted = _ui.value.sessionsToWatch()
+    for (id in followed - wanted) {
+      followed -= id
+      if (id != _ui.value.currentSession) client.send(ClientMessages.detach(id))
+    }
+    for (id in wanted - followed) {
+      // The question may have come just before we started listening.
+      val last = _ui.value.sessions.first { it.sessionId == id }.lastSeq
+      if (client.send(ClientMessages.attach(id, since = (last - RECENT_EVENTS).coerceAtLeast(0)))) followed += id
+    }
+  }
+
+  // ---- asked for from outside the app ----
+
+  private var pendingLaunch: LaunchRequest? = null
+
+  fun launch(request: LaunchRequest) {
+    pendingLaunch = request
+    if (_ui.value.authed) runLaunch()
+  }
+
+  private fun runLaunch() {
+    val request = pendingLaunch ?: return
+    if (_ui.value.bridge == null) return
+    pendingLaunch = null
+    _ui.update { it.copy(showPair = false, showNewSession = false, pickingFolder = false) }
+    when (request) {
+      is LaunchRequest.OpenSession -> {
+        goTo(Section.Sessions)
+        if (_ui.value.currentSession == request.id) return
+        if (_ui.value.currentSession != null) closeChat()
+        // A chat that no longer exists leaves the person in the list.
+        if (_ui.value.sessions.any { it.sessionId == request.id }) openSession(request.id)
+      }
+      LaunchRequest.NewSession -> {
+        goTo(Section.Sessions)
+        if (_ui.value.currentSession != null) closeChat()
+        newSession()
+      }
+      is LaunchRequest.Show -> {
+        if (_ui.value.currentSession != null) closeChat()
+        goTo(request.section)
+      }
+    }
   }
 
   // ---- memory (read only) ----
@@ -966,7 +1063,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     tasksPolling?.cancel()
     tasksPolling = viewModelScope.launch {
       while (_ui.value.currentSession == sessionId) {
-        client.send(ClientMessages.getTasks(sessionId))
+        if (inForeground) client.send(ClientMessages.getTasks(sessionId)) // nobody is looking otherwise
         delay(TASKS_POLL_MS)
       }
     }
@@ -1089,6 +1186,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun onLink(link: LinkState) {
     _ui.update { it.withLink(link) }
+    if (_ui.value.linkLost) giveUpIfStillLost()
     when (link) {
       is LinkState.Connected -> attempt = 0
       is LinkState.Failed -> {
@@ -1142,7 +1240,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         (message.event["type"] as? JsonPrimitive)?.content == "compaction_end"
       if (settled || compacted) refreshStats(open)
     }
+    when (message) {
+      is ServerMessage.Authed -> { followed.clear(); givingUp?.cancel() }
+      is ServerMessage.Sessions, is ServerMessage.SessionUpdated, is ServerMessage.SessionClosed, is ServerMessage.SessionCreated -> followRunningChats()
+      else -> Unit
+    }
     emitSessionAlerts(before, after)
+    holdConnection()
+    if (message is ServerMessage.Sessions) runLaunch()
     if (message is ServerMessage.Response && message.sessionId == after.currentSession &&
       message.id == "model:${message.sessionId}" && message.response["success"]?.let { (it as? JsonPrimitive)?.booleanOrNull } != false
     ) {
@@ -1201,16 +1306,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   private fun emitSessionAlerts(before: UiState, after: UiState) {
-    val alerts = pendingSessionAlerts(before, after, after.notifications, inForeground)
-    if (alerts.isEmpty()) return
     val app = getApplication<Application>()
+    answeredElsewhere(before, after).forEach { SystemNotifications.clear(app, it, onlyQuestion = true) }
+    val alerts = pendingSessionAlerts(before, after, after.notifications, inForeground)
     alerts.forEach { SystemNotifications.show(app, it) }
   }
 
   override fun onCleared() {
+    ConnectionService.stop(getApplication())
     client.close()
   }
 }
+
+/** How long the background connection is kept while the PC does not answer. */
+private const val GIVE_UP_MS = 10 * 60_000L
+
+/** How far back a chat that is not open is read, looking for a question already asked. */
+private const val RECENT_EVENTS = 200L
 
 /** How often the Performance screen asks the PC for a new reading. */
 private const val PERFORMANCE_POLL_MS = 3_000L

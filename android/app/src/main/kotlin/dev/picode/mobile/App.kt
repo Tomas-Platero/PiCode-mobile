@@ -326,6 +326,7 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         style = ui.sessionStyle,
         pins = ui.pins,
         transcripts = ui.transcripts,
+        waiting = ui.waitingSessions(),
         onTogglePin = vm::togglePin,
         onRename = vm::renameSession,
         onOpen = vm::openSession,

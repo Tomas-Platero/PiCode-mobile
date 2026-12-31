@@ -1,5 +1,6 @@
 package dev.picode.mobile
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,7 +20,19 @@ class MainActivity : ComponentActivity() {
       statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
       navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
     )
+    // Rebuilt or reopened from the recent apps: the intent is the old one and was already followed.
+    if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) follow(intent)
     setContent { App(vm) }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    follow(intent)
+  }
+
+  private fun follow(intent: Intent) {
+    LaunchRequest.of(intent.action, intent.getStringExtra(LaunchRequest.EXTRA_SESSION))?.let(vm::launch)
   }
 
   override fun onStart() {

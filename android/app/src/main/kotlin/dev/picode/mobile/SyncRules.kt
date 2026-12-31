@@ -1,5 +1,7 @@
 package dev.picode.mobile
 
+import dev.picode.mobile.chat.Approval
+import dev.picode.mobile.protocol.SessionOwner
 import dev.picode.mobile.chat.sessionStats
 import dev.picode.mobile.sessions.Rename
 import dev.picode.mobile.sessions.stillNeeded
@@ -40,7 +42,8 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       )
     is ServerMessage.Sessions -> {
       val needed = renames.stillNeeded(message.sessions)
-      copy(sessions = message.sessions.withRenames(needed), renames = needed)
+      val running = message.sessions.filter { it.running && !it.exited }.map { it.sessionId }.toSet()
+      copy(sessions = message.sessions.withRenames(needed), renames = needed, waiting = waiting.filterKeys { it in running })
     }
     is ServerMessage.SessionCreated ->
       copy(
@@ -98,6 +101,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       val session = listOf(message.session).withRenames(needed).single()
       copy(
         renames = needed,
+        waiting = if (session.running && !session.exited) waiting else waiting - session.sessionId,
         sessions = if (sessions.any { it.sessionId == session.sessionId }) {
           sessions.map { if (it.sessionId == session.sessionId) session else it }
         } else {
@@ -108,6 +112,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
     is ServerMessage.SessionClosed -> {
       val wasOpen = currentSession == message.sessionId
       val closed = copy(
+        waiting = waiting - message.sessionId,
         sessions = sessions.filterNot { it.sessionId == message.sessionId },
         currentSession = if (wasOpen) null else currentSession,
         chat = if (wasOpen) ChatState() else chat,
@@ -125,7 +130,18 @@ fun UiState.applyServer(message: ServerMessage): UiState =
       )
     }
     is ServerMessage.Event ->
-      if (message.sessionId == currentSession) copy(chat = chat.apply(message.seq, message.event)) else this
+      if (message.sessionId == currentSession) {
+        copy(chat = chat.apply(message.seq, message.event))
+      } else {
+        // Of a chat that is not open only one thing matters: whether it is waiting for an answer.
+        val before = waiting[message.sessionId]
+        val after = ChatState(approval = before).apply(1, message.event).approval
+        when {
+          after == before -> this
+          after == null -> copy(waiting = waiting - message.sessionId)
+          else -> copy(waiting = waiting + (message.sessionId to after))
+        }
+      }
     is ServerMessage.Transcript ->
       if (message.id == voiceRequestId) {
         val final = message.id.startsWith("transcribe:final:")
@@ -300,6 +316,18 @@ fun UiState.withLink(link: LinkState): UiState {
 }
 
 /** Nothing was sent: the text, the issues and the files go back to the composer. */
+/** Every running chat with a question for the person, and that question. */
+fun UiState.questions(): Map<String, Approval> {
+  val open = currentSession ?: return waiting
+  return waiting - open + (chat.approval?.let { mapOf(open to it) } ?: emptyMap())
+}
+
+fun UiState.waitingSessions(): Set<String> = questions().keys
+
+/** Running chats the phone follows while they are not open, to know when they ask something. PiCode's own chats never ask the phone. */
+fun UiState.sessionsToWatch(): Set<String> =
+  sessions.filter { it.running && !it.exited && it.sessionId != currentSession && it.owner != SessionOwner.Editor }.map { it.sessionId }.toSet()
+
 /** Shows the new name at once; the PC may take a while to send it, or never do. */
 fun UiState.renamed(sessionId: String, name: String): UiState {
   val session = sessions.firstOrNull { it.sessionId == sessionId } ?: return this
