@@ -137,6 +137,15 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - The dark accent is the mark's `#3B9BFF` (6.9:1); `#2563EB` (3.8:1) stays for filled buttons with white text. `ContrastTest` guards both. The editor's own accent was not changed.
 - Checked with the repo's bridge and a scripted agent, not with a real model or a physical phone.
 
+### Sessions, alerts, Android entry points and app lock (verified on an emulator, API 37)
+- Chat title opens the session details: name, folder, model, context meter, tokens, cost, pin. Chats held by PiCode cannot be renamed from the phone. The bridge now announces a new name to every device.
+- Messages sent while the agent works go "now" (`steer`) or "when it finishes" (`followUp`), and can be taken back (`clear_queue`).
+- The phone follows every running chat, so a question in any of them shows as "Waiting for you" and alerts. A tap opens that chat. A `connectedDevice` foreground service holds the connection only in the background, while a session works and notifications are on; it gives up after 10 minutes without the PC.
+- Share target (text, images, files), launcher shortcuts, quick settings tile, home screen widget and camera. Shared content waits for the person to pick a chat and is never sent by itself; `file://` and the app's own provider are refused.
+- App lock with the phone's own unlock: on start and after 60 s away. Nothing is composed while locked and the recent apps show no content.
+- Verified by hand: all of the above in dark, and the sessions and chat screens in light and Spanish. Not verified: a successful unlock, a physical phone, a real model, Android below API 37.
+- Left out: fork (PiCode would keep protecting the old transcript) and push with the app closed (needs a hosted service).
+
 ## 2. Architecture
 
 ```
