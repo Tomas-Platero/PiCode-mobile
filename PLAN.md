@@ -129,6 +129,14 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - If the link drops while the PC is still reading the issues, the PC sends nothing to the agent and the phone puts the message back in the composer, which waits until then.
 - Verified: Android and bridge unit tests; all three parts on the emulator with sample data; and, against a real PiCode build of the editor's `feat/mobile-connectors` (9af6e2ea) over a direct connection, the Connectors page with the real apps, *Open on my PC*, `noRepository` and Jira signed out. **Not verified:** attaching a real issue (no open one was available), the tunnel, and a push after signing in or out.
 
+### Chat and connection polish (phone only, verified on an emulator)
+- A finished turn that used tools folds into one row ("Read 2 files · Ran 1 command · 4.5 s"); the time is the sum of the tool durations. Rules in `chat/Turns.kt`.
+- "Resend" on an answer repeats the question that led to it, not the agent's text.
+- Approvals are a panel in the composer's place (`ApprovalPanel.kt`): only its buttons answer, they ignore taps for the first half second, and they are off while offline. Leaving the chat keeps the question open.
+- While the PC is unreachable (`UiState.linkLost`, kept through the retries) every section shows one state with Retry; lists already loaded stay, dimmed. They live in memory only, so a cold start offline has nothing to show.
+- The dark accent is the mark's `#3B9BFF` (6.9:1); `#2563EB` (3.8:1) stays for filled buttons with white text. `ContrastTest` guards both. The editor's own accent was not changed.
+- Checked with the repo's bridge and a scripted agent, not with a real model or a physical phone.
+
 ## 2. Architecture
 
 ```

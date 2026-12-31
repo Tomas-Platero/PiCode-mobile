@@ -127,7 +127,6 @@ private fun Demo(onNext: () -> Unit) {
     error = null,
     link = LinkState.Connected,
     authed = true,
-    bridgeStopped = false,
     onNewSession = { session.start() },
     onSend = {},
     onAbort = session::stop,

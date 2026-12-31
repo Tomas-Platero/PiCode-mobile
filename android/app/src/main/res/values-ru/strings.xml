@@ -401,7 +401,37 @@
     <string name="quick_tests">Запустить тесты</string>
     <string name="chat_quick_paste">Вставить</string>
     <string name="chat_resend">Отправить снова</string>
-    <string name="chat_tool_group">%1$d действий</string>
+    <string name="action_retry">Повторить</string>
+    <plurals name="work_read">
+        <item quantity="one">Прочитан %1$d файл</item>
+        <item quantity="few">Прочитано %1$d файла</item>
+        <item quantity="many">Прочитано %1$d файлов</item>
+        <item quantity="other">Прочитано %1$d файла</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="one">Выполнена %1$d команда</item>
+        <item quantity="few">Выполнено %1$d команды</item>
+        <item quantity="many">Выполнено %1$d команд</item>
+        <item quantity="other">Выполнено %1$d команды</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="one">Изменён %1$d файл</item>
+        <item quantity="few">Изменено %1$d файла</item>
+        <item quantity="many">Изменено %1$d файлов</item>
+        <item quantity="other">Изменено %1$d файла</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="one">%1$d поиск</item>
+        <item quantity="few">%1$d поиска</item>
+        <item quantity="many">%1$d поисков</item>
+        <item quantity="other">%1$d поиска</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="one">Использован %1$d инструмент</item>
+        <item quantity="few">Использовано %1$d инструмента</item>
+        <item quantity="many">Использовано %1$d инструментов</item>
+        <item quantity="other">Использовано %1$d инструмента</item>
+    </plurals>
     <string name="perf_thresholds">Норма ниже 70% · предупреждение 70–89% · критично 90%+</string>
     <string name="perf_chart_note">Последние показания, сохранённые на телефоне, по шкале 0–100%.</string>
     <string name="settings_latency">Задержка</string>

@@ -396,7 +396,27 @@
     <string name="quick_tests">Lancer les tests</string>
     <string name="chat_quick_paste">Coller</string>
     <string name="chat_resend">Renvoyer</string>
-    <string name="chat_tool_group">%1$d actions</string>
+    <string name="action_retry">Réessayer</string>
+    <plurals name="work_read">
+        <item quantity="one">%1$d fichier lu</item>
+        <item quantity="other">%1$d fichiers lus</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="one">%1$d commande exécutée</item>
+        <item quantity="other">%1$d commandes exécutées</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="one">%1$d fichier modifié</item>
+        <item quantity="other">%1$d fichiers modifiés</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="one">%1$d recherche</item>
+        <item quantity="other">%1$d recherches</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="one">%1$d outil utilisé</item>
+        <item quantity="other">%1$d outils utilisés</item>
+    </plurals>
     <string name="perf_thresholds">Normal sous 70 % · avertissement 70–89 % · critique 90 %+</string>
     <string name="perf_chart_note">Dernières mesures enregistrées sur le téléphone, sur une échelle de 0 à 100 %.</string>
     <string name="settings_latency">Latence</string>

@@ -49,6 +49,10 @@ import dev.picode.mobile.performance.PerformanceState
 import dev.picode.mobile.performance.Reading
 import dev.picode.mobile.performance.formatMemory
 import dev.picode.mobile.performance.levelFor
+import dev.picode.mobile.ui.components.Offline
+import dev.picode.mobile.ui.components.OfflineNotice
+import dev.picode.mobile.ui.components.OfflineState
+import androidx.compose.ui.draw.alpha
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 private fun levelColor(level: Level): Color = when (level) {
@@ -60,6 +64,8 @@ private fun levelColor(level: Level): Color = when (level) {
 @Composable
 fun PerformanceScreen(
   state: PerformanceState,
+  authed: Boolean,
+  offline: Offline?,
   onBack: () -> Unit,
   onFilter: (dev.picode.mobile.performance.ProcessFilter) -> Unit,
   onSort: (dev.picode.mobile.performance.ProcessSort) -> Unit,
@@ -74,15 +80,17 @@ fun PerformanceScreen(
       }
       state.latest?.let { PiScene(Scene.Panel, 80.dp, Modifier.padding(start = 12.dp), mood = sceneMood(it.cpuPercent, it.memoryPercent)) }
     }
-    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (offline != null && state.latest != null) OfflineNotice(offline, Modifier.padding(top = 10.dp))
+    if (state.error != null && authed) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     val latest = state.latest
     if (latest == null) {
-      SceneState(Scene.Panel, if (state.error == null) stringResource(R.string.perf_waiting) else "", Modifier.weight(1f))
+      if (offline != null) OfflineState(offline, Scene.Panel, Modifier.weight(1f))
+      else SceneState(Scene.Panel, stringResource(if (authed) R.string.perf_waiting else R.string.status_connecting), Modifier.weight(1f))
       return
     }
 
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.weight(1f).alpha(if (offline != null) 0.5f else 1f).verticalScroll(rememberScrollState()).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       val cpuLevel = levelFor(latest.cpuPercent)
       MeterCard(
         title = stringResource(R.string.perf_processor),

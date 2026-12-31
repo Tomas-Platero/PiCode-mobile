@@ -728,7 +728,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun answerApproval(requestId: String, confirmed: Boolean? = null, value: String? = null, cancelled: Boolean? = null) {
     val id = _ui.value.currentSession ?: return
-    client.send(ClientMessages.uiResponse(id, requestId, confirmed, value?.let(::JsonPrimitive), cancelled))
+    // Unsent, the agent is still waiting: keep the question on screen.
+    if (!client.send(ClientMessages.uiResponse(id, requestId, confirmed, value?.let(::JsonPrimitive), cancelled))) return
     _ui.update { it.copy(chat = it.chat.approvalResolved(requestId)) }
   }
 
@@ -1026,6 +1027,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     client.connect(target)
   }
 
+  /** The person does not want to wait for the next automatic attempt. */
+  fun retryConnection() {
+    if (_ui.value.link is LinkState.Connecting) return
+    attempt = 0
+    _ui.value.bridge?.target()?.let(::connect)
+  }
+
   private fun onLink(link: LinkState) {
     _ui.update { it.withLink(link) }
     when (link) {
@@ -1094,7 +1102,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val bridge = PairedBridge(pending.host, pending.port, pending.fingerprint, message.deviceId, message.token, pending.tunnel)
         store.save(bridge)
         pendingPair = null
-        _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, error = null) }
+        _ui.update { it.copy(bridge = bridge, pairing = false, showPair = false, authed = true, linkLost = false, error = null) }
         client.send(ClientMessages.listSessions())
         client.send(ClientMessages.listHistory())
         refreshConnectors()

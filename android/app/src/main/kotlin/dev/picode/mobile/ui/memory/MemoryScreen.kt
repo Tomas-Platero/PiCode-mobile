@@ -58,6 +58,10 @@ import dev.picode.mobile.ui.chat.MarkdownText
 import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.ui.components.Chip
 import dev.picode.mobile.ui.theme.NumericTextStyle
+import dev.picode.mobile.ui.components.Offline
+import dev.picode.mobile.ui.components.OfflineNotice
+import dev.picode.mobile.ui.components.OfflineState
+import androidx.compose.ui.draw.alpha
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +69,7 @@ import dev.picode.mobile.ui.theme.PiCodeColors
 fun MemoryScreen(
   state: MemoryState,
   authed: Boolean,
+  offline: Offline?,
   onBack: () -> Unit,
   onRefresh: () -> Unit,
   onProject: (String) -> Unit,
@@ -86,7 +91,7 @@ fun MemoryScreen(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
       Text(stringResource(R.string.nav_memory), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
       if (!state.stopped && !state.items.isNullOrEmpty()) PiScene(Scene.Thinking, 64.dp, Modifier.padding(end = 4.dp))
-      TextButton(onClick = onRefresh, enabled = authed) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
+      if (offline == null) TextButton(onClick = onRefresh, enabled = authed) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
     }
 
     val summary = state.summary
@@ -101,7 +106,12 @@ fun MemoryScreen(
         style = MaterialTheme.typography.bodyMedium,
       )
     }
-    if (state.error != null) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+    if (offline != null && summary != null) OfflineNotice(offline, Modifier.padding(top = 10.dp))
+    if (offline != null && summary == null) {
+      OfflineState(offline, Scene.Thinking)
+      return@Column
+    }
+    if (state.error != null && authed) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
     SearchField(state.query, onSearch)
     if (summary != null && summary.projects.isNotEmpty()) {
@@ -110,7 +120,7 @@ fun MemoryScreen(
       }
     }
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp)) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp).alpha(if (offline != null) 0.5f else 1f)) {
       val items = state.items
       PullToRefreshBox(
         isRefreshing = refreshing && state.loading,

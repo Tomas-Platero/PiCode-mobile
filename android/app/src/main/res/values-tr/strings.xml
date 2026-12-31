@@ -391,7 +391,27 @@
     <string name="quick_tests">Testleri çalıştır</string>
     <string name="chat_quick_paste">Yapıştır</string>
     <string name="chat_resend">Yeniden gönder</string>
-    <string name="chat_tool_group">%1$d işlem</string>
+    <string name="action_retry">Yeniden dene</string>
+    <plurals name="work_read">
+        <item quantity="one">%1$d dosya okundu</item>
+        <item quantity="other">%1$d dosya okundu</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="one">%1$d komut çalıştırıldı</item>
+        <item quantity="other">%1$d komut çalıştırıldı</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="one">%1$d dosya düzenlendi</item>
+        <item quantity="other">%1$d dosya düzenlendi</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="one">%1$d kez arandı</item>
+        <item quantity="other">%1$d kez arandı</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="one">%1$d araç kullanıldı</item>
+        <item quantity="other">%1$d araç kullanıldı</item>
+    </plurals>
     <string name="perf_thresholds">70% altı normal · 70–89% uyarı · 90%+ kritik</string>
     <string name="perf_chart_note">Telefonda saklanan son ölçümler, %0–100 ölçeğinde.</string>
     <string name="settings_latency">Gecikme</string>

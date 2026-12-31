@@ -386,7 +386,22 @@
     <string name="quick_tests">執行測試</string>
     <string name="chat_quick_paste">貼上</string>
     <string name="chat_resend">重新傳送</string>
-    <string name="chat_tool_group">%1$d 個動作</string>
+    <string name="action_retry">重試</string>
+    <plurals name="work_read">
+        <item quantity="other">讀取了 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="other">執行了 %1$d 個指令</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="other">編輯了 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="other">搜尋了 %1$d 次</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="other">使用了 %1$d 個工具</item>
+    </plurals>
     <string name="perf_thresholds">低於 70% 正常 · 70–89% 警告 · 90%+ 嚴重</string>
     <string name="perf_chart_note">手機上儲存的最新讀數，依 0–100% 刻度。</string>
     <string name="settings_latency">延遲</string>

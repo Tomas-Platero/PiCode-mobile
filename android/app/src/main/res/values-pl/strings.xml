@@ -401,7 +401,37 @@
     <string name="quick_tests">Uruchom testy</string>
     <string name="chat_quick_paste">Wklej</string>
     <string name="chat_resend">Wyślij ponownie</string>
-    <string name="chat_tool_group">%1$d działań</string>
+    <string name="action_retry">Spróbuj ponownie</string>
+    <plurals name="work_read">
+        <item quantity="one">Odczytano %1$d plik</item>
+        <item quantity="few">Odczytano %1$d pliki</item>
+        <item quantity="many">Odczytano %1$d plików</item>
+        <item quantity="other">Odczytano %1$d pliku</item>
+    </plurals>
+    <plurals name="work_ran">
+        <item quantity="one">Uruchomiono %1$d polecenie</item>
+        <item quantity="few">Uruchomiono %1$d polecenia</item>
+        <item quantity="many">Uruchomiono %1$d poleceń</item>
+        <item quantity="other">Uruchomiono %1$d polecenia</item>
+    </plurals>
+    <plurals name="work_edited">
+        <item quantity="one">Zmieniono %1$d plik</item>
+        <item quantity="few">Zmieniono %1$d pliki</item>
+        <item quantity="many">Zmieniono %1$d plików</item>
+        <item quantity="other">Zmieniono %1$d pliku</item>
+    </plurals>
+    <plurals name="work_searched">
+        <item quantity="one">%1$d wyszukiwanie</item>
+        <item quantity="few">%1$d wyszukiwania</item>
+        <item quantity="many">%1$d wyszukiwań</item>
+        <item quantity="other">%1$d wyszukiwania</item>
+    </plurals>
+    <plurals name="work_used">
+        <item quantity="one">Użyto %1$d narzędzia</item>
+        <item quantity="few">Użyto %1$d narzędzi</item>
+        <item quantity="many">Użyto %1$d narzędzi</item>
+        <item quantity="other">Użyto %1$d narzędzia</item>
+    </plurals>
     <string name="perf_thresholds">Normalnie poniżej 70% · ostrzeżenie 70–89% · krytycznie 90%+</string>
     <string name="perf_chart_note">Najnowsze odczyty zapisane na telefonie, w skali 0–100%.</string>
     <string name="settings_latency">Opóźnienie</string>
