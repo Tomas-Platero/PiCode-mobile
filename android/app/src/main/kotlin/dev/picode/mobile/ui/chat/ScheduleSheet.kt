@@ -149,7 +149,7 @@ fun ScheduleSheet(
       Box(
         Modifier.fillMaxWidth().height(48.dp).clip(buttonShape)
           .background(
-            if (canSchedule) Brush.horizontalGradient(listOf(PiCodeColors.Accent, PiCodeColors.Primary))
+            if (canSchedule) SolidColor(PiCodeColors.Primary)
             else SolidColor(PiCodeColors.Selection.copy(alpha = 0.55f)),
           )
           .clickable(enabled = canSchedule) { onSchedule(message.trim(), at) },
