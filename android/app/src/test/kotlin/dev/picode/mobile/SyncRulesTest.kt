@@ -589,6 +589,28 @@ class SyncRulesTest {
   }
 
   @Test
+  fun aChatThePcHoldsCanBeRenamedOnlyWhenItsPiCodeAnswersForIt() {
+    val held = UiState(sessions = listOf(session("a", owner = SessionOwner.Editor)), currentSession = "a", authed = true)
+    assertFalse(held.canRenameOpenChat())
+    assertFalse(held.applyServer(answer("stats:a", """{"success":false,"error":"no"}""")).canRenameOpenChat())
+    assertTrue(held.applyServer(answer("stats:a", """{"success":true,"data":{"cost":0}}""")).canRenameOpenChat())
+    assertTrue(inChat("a").canRenameOpenChat())
+    assertFalse(UiState().canRenameOpenChat())
+  }
+
+  @Test
+  fun statsAreAskedAgainWhenATurnEndsAlsoInAChatThePcHolds() {
+    fun event(json: String) = ServerMessage.Event("a", 1, Json.parseToJsonElement(json).jsonObject)
+    val answered = event("""{"type":"message_end","message":{"role":"assistant","stopReason":"stop"}}""")
+    val held = UiState(sessions = listOf(session("a", owner = SessionOwner.Editor)), currentSession = "a", authed = true)
+    assertTrue(held.endsTurnOnPc(answered))
+    assertFalse(held.endsTurnOnPc(event("""{"type":"message_end","message":{"role":"assistant","stopReason":"toolUse"}}""")))
+    assertFalse(held.endsTurnOnPc(event("""{"type":"message_end","message":{"role":"user"}}""")))
+    assertFalse(inChat("a").endsTurnOnPc(answered))
+    assertFalse(held.copy(currentSession = "b").endsTurnOnPc(answered))
+  }
+
+  @Test
   fun statsFillTheMeterAndAFailureLeavesItHidden() {
     val stats = """{"success":true,"data":{"contextUsage":{"tokens":1,"contextWindow":10,"percent":10}}}"""
     val state = inChat("a").applyServer(answer("stats:a", stats))

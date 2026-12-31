@@ -328,6 +328,22 @@ fun UiState.waitingSessions(): Set<String> = questions().keys
 fun UiState.sessionsToWatch(): Set<String> =
   sessions.filter { it.running && !it.exited && it.sessionId != currentSession && it.owner != SessionOwner.Editor }.map { it.sessionId }.toSet()
 
+/**
+ * A chat PiCode holds on the PC is renamed by PiCode itself, which only newer versions do. They are
+ * the same ones that answer how full its context is, so that answer tells them apart.
+ */
+fun UiState.canRenameOpenChat(): Boolean {
+  val open = sessions.firstOrNull { it.sessionId == currentSession } ?: return false
+  return open.owner != SessionOwner.Editor || stats != null
+}
+
+/** The open chat belongs to PiCode and just finished an answer. Those chats never say they settled, so this stands for it. */
+fun UiState.endsTurnOnPc(event: ServerMessage.Event): Boolean {
+  if (event.sessionId != currentSession || sessions.none { it.sessionId == currentSession && it.owner == SessionOwner.Editor }) return false
+  val message = event.event["message"] as? JsonObject ?: return false
+  return event.event.str("type") == "message_end" && message.str("role") == "assistant" && message.str("stopReason") != "toolUse"
+}
+
 /** Shows the new name at once; the PC may take a while to send it, or never do. */
 fun UiState.renamed(sessionId: String, name: String): UiState {
   val session = sessions.firstOrNull { it.sessionId == sessionId } ?: return this

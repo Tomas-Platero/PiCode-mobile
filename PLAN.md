@@ -138,7 +138,7 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Checked with the repo's bridge and a scripted agent, not with a real model or a physical phone.
 
 ### Sessions, alerts, Android entry points and app lock (verified on an emulator, API 37)
-- Chat title opens the session details: name, folder, model, context meter, tokens, cost, pin. Chats held by PiCode cannot be renamed from the phone. The bridge now announces a new name to every device.
+- Chat title opens the session details: name, folder, model, context meter, tokens, cost, pin. Chats held by PiCode can be renamed and show their context when PiCode answers `get_session_stats` for them (editor branch `fix/phone-session-sync`, not released yet); with an older PiCode the sheet says to rename on the PC. The bridge now announces a new name to every device.
 - Messages sent while the agent works go "now" (`steer`) or "when it finishes" (`followUp`), and can be taken back (`clear_queue`).
 - The phone follows every running chat, so a question in any of them shows as "Waiting for you" and alerts. A tap opens that chat. A `connectedDevice` foreground service holds the connection only in the background, while a session works and notifications are on; it gives up after 10 minutes without the PC.
 - Share target (text, images, files), launcher shortcuts, quick settings tile, home screen widget and camera. Shared content waits for the person to pick a chat and is never sent by itself; `file://` and the app's own provider are refused.
