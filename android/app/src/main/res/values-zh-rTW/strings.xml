@@ -507,6 +507,17 @@
     <string name="chat_take_photo">拍照</string>
     <string name="chat_no_camera">這支手機上沒有相機應用程式。</string>
     <string name="widget_description">返回上一個工作階段或開始新的。</string>
+    <string name="widget_last_name">上次工作階段</string>
+    <string name="widget_sessions_description">查看哪些工作階段在等你、哪些正在執行，以及最近的工作階段。</string>
+    <string name="widget_status_name">工作階段狀態</string>
+    <string name="widget_status_description">有多少工作階段在等你，有多少正在執行。</string>
+    <string name="widget_shortcuts_name">捷徑</string>
+    <string name="widget_shortcuts_description">一鍵新增工作階段，或開啟檔案庫、效能和記憶。</string>
+    <string name="widget_updated">更新於 %1$s</string>
+    <string name="widget_updating">正在更新…</string>
+    <string name="widget_failed">無法連線到你的電腦</string>
+    <string name="widget_refresh">更新</string>
+    <string name="widget_unpaired">在應用程式中配對電腦後，即可在此查看工作階段。</string>
     <string name="settings_lock_title">鎖定應用程式</string>
     <string name="settings_lock_hint">開啟 PiCode Mobile 時需要指紋、臉部或螢幕鎖定驗證。</string>
     <string name="settings_lock_unavailable">請先在這支手機上設定螢幕鎖定。</string>

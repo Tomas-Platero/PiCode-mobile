@@ -507,6 +507,17 @@
     <string name="chat_take_photo">写真を撮る</string>
     <string name="chat_no_camera">カメラアプリが見つかりません。</string>
     <string name="widget_description">前回のセッションに戻るか、新しく始めます。</string>
+    <string name="widget_last_name">前回のセッション</string>
+    <string name="widget_sessions_description">対応待ち、作業中、最近のセッションを確認できます。</string>
+    <string name="widget_status_name">セッションの状態</string>
+    <string name="widget_status_description">対応待ちと作業中のセッション数を表示します。</string>
+    <string name="widget_shortcuts_name">ショートカット</string>
+    <string name="widget_shortcuts_description">新しいセッション、ライブラリ、パフォーマンス、メモリをワンタップで開きます。</string>
+    <string name="widget_updated">更新: %1$s</string>
+    <string name="widget_updating">更新中…</string>
+    <string name="widget_failed">PC に接続できませんでした</string>
+    <string name="widget_refresh">更新</string>
+    <string name="widget_unpaired">アプリで PC をペアリングすると、ここにセッションが表示されます。</string>
     <string name="settings_lock_title">アプリをロック</string>
     <string name="settings_lock_hint">PiCode Mobile を開くときに指紋、顔、または画面ロックを求めます。</string>
     <string name="settings_lock_unavailable">先にこのスマートフォンで画面ロックを設定してください。</string>

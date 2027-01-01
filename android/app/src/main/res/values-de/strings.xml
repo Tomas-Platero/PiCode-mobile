@@ -517,6 +517,17 @@
     <string name="chat_take_photo">Foto aufnehmen</string>
     <string name="chat_no_camera">Auf diesem Handy wurde keine Kamera-App gefunden.</string>
     <string name="widget_description">Zurück zur letzten Sitzung oder eine neue starten.</string>
+    <string name="widget_last_name">Letzte Sitzung</string>
+    <string name="widget_sessions_description">Sieh, welche Sitzungen auf dich warten, welche arbeiten und welche zuletzt aktiv waren.</string>
+    <string name="widget_status_name">Sitzungsstatus</string>
+    <string name="widget_status_description">Wie viele Sitzungen auf dich warten und wie viele arbeiten.</string>
+    <string name="widget_shortcuts_name">Schnellzugriff</string>
+    <string name="widget_shortcuts_description">Neue Sitzung, Bibliothek, Leistung und Gedächtnis mit einem Tipp.</string>
+    <string name="widget_updated">Aktualisiert %1$s</string>
+    <string name="widget_updating">Wird aktualisiert…</string>
+    <string name="widget_failed">Dein PC ist nicht erreichbar</string>
+    <string name="widget_refresh">Aktualisieren</string>
+    <string name="widget_unpaired">Kopple deinen PC in der App, um deine Sitzungen hier zu sehen.</string>
     <string name="settings_lock_title">App sperren</string>
     <string name="settings_lock_hint">PiCode Mobile nur mit Fingerabdruck, Gesicht oder Displaysperre öffnen.</string>
     <string name="settings_lock_unavailable">Richte zuerst eine Displaysperre auf diesem Handy ein.</string>

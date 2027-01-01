@@ -517,6 +517,17 @@
     <string name="chat_take_photo">Fotoğraf çek</string>
     <string name="chat_no_camera">Bu telefonda kamera uygulaması bulunamadı.</string>
     <string name="widget_description">Son oturumunuza dönün veya yenisini başlatın.</string>
+    <string name="widget_last_name">Son oturum</string>
+    <string name="widget_sessions_description">Hangi oturumların sizi beklediğini, hangilerinin çalıştığını ve en yenilerini görün.</string>
+    <string name="widget_status_name">Oturum durumu</string>
+    <string name="widget_status_description">Kaç oturumun sizi beklediği ve kaçının çalıştığı.</string>
+    <string name="widget_shortcuts_name">Kısayollar</string>
+    <string name="widget_shortcuts_description">Yeni oturum, Kitaplık, Performans ve Hafıza tek dokunuşta.</string>
+    <string name="widget_updated">Güncellendi: %1$s</string>
+    <string name="widget_updating">Güncelleniyor…</string>
+    <string name="widget_failed">Bilgisayarınıza ulaşılamadı</string>
+    <string name="widget_refresh">Güncelle</string>
+    <string name="widget_unpaired">Oturumlarınızı burada görmek için uygulamada bilgisayarınızı eşleştirin.</string>
     <string name="settings_lock_title">Uygulamayı kilitle</string>
     <string name="settings_lock_hint">PiCode Mobile\'ı açmak için parmak izi, yüz veya ekran kilidi iste.</string>
     <string name="settings_lock_unavailable">Önce bu telefonda bir ekran kilidi ayarlayın.</string>

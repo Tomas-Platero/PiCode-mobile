@@ -522,6 +522,17 @@
     <string name="chat_take_photo">Prendre une photo</string>
     <string name="chat_no_camera">Aucune application d\'appareil photo sur ce téléphone.</string>
     <string name="widget_description">Reprenez votre dernière session ou lancez-en une nouvelle.</string>
+    <string name="widget_last_name">Dernière session</string>
+    <string name="widget_sessions_description">Voyez quelles sessions vous attendent, lesquelles travaillent et les plus récentes.</string>
+    <string name="widget_status_name">État des sessions</string>
+    <string name="widget_status_description">Combien de sessions vous attendent et combien travaillent.</string>
+    <string name="widget_shortcuts_name">Raccourcis</string>
+    <string name="widget_shortcuts_description">Nouvelle session, Bibliothèque, Performances et Mémoire en un geste.</string>
+    <string name="widget_updated">Mis à jour %1$s</string>
+    <string name="widget_updating">Mise à jour…</string>
+    <string name="widget_failed">Impossible de joindre votre PC</string>
+    <string name="widget_refresh">Actualiser</string>
+    <string name="widget_unpaired">Associez votre PC dans l’application pour voir vos sessions ici.</string>
     <string name="settings_lock_title">Verrouiller l\'application</string>
     <string name="settings_lock_hint">Demander votre empreinte, visage ou verrouillage d\'écran pour ouvrir PiCode Mobile.</string>
     <string name="settings_lock_unavailable">Configurez d\'abord un verrouillage d\'écran sur ce téléphone.</string>

@@ -2,8 +2,7 @@ package dev.picode.mobile
 
 import dev.picode.mobile.lock.canLock
 import dev.picode.mobile.lock.shouldLock
-import dev.picode.mobile.launcher.SessionWidget
-import dev.picode.mobile.notifications.sessionLabel
+import dev.picode.mobile.launcher.Widgets
 import dev.picode.mobile.share.SharedContent
 import dev.picode.mobile.share.draftWith
 import dev.picode.mobile.data.CameraPhotos
@@ -88,6 +87,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,6 +121,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var transcribeSeq = 0
   /** True while an activity is visible; session alerts only notify in the background. */
   private var inForeground = true
+  /** True while what the PC says reaches this app: on screen, or holding the connection for a working chat. */
+  private val watching = MutableStateFlow(true)
 
 
   init {
@@ -151,6 +154,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       _ui.update { it.copy(bridge = saved) }
       saved.target()?.let(::connect)
     }
+    viewModelScope.launch { followForWidgets() }
     viewModelScope.launch { maybeCheckForUpdates() }
   }
 
@@ -205,8 +209,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       telemetry = preferences.telemetry,
       appLock = preferences.appLock,
     )
-    SessionWidget.remember(getApplication(), null, null)
     preferences.lastSession = null
+    Widgets.forget(getApplication())
     preferences.pins = emptySet() // they belong to the PC that is no longer paired
   }
 
@@ -479,7 +483,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     deliverShared(id)
     SystemNotifications.clear(getApplication(), id)
-    rememberForWidget()
+    preferences.lastSession = id
     client.send(ClientMessages.attach(id, since = 0))
     // The bridge only replays what it still holds; pi's own history is the complete conversation.
     client.send(ClientMessages.command(id, buildJsonObject { put("type", "get_messages") }, id = "history:$id"))
@@ -849,6 +853,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setThemeMode(mode: ThemeMode) {
     preferences.themeMode = mode
     _ui.update { it.copy(themeMode = mode) }
+    Widgets.redraw(getApplication())
     telemetry.track(TelemetryEvents.THEME_CHANGED, mapOf("value" to mode.stored))
     telemetry.flush(viewModelScope)
   }
@@ -917,15 +922,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setAppLock(on: Boolean) {
     preferences.appLock = on
     _ui.update { it.copy(appLock = on) }
-    rememberForWidget()
   }
 
-  private fun rememberForWidget() {
-    val state = _ui.value
-    val id = state.currentSession ?: preferences.lastSession ?: return
-    val session = state.sessions.firstOrNull { it.sessionId == id } ?: return
-    preferences.lastSession = id
-    SessionWidget.remember(getApplication(), id, if (state.appLock) null else sessionLabel(session))
+  // ---- home screen widgets ----
+
+  /** Keeps what the home screen shows equal to the last thing the PC said, at most once a second. */
+  private suspend fun followForWidgets() {
+    combine(_ui, watching) { state, watching -> state to watching }.conflate().collect { (state, watching) ->
+      Widgets.follow(getApplication(), state, preferences.lastSession, watching && state.authed && state.lastSyncAt != null)
+      delay(WIDGET_PAUSE_MS)
+    }
   }
 
   // ---- shared from another app ----
@@ -974,6 +980,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   private var givingUp: Job? = null
 
   private fun holdConnection() {
+    updateHold()
+    watching.value = inForeground || held > 0
+  }
+
+  private fun updateHold() {
     val app = getApplication<Application>()
     val count = _ui.value.sessionsToHold(_ui.value.notifications && SystemNotifications.canPost(app), inForeground)
     if (count == held) return
@@ -993,6 +1004,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       if (_ui.value.linkLost && held > 0) {
         ConnectionService.stop(getApplication())
         held = 0
+        watching.value = inForeground
       }
     }
   }
@@ -1024,18 +1036,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     if (_ui.value.authed) runLaunch()
   }
 
-  private fun runLaunch() {
+  /** [historyKnown] is false right after connecting, when the PC has sent the running chats but not the stored ones. */
+  private fun runLaunch(historyKnown: Boolean = true) {
     val request = pendingLaunch ?: return
     if (_ui.value.bridge == null) return
+    if (!historyKnown && request is LaunchRequest.OpenSession && request.stored != null && _ui.value.targetOf(request) == null) return
     pendingLaunch = null
     _ui.update { it.copy(showPair = false, showNewSession = false, pickingFolder = false) }
     when (request) {
       is LaunchRequest.OpenSession -> {
         goTo(Section.Sessions)
-        if (_ui.value.currentSession == request.id) return
+        val target = _ui.value.targetOf(request)
+        if (target is ChatTarget.Live && target.id == _ui.value.currentSession) return
         if (_ui.value.currentSession != null) closeChat()
-        // A chat that no longer exists leaves the person in the list.
-        if (_ui.value.sessions.any { it.sessionId == request.id }) openSession(request.id)
+        when (target) {
+          is ChatTarget.Live -> openSession(target.id)
+          is ChatTarget.Stored -> if (_ui.value.resumeId != target.item.id) resume(target.item)
+          null -> Unit // a chat that no longer exists leaves the person in the list
+        }
       }
       LaunchRequest.NewSession -> {
         goTo(Section.Sessions)
@@ -1333,7 +1351,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     emitSessionAlerts(before, after)
     holdConnection()
-    if (message is ServerMessage.Sessions) runLaunch()
+    if (message is ServerMessage.Sessions) runLaunch(historyKnown = false)
+    if (message is ServerMessage.History) runLaunch()
     if (message is ServerMessage.Response && message.sessionId == after.currentSession &&
       message.id == "model:${message.sessionId}" && message.response["success"]?.let { (it as? JsonPrimitive)?.booleanOrNull } != false
     ) {
@@ -1367,7 +1386,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
           sendPrompt(quick)
         }
         deliverShared(message.session.sessionId)
-        rememberForWidget()
+        preferences.lastSession = message.session.sessionId
         if (_ui.value.chat.loadingHistory) {
           client.send(ClientMessages.command(message.session.sessionId, buildJsonObject { put("type", "get_messages") }, id = "history:${message.session.sessionId}"))
         }
@@ -1416,8 +1435,11 @@ private val UNREADABLE_SHARE = dev.picode.mobile.chat.AttachmentError.FileUnread
 /** How long the background connection is kept while the PC does not answer. */
 private const val GIVE_UP_MS = 10 * 60_000L
 
+/** The home screen is redrawn no more often than this. */
+private const val WIDGET_PAUSE_MS = 1_000L
+
 /** How far back a chat that is not open is read, looking for a question already asked. */
-private const val RECENT_EVENTS = 200L
+internal const val RECENT_EVENTS = 200L
 
 /** How often the Performance screen asks the PC for a new reading. */
 private const val PERFORMANCE_POLL_MS = 3_000L

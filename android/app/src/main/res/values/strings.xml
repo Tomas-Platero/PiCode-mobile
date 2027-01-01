@@ -518,6 +518,17 @@
     <string name="chat_take_photo">Take photo</string>
     <string name="chat_no_camera">No camera app was found on this phone.</string>
     <string name="widget_description">Go back to your last session or start a new one.</string>
+    <string name="widget_last_name">Last session</string>
+    <string name="widget_sessions_description">See which sessions need you, which are working and the latest ones.</string>
+    <string name="widget_status_name">Session status</string>
+    <string name="widget_status_description">How many sessions are waiting for you and how many are working.</string>
+    <string name="widget_shortcuts_name">Shortcuts</string>
+    <string name="widget_shortcuts_description">New session, Library, Performance and Memory in one tap.</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_updating">Updating…</string>
+    <string name="widget_failed">Could not reach your PC</string>
+    <string name="widget_refresh">Update</string>
+    <string name="widget_unpaired">Pair your PC in the app to see your sessions here.</string>
     <string name="settings_lock_title">Lock the app</string>
     <string name="settings_lock_hint">Ask for your fingerprint, face or screen lock to open PiCode Mobile.</string>
     <string name="settings_lock_unavailable">Set a screen lock on this phone first.</string>

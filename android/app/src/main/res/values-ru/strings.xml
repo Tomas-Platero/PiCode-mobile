@@ -537,6 +537,17 @@
     <string name="chat_take_photo">Сделать фото</string>
     <string name="chat_no_camera">На этом телефоне нет приложения камеры.</string>
     <string name="widget_description">Вернитесь к последнему сеансу или начните новый.</string>
+    <string name="widget_last_name">Последний сеанс</string>
+    <string name="widget_sessions_description">Смотрите, какие сеансы ждут вас, какие работают и какие были последними.</string>
+    <string name="widget_status_name">Состояние сеансов</string>
+    <string name="widget_status_description">Сколько сеансов ждут вас и сколько работают.</string>
+    <string name="widget_shortcuts_name">Ярлыки</string>
+    <string name="widget_shortcuts_description">Новый сеанс, Библиотека, Нагрузка и Память одним касанием.</string>
+    <string name="widget_updated">Обновлено %1$s</string>
+    <string name="widget_updating">Обновление…</string>
+    <string name="widget_failed">Не удалось связаться с ПК</string>
+    <string name="widget_refresh">Обновить</string>
+    <string name="widget_unpaired">Подключите ПК в приложении, чтобы видеть здесь свои сеансы.</string>
     <string name="settings_lock_title">Блокировка приложения</string>
     <string name="settings_lock_hint">Запрашивать отпечаток, лицо или блокировку экрана при открытии PiCode Mobile.</string>
     <string name="settings_lock_unavailable">Сначала настройте блокировку экрана на этом телефоне.</string>

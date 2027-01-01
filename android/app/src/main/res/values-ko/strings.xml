@@ -507,6 +507,17 @@
     <string name="chat_take_photo">사진 찍기</string>
     <string name="chat_no_camera">이 휴대전화에서 카메라 앱을 찾지 못했어요.</string>
     <string name="widget_description">마지막 세션으로 돌아가거나 새로 시작하세요.</string>
+    <string name="widget_last_name">마지막 세션</string>
+    <string name="widget_sessions_description">나를 기다리는 세션, 작업 중인 세션, 최근 세션을 확인하세요.</string>
+    <string name="widget_status_name">세션 상태</string>
+    <string name="widget_status_description">나를 기다리는 세션과 작업 중인 세션 수를 보여줍니다.</string>
+    <string name="widget_shortcuts_name">바로가기</string>
+    <string name="widget_shortcuts_description">새 세션, 라이브러리, 성능, 메모리를 한 번에 여세요.</string>
+    <string name="widget_updated">업데이트: %1$s</string>
+    <string name="widget_updating">업데이트 중…</string>
+    <string name="widget_failed">PC에 연결할 수 없습니다</string>
+    <string name="widget_refresh">업데이트</string>
+    <string name="widget_unpaired">앱에서 PC를 페어링하면 여기에 세션이 표시됩니다.</string>
     <string name="settings_lock_title">앱 잠금</string>
     <string name="settings_lock_hint">PiCode Mobile을 열 때 지문, 얼굴 또는 화면 잠금을 요구해요.</string>
     <string name="settings_lock_unavailable">먼저 이 휴대전화에 화면 잠금을 설정하세요.</string>

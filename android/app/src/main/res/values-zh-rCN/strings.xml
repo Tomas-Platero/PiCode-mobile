@@ -507,6 +507,17 @@
     <string name="chat_take_photo">拍照</string>
     <string name="chat_no_camera">此手机上没有相机应用。</string>
     <string name="widget_description">返回上一个会话或新建会话。</string>
+    <string name="widget_last_name">上次会话</string>
+    <string name="widget_sessions_description">查看哪些会话在等你、哪些正在工作以及最近的会话。</string>
+    <string name="widget_status_name">会话状态</string>
+    <string name="widget_status_description">有多少会话在等你，有多少正在工作。</string>
+    <string name="widget_shortcuts_name">快捷方式</string>
+    <string name="widget_shortcuts_description">一键新建会话，或打开资料库、性能和记忆。</string>
+    <string name="widget_updated">更新于 %1$s</string>
+    <string name="widget_updating">正在更新…</string>
+    <string name="widget_failed">无法连接到你的电脑</string>
+    <string name="widget_refresh">更新</string>
+    <string name="widget_unpaired">在应用中配对电脑后，即可在此查看会话。</string>
     <string name="settings_lock_title">锁定应用</string>
     <string name="settings_lock_hint">打开 PiCode Mobile 时需要指纹、面容或锁屏验证。</string>
     <string name="settings_lock_unavailable">请先在此手机上设置锁屏。</string>

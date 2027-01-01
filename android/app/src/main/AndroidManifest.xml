@@ -58,12 +58,45 @@
         <receiver
             android:name=".launcher.SessionWidget"
             android:exported="false"
-            android:label="@string/app_name">
+            android:label="@string/widget_last_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/session_widget" />
         </receiver>
+
+        <receiver
+            android:name=".launcher.SessionsWidget"
+            android:exported="false"
+            android:label="@string/nav_sessions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sessions_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".launcher.StatusWidget"
+            android:exported="false"
+            android:label="@string/widget_status_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/status_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".launcher.ShortcutsWidget"
+            android:exported="false"
+            android:label="@string/widget_shortcuts_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_widget" />
+        </receiver>
+
+        <!-- The widgets' refresh button and the alarm that retires a state nobody has confirmed. -->
+        <receiver android:name=".launcher.WidgetReceiver" android:exported="false" />
 
         <service
             android:name=".notifications.ConnectionService"
