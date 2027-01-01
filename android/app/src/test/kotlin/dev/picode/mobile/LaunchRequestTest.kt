@@ -42,4 +42,15 @@ class LaunchRequestTest {
     assertNull(LaunchRequest.of("dev.picode.mobile.OPEN", " "))
     assertNull(LaunchRequest.of(null, null))
   }
+
+  @Test
+  fun editingAWidgetOpensTheLookOfTheWidgets() =
+    assertEquals(LaunchRequest.WidgetLook, LaunchRequest.of("android.appwidget.action.APPWIDGET_CONFIGURE", null))
+
+  @Test
+  fun onlyTheLookOfTheWidgetsOpensWithoutThePc() {
+    assertEquals(true, LaunchRequest.WidgetLook.worksOffline)
+    assertEquals(false, LaunchRequest.NewSession.worksOffline)
+    assertEquals(false, LaunchRequest.OpenSession("a").worksOffline)
+  }
 }

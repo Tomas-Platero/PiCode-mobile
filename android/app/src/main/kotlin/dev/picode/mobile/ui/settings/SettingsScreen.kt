@@ -49,6 +49,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,7 @@ import dev.picode.mobile.R
 import dev.picode.mobile.connectors.ConnectorsState
 import dev.picode.mobile.data.SessionStyle
 import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.data.WidgetLook
 import dev.picode.mobile.i18n.localized
 import dev.picode.mobile.i18n.relativeTime
 import dev.picode.mobile.protocol.MobileSettings
@@ -93,7 +95,7 @@ import kotlin.math.roundToInt
 enum class LinkKind { Direct, Away, Off }
 
 /** Every category of Settings has its own page; the root screen is a menu into them. */
-private enum class SettingsPage { Connection, Connectors, Appearance, Voice, NewSessions, Sessions, Notifications, Language, Privacy, About }
+private enum class SettingsPage { Connection, Connectors, Appearance, Widgets, Voice, NewSessions, Sessions, Notifications, Language, Privacy, About }
 
 private const val PRIVACY_POLICY_URL = "https://www.getpicode.app/legal/privacy"
 private const val SUPPORT_URL = "https://github.com/Tomas-Platero/PiCode-mobile/issues"
@@ -104,6 +106,11 @@ fun SettingsScreen(
   link: LinkKind,
   themeMode: ThemeMode,
   onThemeMode: (ThemeMode) -> Unit,
+  widgetLook: WidgetLook,
+  onWidgetLook: (WidgetLook) -> Unit,
+  /** Go straight to the widgets page, once. */
+  openWidgets: Boolean,
+  onWidgetsOpened: () -> Unit,
   animations: Boolean,
   onAnimations: (Boolean) -> Unit,
   voiceInput: Boolean,
@@ -137,6 +144,12 @@ fun SettingsScreen(
   val context = LocalContext.current
   var pageName by rememberSaveable { mutableStateOf<String?>(null) }
   val page = SettingsPage.entries.firstOrNull { it.name == pageName }
+  LaunchedEffect(openWidgets) {
+    if (openWidgets) {
+      pageName = SettingsPage.Widgets.name
+      onWidgetsOpened()
+    }
+  }
   var confirmUnpair by remember { mutableStateOf(false) }
   var cacheCleared by remember { mutableStateOf(false) }
   var cacheBytes by remember { mutableStateOf(ArtifactFiles.cacheBytes(context)) }
@@ -182,6 +195,13 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_appearance),
             summary = themeLabel(themeMode),
             onClick = { pageName = SettingsPage.Appearance.name },
+          )
+          MenuDivider()
+          MenuRow(
+            icon = PiGlyph.Cards,
+            title = stringResource(R.string.settings_widgets),
+            summary = themeLabel(widgetLook.mode),
+            onClick = { pageName = SettingsPage.Widgets.name },
           )
           MenuDivider()
           MenuRow(
@@ -275,6 +295,7 @@ fun SettingsScreen(
             SettingsPage.Connection -> R.string.settings_connection
             SettingsPage.Connectors -> R.string.settings_connectors
             SettingsPage.Appearance -> R.string.settings_appearance
+            SettingsPage.Widgets -> R.string.settings_widgets
             SettingsPage.Voice -> R.string.settings_voice
             SettingsPage.NewSessions -> R.string.settings_new_sessions
             SettingsPage.Sessions -> R.string.settings_sessions
@@ -343,38 +364,14 @@ fun SettingsScreen(
             ConnectorsList(connectors, online = link != LinkKind.Off, onRefresh = onRefreshConnectors, onOpenOnPc = onOpenConnectors)
           }
 
+          SettingsPage.Widgets -> SectionCard(PiGlyph.Cards, stringResource(R.string.settings_widgets)) {
+            WidgetLookSettings(widgetLook, onWidgetLook)
+          }
+
           SettingsPage.Appearance -> {
             SectionCard(PiGlyph.Sparkle, stringResource(R.string.settings_appearance)) {
               Text(stringResource(R.string.settings_theme), color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-              Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
-                ThemeOption(
-                  modifier = Modifier.weight(1f),
-                  mode = ThemeMode.Dark,
-                  label = stringResource(R.string.settings_theme_dark),
-                  icon = PiGlyph.Moon,
-                  selected = themeMode == ThemeMode.Dark,
-                  onClick = { onThemeMode(ThemeMode.Dark) },
-                )
-                ThemeOption(
-                  modifier = Modifier.weight(1f),
-                  mode = ThemeMode.Light,
-                  label = stringResource(R.string.settings_theme_light),
-                  icon = PiGlyph.Sun,
-                  selected = themeMode == ThemeMode.Light,
-                  onClick = { onThemeMode(ThemeMode.Light) },
-                )
-                ThemeOption(
-                  modifier = Modifier.weight(1f),
-                  mode = ThemeMode.System,
-                  label = stringResource(R.string.settings_theme_system),
-                  icon = PiGlyph.Monitor,
-                  selected = themeMode == ThemeMode.System,
-                  onClick = { onThemeMode(ThemeMode.System) },
-                )
-              }
+              ThemeOptions(themeMode, onThemeMode)
               Note(stringResource(R.string.settings_theme_hint))
               CardDivider()
               ToggleRow(
@@ -862,7 +859,7 @@ private fun SectionCard(icon: PiGlyph, title: String, content: @Composable () ->
 }
 
 @Composable
-private fun CardDivider() {
+internal fun CardDivider() {
   HorizontalDivider(color = PiCodeColors.GlassBorder, modifier = Modifier.padding(vertical = 12.dp))
 }
 
@@ -907,6 +904,15 @@ private fun PiSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabl
       uncheckedBorderColor = PiCodeColors.GlassBorderStrong,
     ),
   )
+}
+
+@Composable
+internal fun ThemeOptions(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+  Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    for ((mode, icon) in listOf(ThemeMode.Dark to PiGlyph.Moon, ThemeMode.Light to PiGlyph.Sun, ThemeMode.System to PiGlyph.Monitor)) {
+      ThemeOption(mode, themeLabel(mode), icon, selected = selected == mode, onClick = { onSelect(mode) }, modifier = Modifier.weight(1f))
+    }
+  }
 }
 
 @Composable
@@ -1052,5 +1058,5 @@ private fun InfoRow(icon: PiGlyph, title: String, value: String) {
 private fun Body(text: String) = Text(text, color = PiCodeColors.Foreground, style = MaterialTheme.typography.bodyLarge)
 
 @Composable
-private fun Note(text: String) =
+internal fun Note(text: String) =
   Text(text, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.picode.mobile.R
+import dev.picode.mobile.net.LOCAL_NETWORK_OFF
 
 /**
  * Messages that travel through app state as English text, from our own rules or from the PC (whose one-line errors arrive in English),
@@ -39,6 +40,7 @@ object Messages {
     "PiCode needs your input" to R.string.notice_needs_input,
     "This phone needs to be paired again." to R.string.err_not_authorised,
     "This phone was removed on your PC." to R.string.err_revoked,
+    LOCAL_NETWORK_OFF to R.string.err_local_network,
     "Your PC is not reachable. Open PiCode on it and check Remote Mobile is on." to R.string.err_pc_unreachable,
     "Too many phones are connected to this PC." to R.string.err_too_many_phones,
     "You can attach up to 8 images." to R.string.attach_err_images_max,

@@ -1,14 +1,21 @@
 package dev.picode.mobile
 
+import android.appwidget.AppWidgetManager
 import dev.picode.mobile.nav.Section
 import dev.picode.mobile.protocol.HistoryItem
 
 /** What the person asked for from outside the app: a notification, a shortcut, a widget or the quick settings tile. */
 sealed interface LaunchRequest {
+  /** It needs nothing from the PC, so it does not wait for the connection. */
+  val worksOffline: Boolean get() = this == WidgetLook
+
   /** [stored] is the conversation the chat writes, to reopen it when the chat itself is gone. */
   data class OpenSession(val id: String, val stored: String? = null) : LaunchRequest
 
   data object NewSession : LaunchRequest
+
+  /** "Edit widget" on the home screen: the page of Settings with their colours. */
+  data object WidgetLook : LaunchRequest
 
   data class Show(val section: Section) : LaunchRequest
 
@@ -25,6 +32,7 @@ sealed interface LaunchRequest {
     fun of(action: String?, sessionId: String?, stored: String? = null): LaunchRequest? = when (action) {
       ACTION_OPEN -> sessionId?.takeIf { it.isNotBlank() }?.let { OpenSession(it, stored?.takeIf(String::isNotBlank)) }
       ACTION_NEW -> NewSession
+      AppWidgetManager.ACTION_APPWIDGET_CONFIGURE -> WidgetLook
       ACTION_SESSIONS -> Show(Section.Sessions)
       ACTION_ARTIFACTS -> Show(Section.Artifacts)
       ACTION_PERFORMANCE -> Show(Section.Performance)

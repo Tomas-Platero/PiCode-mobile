@@ -533,4 +533,15 @@
     <string name="settings_lock_unavailable">Önce bu telefonda bir ekran kilidi ayarlayın.</string>
     <string name="lock_title">PiCode Mobile kilitli</string>
     <string name="lock_unlock">Kilidi aç</string>
+    <string name="err_local_network">Android, PiCode Mobile\'ın yerel ağınızı kullanmasına izin vermiyor. PC\'nize ulaşmak için “Yakındaki cihazlar” iznini verin.</string>
+    <string name="settings_widgets">Widget\'lar</string>
+    <string name="settings_widgets_color">Arka plan rengi</string>
+    <string name="settings_widgets_transparency">Saydamlık</string>
+    <string name="settings_widgets_hint">Tüm PiCode Mobile widget\'larınız için geçerlidir. Sistem, telefonunuzun koyu modunu izler. Metin duvar kağıdınızın üzerinde zor okunuyorsa Koyu veya Açık seçin.</string>
+    <string name="tone_black">Siyah</string>
+    <string name="tone_blue">Mavi</string>
+    <string name="tone_green">Yeşil</string>
+    <string name="tone_purple">Mor</string>
+    <string name="tone_red">Kırmızı</string>
+    <string name="tone_amber">Kehribar</string>
 </resources>

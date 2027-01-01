@@ -20,9 +20,9 @@ import dev.picode.mobile.MainActivity
 import dev.picode.mobile.R
 import dev.picode.mobile.data.PreferencesStore
 import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.data.WidgetLook
 import dev.picode.mobile.ui.theme.PiCodeDarkPalette
 import dev.picode.mobile.ui.theme.PiCodeLightPalette
-import dev.picode.mobile.ui.theme.PiCodePalette
 import java.text.DateFormat
 
 /** What res/values/colors.xml repeats of the dark palette, for the previews in the widget picker. */
@@ -39,7 +39,7 @@ internal val WIDGET_PREVIEW_COLORS: Map<String, Int> = mapOf(
   "widget_mark_accent_light" to PiCodeLightPalette.markAccent,
 ).mapValues { it.value.toArgb() }
 
-/** What all the widgets share: the theme chosen in the app, what is known and how it is drawn. */
+/** What all the widgets share: the look chosen in Settings, what is known and how it is drawn. */
 abstract class PiCodeWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     draw(context, manager, ids)
@@ -50,7 +50,7 @@ abstract class PiCodeWidget : AppWidgetProvider() {
     draw(context, manager, intArrayOf(id))
 
   fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    val brush = WidgetBrush(context, PreferencesStore(context).themeMode)
+    val brush = WidgetBrush(context, PreferencesStore(context).widgetLook)
     for (id in ids) {
       val options = manager.getAppWidgetOptions(id)
       // Upright the widget is as tall as it gets; lying down, as short.
@@ -98,7 +98,7 @@ class SessionsWidget : PiCodeWidget() {
       when (brush.statusOf(chat)) {
         WidgetStatus.Waiting -> warning
         WidgetStatus.Working -> accent
-        WidgetStatus.Idle -> glassBorderStrong
+        WidgetStatus.Idle -> idle
       }
     }
     setOnClickPendingIntent(R.id.widget_row, brush.open(chat))
@@ -118,7 +118,7 @@ class StatusWidget : PiCodeWidget() {
     setOnClickPendingIntent(R.id.widget_working, brush.open(LaunchRequest.ACTION_SESSIONS))
   }
 
-  private fun RemoteViews.count(brush: WidgetBrush, number: Int, label: Int, count: Int, color: PiCodePalette.() -> Color) {
+  private fun RemoteViews.count(brush: WidgetBrush, number: Int, label: Int, count: Int, color: WidgetColors.() -> Color) {
     setTextViewText(number, if (brush.fresh) count.toString() else "–")
     brush.color(this, number) { if (brush.fresh && count > 0) color() else muted }
     brush.color(this, label) { muted }
@@ -136,35 +136,39 @@ class ShortcutsWidget : PiCodeWidget() {
 
   private fun RemoteViews.shortcut(brush: WidgetBrush, button: Int, label: Int, action: String, circle: Int? = null, icon: Int? = null) {
     brush.color(this, label) { foreground }
-    circle?.let { brush.color(this, it, WidgetBrush.FILTER) { selection } }
+    circle?.let { brush.color(this, it, WidgetBrush.FILTER) { raised } }
     icon?.let { brush.color(this, it, WidgetBrush.FILTER) { foreground } }
     setOnClickPendingIntent(button, brush.open(action))
   }
 }
 
-/** One redraw: what is known at this moment, in the colours of the chosen theme. */
-internal class WidgetBrush(val context: Context, private val theme: ThemeMode) {
+/** One redraw: what is known at this moment, in the colours the person chose. */
+internal class WidgetBrush(val context: Context, private val look: WidgetLook) {
   val seen = Widgets.snapshot(context)
   val fresh = seen.isFresh(System.currentTimeMillis())
 
-  private val dark = theme.resolveDark(
+  private val dark = look.mode.resolveDark(
     context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
   )
 
+  private val night = widgetColors(look, dark = true)
+  private val day = widgetColors(look, dark = false)
+
   /** The launcher switches colours by itself when the phone goes dark; older Androids wait for the next redraw. */
-  private val followsPhone = theme == ThemeMode.System && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+  private val followsPhone = look.mode == ThemeMode.System && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
   fun text(id: Int): String = context.getString(id)
 
   fun views(layout: Int, block: RemoteViews.() -> Unit) = RemoteViews(context.packageName, layout).apply {
     color(this, R.id.widget_surface, FILTER) { surface }
+    setInt(R.id.widget_surface, "setImageAlpha", look.surfaceAlpha)
     if (layout != R.layout.widget_shortcuts) mark(this)
     block()
   }
 
-  fun color(views: RemoteViews, id: Int, method: String = TEXT, pick: PiCodePalette.() -> Color) {
-    val night = PiCodeDarkPalette.pick().toArgb()
-    val day = PiCodeLightPalette.pick().toArgb()
+  fun color(views: RemoteViews, id: Int, method: String = TEXT, pick: WidgetColors.() -> Color) {
+    val night = night.pick().toArgb()
+    val day = day.pick().toArgb()
     if (followsPhone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) views.setColorInt(id, method, day, night)
     else views.setInt(id, method, if (dark) night else day)
   }

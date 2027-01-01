@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import dev.picode.mobile.data.WidgetTone
 
 internal class PiCodePalette(
   val activityBar: Color,
@@ -123,6 +124,23 @@ internal val PiCodeLightPalette = PiCodePalette(
   warningSoft = Color(0x1FF59E0B),
   dangerSoft = Color(0x1FDC2626),
 )
+
+/** Backgrounds to choose from for the home screen widgets, dark and light. */
+internal fun widgetSurface(tone: WidgetTone, dark: Boolean): Color = when (tone) {
+  WidgetTone.PiCode -> if (dark) PiCodeDarkPalette.surface else PiCodeLightPalette.surface
+  WidgetTone.Black -> if (dark) Color(0xFF000000) else Color(0xFFE7E9EC)
+  WidgetTone.Blue -> if (dark) Color(0xFF0F2A52) else Color(0xFFDBEAFE)
+  WidgetTone.Green -> if (dark) Color(0xFF0D3326) else Color(0xFFDCFCE7)
+  WidgetTone.Purple -> if (dark) Color(0xFF2A1B4D) else Color(0xFFEDE9FE)
+  WidgetTone.Red -> if (dark) Color(0xFF42161F) else Color(0xFFFFE4E6)
+  WidgetTone.Amber -> if (dark) Color(0xFF3A2A0A) else Color(0xFFFEF3C7)
+}
+
+/** Stands for the wallpaper behind the preview of a widget. */
+internal val WidgetPreviewWallpaper = listOf(Color(0xFF9DB8E8), Color(0xFF4A66A8), Color(0xFF1B2440))
+
+/** The light warning, darker so it reads on the tinted widget backgrounds. */
+internal val WidgetWarningLight = Color(0xFF92400E)
 
 /**
  * The app's colour tokens. They follow the active theme through snapshot state, so every

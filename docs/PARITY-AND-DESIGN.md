@@ -168,7 +168,7 @@ money to run.
 | Notifications | Local notification while the app runs in the background | Push when the app is closed ("needs approval", "run finished") through a hosted push service |
 | Away from home | Same Wi-Fi | OpenTunnel link (no VPN needed) |
 | Look | Dark + light | Extra PiCode themes (Neon Minimal, Slate, Sepia, Synthwave), Pi skins |
-| Widgets/shortcuts | Basic | Four home-screen widgets (last session, sessions, status, shortcuts), quick shortcuts |
+| Widgets/shortcuts | Basic | Four home-screen widgets (last session, sessions, status, shortcuts) with chosen colour, transparency and dark mode, quick shortcuts |
 
 Entitlements: Google Play Billing (subscription and/or one-time unlock; decision below), cached locally with an
 offline grace period; a single `Entitlements` object is the only place that asks "is this Pro?", so features declare

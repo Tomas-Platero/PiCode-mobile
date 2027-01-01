@@ -41,6 +41,8 @@ fun PairScreen(
   error: String?,
   onPair: (String) -> Unit,
   onBack: () -> Unit,
+  /** Set when Android keeps the app away from the local network. */
+  onAllow: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -69,6 +71,9 @@ fun PairScreen(
     ) { Text(stringResource(R.string.pair_scan)) }
     scanError?.let { Text(it, color = PiCodeColors.Danger, style = MaterialTheme.typography.bodySmall) }
     if (error != null) Text(localized(error), color = PiCodeColors.Danger, style = MaterialTheme.typography.bodyMedium)
+    if (error != null && onAllow != null) {
+      TextButton(onClick = onAllow) { Text(stringResource(R.string.action_allow), color = PiCodeColors.Accent) }
+    }
     if (pairing) CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = PiCodeColors.Accent)
     Spacer(Modifier.height(8.dp))
     Text(

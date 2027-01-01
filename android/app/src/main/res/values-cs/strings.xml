@@ -553,4 +553,15 @@
     <string name="settings_lock_unavailable">Nejprve v telefonu nastavte zámek obrazovky.</string>
     <string name="lock_title">PiCode Mobile je zamčený</string>
     <string name="lock_unlock">Odemknout</string>
+    <string name="err_local_network">Android nepouští PiCode Mobile do místní sítě. Povolte „Zařízení v okolí“, aby se připojil k počítači.</string>
+    <string name="settings_widgets">Widgety</string>
+    <string name="settings_widgets_color">Barva pozadí</string>
+    <string name="settings_widgets_transparency">Průhlednost</string>
+    <string name="settings_widgets_hint">Platí pro všechny widgety PiCode Mobile. Systém se řídí tmavým režimem telefonu. Pokud je text na tapetě špatně čitelný, zvolte Tmavý nebo Světlý.</string>
+    <string name="tone_black">Černá</string>
+    <string name="tone_blue">Modrá</string>
+    <string name="tone_green">Zelená</string>
+    <string name="tone_purple">Fialová</string>
+    <string name="tone_red">Červená</string>
+    <string name="tone_amber">Jantarová</string>
 </resources>
