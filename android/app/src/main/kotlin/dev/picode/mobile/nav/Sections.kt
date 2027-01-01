@@ -7,7 +7,7 @@ import dev.picode.mobile.UiState
 /** The places the bottom bar leads to. Adding one here (plus its icon and screen) is all a new section needs. */
 enum class Section(@StringRes val label: Int) {
   Sessions(R.string.nav_sessions),
-  Artifacts(R.string.nav_artifacts),
+  Artifacts(R.string.nav_library),
   Performance(R.string.nav_performance),
   Memory(R.string.nav_memory),
   Settings(R.string.nav_settings),

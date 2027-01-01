@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">Sesje</string>
-    <string name="nav_artifacts">Artefakty</string>
+    <string name="nav_library">Biblioteka</string>
     <string name="nav_performance">Wydajność</string>
     <string name="nav_memory">Pamięć</string>
     <string name="nav_settings">Ustawienia</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode natrafił na problem</string>
     <string name="mood_sleeping">PiCode czeka na Twój komputer</string>
     <string name="mood_ended">Ta sesja się zakończyła</string>
+    <string name="lib_search_hint">Szukaj plików</string>
+    <string name="lib_no_match">Żaden plik nie pasuje do wyszukiwania.</string>
+    <string name="lib_today">Dzisiaj</string>
+    <string name="lib_yesterday">Wczoraj</string>
+    <string name="lib_week">Ostatnie 7 dni</string>
+    <string name="lib_month">Ostatnie 30 dni</string>
+    <string name="lib_older">Starsze</string>
+    <string name="lib_open">Otwórz</string>
+    <string name="lib_more">Więcej opcji</string>
+    <string name="lib_all_projects">Wszystkie projekty</string>
     <string name="art_subtitle">To, co PiCode zrobił dla Ciebie na komputerze: obrazy, dokumenty, arkusze i więcej.</string>
     <string name="art_loading">Szukam Twoich plików…</string>
     <string name="art_empty">Jeszcze nic tu nie ma. Gdy PiCode utworzy w sesji obraz lub dokument, pojawi się tutaj.</string>

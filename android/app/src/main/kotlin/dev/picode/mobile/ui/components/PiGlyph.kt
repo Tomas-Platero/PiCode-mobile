@@ -60,6 +60,18 @@ enum class PiGlyph {
   Pin,
   Camera,
   Lock,
+  Library,
+  More,
+  Share,
+  BlankFile,
+  Markdown,
+  Word,
+  Pdf,
+  Sheet,
+  Slides,
+  Globe,
+  Video,
+  Audio,
 }
 
 @Composable
@@ -67,7 +79,7 @@ fun PiIcon(glyph: PiGlyph, tint: Color, size: Dp = 18.dp, modifier: Modifier = M
   Canvas(modifier.size(size)) { drawPiGlyph(glyph, tint) }
 }
 
-private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
+internal fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
   val u = size.minDimension / 24f
   val w = 1.8f * u
   val s = Stroke(width = w, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -84,6 +96,14 @@ private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
     cornerRadius = CornerRadius(r * u, r * u),
     style = s,
   )
+
+  /** A sheet of paper with a folded corner. */
+  fun page() = path {
+    moveTo(6f * u, 3f * u); lineTo(14f * u, 3f * u); lineTo(19f * u, 8f * u); lineTo(19f * u, 20f * u)
+    quadraticTo(19f * u, 21f * u, 18f * u, 21f * u); lineTo(6f * u, 21f * u)
+    quadraticTo(5f * u, 21f * u, 5f * u, 20f * u); lineTo(5f * u, 4f * u); quadraticTo(5f * u, 3f * u, 6f * u, 3f * u); close()
+    moveTo(14f * u, 3f * u); lineTo(14f * u, 8f * u); lineTo(19f * u, 8f * u)
+  }
 
   when (glyph) {
     PiGlyph.Back -> path { moveTo(15f * u, 5f * u); lineTo(8f * u, 12f * u); lineTo(15f * u, 19f * u) }
@@ -116,12 +136,7 @@ private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
       }
     }
     PiGlyph.File -> {
-      path {
-        moveTo(6f * u, 3f * u); lineTo(14f * u, 3f * u); lineTo(19f * u, 8f * u); lineTo(19f * u, 20f * u)
-        quadraticTo(19f * u, 21f * u, 18f * u, 21f * u); lineTo(6f * u, 21f * u)
-        quadraticTo(5f * u, 21f * u, 5f * u, 20f * u); lineTo(5f * u, 4f * u); quadraticTo(5f * u, 3f * u, 6f * u, 3f * u); close()
-        moveTo(14f * u, 3f * u); lineTo(14f * u, 8f * u); lineTo(19f * u, 8f * u)
-      }
+      page()
       line(8.5f, 13f, 15.5f, 13f)
       line(8.5f, 17f, 13f, 17f)
     }
@@ -293,6 +308,71 @@ private fun DrawScope.drawPiGlyph(glyph: PiGlyph, c: Color) {
       cubicTo(19.2f * u, 16f * u, 16.3f * u, 19.2f * u, 12f * u, 21f * u)
       cubicTo(7.7f * u, 19.2f * u, 4.8f * u, 16f * u, 4.8f * u, 11.6f * u)
       lineTo(4.8f * u, 5.9f * u); close()
+    }
+    PiGlyph.Library -> {
+      box(3.5f, 4.5f, 4.5f, 15f, 1f)
+      box(8f, 7.5f, 4.5f, 12f, 1f)
+      path {
+        moveTo(14.4f * u, 7.2f * u); lineTo(17.7f * u, 6.3f * u)
+        lineTo(20.9f * u, 18.4f * u); lineTo(17.6f * u, 19.3f * u); close()
+      }
+    }
+    PiGlyph.More -> {
+      dot(12f, 5.5f, 1.5f)
+      dot(12f, 12f, 1.5f)
+      dot(12f, 18.5f, 1.5f)
+    }
+    PiGlyph.Share -> {
+      ring(18f, 5.5f, 2.5f)
+      ring(6f, 12f, 2.5f)
+      ring(18f, 18.5f, 2.5f)
+      line(8.3f, 10.8f, 15.7f, 6.8f)
+      line(8.3f, 13.2f, 15.7f, 17.2f)
+    }
+    PiGlyph.BlankFile -> page()
+    PiGlyph.Markdown -> {
+      box(2f, 5f, 20f, 14f, 2.5f)
+      path {
+        moveTo(5.8f * u, 15f * u); lineTo(5.8f * u, 9f * u); lineTo(8.4f * u, 12f * u); lineTo(11f * u, 9f * u); lineTo(11f * u, 15f * u)
+        moveTo(16f * u, 9f * u); lineTo(16f * u, 15f * u)
+        moveTo(13.9f * u, 12.9f * u); lineTo(16f * u, 15f * u); lineTo(18.1f * u, 12.9f * u)
+      }
+    }
+    PiGlyph.Word -> {
+      page()
+      path { moveTo(8f * u, 11.8f * u); lineTo(9.8f * u, 17f * u); lineTo(12f * u, 12.8f * u); lineTo(14.2f * u, 17f * u); lineTo(16f * u, 11.8f * u) }
+    }
+    PiGlyph.Pdf -> {
+      page()
+      drawRect(c, topLeft = Offset(5f * u, 12f * u), size = Size(14f * u, 5f * u))
+    }
+    PiGlyph.Sheet -> {
+      box(3.5f, 4f, 17f, 16f, 2f)
+      line(3.5f, 9.3f, 20.5f, 9.3f)
+      line(3.5f, 14.7f, 20.5f, 14.7f)
+      line(9.5f, 4f, 9.5f, 20f)
+    }
+    PiGlyph.Slides -> {
+      box(3f, 4f, 18f, 12f, 2f)
+      line(12f, 16f, 12f, 20f)
+      line(8f, 20f, 16f, 20f)
+      line(8f, 12.5f, 8f, 10.5f)
+      line(12f, 12.5f, 12f, 7.5f)
+      line(16f, 12.5f, 16f, 9f)
+    }
+    PiGlyph.Globe -> {
+      ring(12f, 12f, 9f)
+      line(3f, 12f, 21f, 12f)
+      drawOval(c, topLeft = Offset(8f * u, 3f * u), size = Size(8f * u, 18f * u), style = s)
+    }
+    PiGlyph.Video -> {
+      box(3f, 5f, 18f, 14f, 2.5f)
+      path { moveTo(10f * u, 9f * u); lineTo(15f * u, 12f * u); lineTo(10f * u, 15f * u); close() }
+    }
+    PiGlyph.Audio -> {
+      ring(7f, 17.5f, 2.5f)
+      ring(17f, 15.5f, 2.5f)
+      path { moveTo(9.5f * u, 17.5f * u); lineTo(9.5f * u, 6f * u); lineTo(19.5f * u, 4f * u); lineTo(19.5f * u, 15.5f * u) }
     }
     PiGlyph.List -> {
       dot(5f, 7f, 1.1f)

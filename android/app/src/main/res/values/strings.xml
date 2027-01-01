@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">PiCode Mobile</string>
     <string name="nav_sessions">Sessions</string>
-    <string name="nav_artifacts">Artifacts</string>
+    <string name="nav_library">Library</string>
     <string name="nav_performance">Performance</string>
     <string name="nav_memory">Memory</string>
     <string name="nav_settings">Settings</string>
@@ -118,6 +118,16 @@
     <string name="mood_error">PiCode hit a problem</string>
     <string name="mood_sleeping">PiCode is waiting for your PC</string>
     <string name="mood_ended">This session has ended</string>
+    <string name="lib_search_hint">Search files</string>
+    <string name="lib_no_match">No files match what you are looking for.</string>
+    <string name="lib_today">Today</string>
+    <string name="lib_yesterday">Yesterday</string>
+    <string name="lib_week">Last 7 days</string>
+    <string name="lib_month">Last 30 days</string>
+    <string name="lib_older">Older</string>
+    <string name="lib_open">Open</string>
+    <string name="lib_more">More options</string>
+    <string name="lib_all_projects">All projects</string>
     <string name="art_subtitle">What PiCode made for you on your PC: images, documents, spreadsheets and more.</string>
     <string name="art_loading">Looking for your files…</string>
     <string name="art_empty">Nothing here yet. When PiCode makes an image or a document in a session, it will show up here.</string>

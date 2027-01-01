@@ -34,10 +34,18 @@ class OpenModeTest {
 
   @Test
   fun whenNoAppCanOpenItTheViewerAppearsWithAClearMessage() {
-    val s = ArtifactsState(opened = file, mode = OpenMode.Default).noAppFound()
+    val word = ArtifactFile("0123456789abcdef01234567", "a.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 1, byteArrayOf(1))
+    val s = ArtifactsState(opened = word, mode = OpenMode.Default).noAppFound()
     assertTrue(s.showViewer)
     assertEquals("No app on this phone can open this kind of file.", s.notice)
-    assertEquals(file, s.opened)
+    assertEquals(word, s.opened)
+  }
+
+  @Test
+  fun aFileOurViewerCanShowOpensThereWithoutAnyWarning() {
+    val s = ArtifactsState(opened = file, mode = OpenMode.Default).noAppFound()
+    assertTrue(s.showViewer)
+    assertNull(s.notice)
   }
 
   @Test
@@ -50,16 +58,5 @@ class OpenModeTest {
     val s = ArtifactsState(opened = file, mode = OpenMode.Here, notice = "x").closed()
     assertNull(s.opened); assertNull(s.opening); assertNull(s.notice)
     assertEquals(OpenMode.Default, s.mode)
-  }
-
-  @Test
-  fun onlyKindsTheAppCanLikelyShowOfferViewHere() {
-    assertTrue(ArtifactKind.Image.viewableHere)
-    assertTrue(ArtifactKind.Pdf.viewableHere)
-    assertTrue(ArtifactKind.Document.viewableHere)
-    assertTrue(ArtifactKind.Sheet.viewableHere)
-    assertFalse(ArtifactKind.Page.viewableHere)
-    assertFalse(ArtifactKind.Video.viewableHere)
-    assertFalse(ArtifactKind.Audio.viewableHere)
   }
 }

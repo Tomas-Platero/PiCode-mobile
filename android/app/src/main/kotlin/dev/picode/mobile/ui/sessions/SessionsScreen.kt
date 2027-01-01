@@ -48,7 +48,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +65,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +73,7 @@ import dev.picode.mobile.net.LinkState
 import dev.picode.mobile.protocol.HistoryItem
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.protocol.SessionOwner
+import dev.picode.mobile.ui.components.SearchField
 import dev.picode.mobile.ui.components.rememberMotionAllowed
 import dev.picode.mobile.ui.theme.CodeTextStyle
 import dev.picode.mobile.ui.theme.NumericTextStyle
@@ -209,7 +208,7 @@ fun SessionsScreen(
       }
     }
 
-    SessionSearchField(query, onQuery = { query = it })
+    SearchField(query, stringResource(R.string.sessions_search_hint), onQuery = { query = it })
     Row(
       Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -323,36 +322,6 @@ private fun SessionActionsSheet(
       SheetAction(PiGlyph.Pin, stringResource(if (pinned) R.string.session_unpin else R.string.session_pin), onTogglePin)
     }
   }
-}
-
-@Composable
-private fun SessionSearchField(query: String, onQuery: (String) -> Unit) {
-  val shape = RoundedCornerShape(12.dp)
-  BasicTextField(
-    value = query,
-    onValueChange = onQuery,
-    singleLine = true,
-    textStyle = MaterialTheme.typography.bodyMedium.copy(color = PiCodeColors.Foreground),
-    cursorBrush = SolidColor(PiCodeColors.Primary),
-    modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(40.dp).clip(shape)
-      .background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape).padding(horizontal = 12.dp),
-    decorationBox = { inner ->
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PiIcon(PiGlyph.Search, PiCodeColors.Muted, 16.dp)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-          if (query.isEmpty()) {
-            Text(stringResource(R.string.sessions_search_hint), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
-          }
-          inner()
-        }
-        if (query.isNotEmpty()) {
-          Box(Modifier.size(24.dp).clip(CircleShape).clickable { onQuery("") }, contentAlignment = Alignment.Center) {
-            PiIcon(PiGlyph.Close, PiCodeColors.Muted, 13.dp)
-          }
-        }
-      }
-    },
-  )
 }
 
 @Composable

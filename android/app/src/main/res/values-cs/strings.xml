@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">Relace</string>
-    <string name="nav_artifacts">Artefakty</string>
+    <string name="nav_library">Knihovna</string>
     <string name="nav_performance">Výkon</string>
     <string name="nav_memory">Paměť</string>
     <string name="nav_settings">Nastavení</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode narazil na problém</string>
     <string name="mood_sleeping">PiCode čeká na váš počítač</string>
     <string name="mood_ended">Tato relace skončila</string>
+    <string name="lib_search_hint">Hledat soubory</string>
+    <string name="lib_no_match">Hledání neodpovídá žádný soubor.</string>
+    <string name="lib_today">Dnes</string>
+    <string name="lib_yesterday">Včera</string>
+    <string name="lib_week">Posledních 7 dní</string>
+    <string name="lib_month">Posledních 30 dní</string>
+    <string name="lib_older">Starší</string>
+    <string name="lib_open">Otevřít</string>
+    <string name="lib_more">Další možnosti</string>
+    <string name="lib_all_projects">Všechny projekty</string>
     <string name="art_subtitle">Co pro vás PiCode vytvořil na počítači: obrázky, dokumenty, tabulky a další.</string>
     <string name="art_loading">Hledám vaše soubory…</string>
     <string name="art_empty">Zatím tu nic není. Až PiCode v relaci vytvoří obrázek nebo dokument, objeví se tady.</string>

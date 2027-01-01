@@ -146,6 +146,12 @@ Android app to drive the Pi coding agent running on your PC, modeled after Claud
 - Verified by hand: all of the above in dark, and the sessions and chat screens in light and Spanish. Not verified: a successful unlock, a physical phone, a real model, Android below API 37.
 - Left out: fork (PiCode would keep protecting the old transcript) and push with the app closed (needs a hosted service).
 
+### Library (formerly Artifacts; phone only, verified on a Galaxy against the real PC)
+- The section is called Library in every language; code and protocol keep `artifacts`. Files are grouped by day, with a search (name, session, project folder; accents ignored) and filters by type and project that add up.
+- A card shows an icon per type, the whole name, and what made it. A tap opens the phone's app for it, or our viewer when there is none; the dots or a long press offer Open, View here (only for files the viewer can show) and Share.
+- The bottom bar no longer moves the screens in the tree when it hides, so closing a file returns to the same search and scroll.
+- Rules in `artifacts/ArtifactRules.kt`. Not verified by hand: an image or PDF from the real PC (it only had Markdown files), a file requested while the link drops, the tablet layout.
+
 ## 2. Architecture
 
 ```

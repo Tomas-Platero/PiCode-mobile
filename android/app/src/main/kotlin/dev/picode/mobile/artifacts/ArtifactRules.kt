@@ -4,6 +4,12 @@ import dev.picode.mobile.R
 import androidx.annotation.StringRes
 import dev.picode.mobile.protocol.ArtifactFile
 import dev.picode.mobile.protocol.ArtifactItem
+import dev.picode.mobile.ui.components.PiGlyph
+import java.text.Normalizer
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** What PiCode on the PC calls the type of a file it made in a session. */
 enum class ArtifactKind(@StringRes val label: Int) {
@@ -46,6 +52,8 @@ fun viewFor(mime: String, name: String): ArtifactView {
     type.startsWith("text/") || type in TEXT_MIMES -> ArtifactView.Text
     type.startsWith("image/") || type.startsWith("video/") || type.startsWith("audio/") -> ArtifactView.External
     type == "application/octet-stream" || type.isEmpty() -> when (ext) {
+      "png", "jpg", "jpeg", "gif", "webp", "bmp" -> ArtifactView.Image
+      "pdf" -> ArtifactView.Pdf
       "md", "markdown" -> ArtifactView.Markdown
       "txt", "csv", "tsv", "json", "log", "yaml", "yml", "xml" -> ArtifactView.Text
       else -> ArtifactView.External
@@ -80,9 +88,63 @@ fun formatSize(bytes: Long, locale: java.util.Locale = java.util.Locale.US): Str
 fun projectsOf(items: List<ArtifactItem>): List<String> =
   items.sortedByDescending { it.createdAt }.map { it.project }.distinct()
 
-/** Newest first; [project] null means all. */
-fun filterByProject(items: List<ArtifactItem>, project: String?): List<ArtifactItem> =
-  items.filter { project == null || it.project == project }.sortedByDescending { it.createdAt }
+private val MARKS = Regex("\\p{M}+")
+
+private fun plain(text: String) = MARKS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase()
+
+/**
+ * What the library shows, newest first. [project] and [kind] null mean all. Every word of [query] must be in the
+ * name, the session or the project folder, whatever its case and accents.
+ */
+fun visibleItems(items: List<ArtifactItem>, project: String?, kind: ArtifactKind?, query: String): List<ArtifactItem> {
+  val words = plain(query).split(' ', '\t', '\n').filter { it.isNotEmpty() }
+  return items.filter { item ->
+    (project == null || item.project == project) && (kind == null || item.kind == kind) &&
+      (words.isEmpty() || plain("${item.name} ${item.sessionTitle} ${if (item.project.isBlank()) "" else projectLabel(item.project)}").let { text -> words.all { it in text } })
+  }.sortedByDescending { it.createdAt }
+}
+
+/** How many files of each type there are, the most common first. */
+fun kindCounts(items: List<ArtifactItem>): List<Pair<ArtifactKind, Int>> =
+  items.groupingBy { it.kind }.eachCount().toList().sortedWith(compareByDescending<Pair<ArtifactKind, Int>> { it.second }.thenBy { it.first })
+
+/** The headings of the library. */
+enum class AgeGroup(@StringRes val label: Int) {
+  Today(R.string.lib_today), Yesterday(R.string.lib_yesterday), Week(R.string.lib_week), Month(R.string.lib_month), Older(R.string.lib_older)
+}
+
+/** Splits [items] by the calendar day they were made on, keeping their order; empty groups are left out. */
+fun groupByAge(items: List<ArtifactItem>, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Pair<AgeGroup, List<ArtifactItem>>> {
+  fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+  val today = day(now)
+  return items.groupBy {
+    val days = if (it.createdAt <= 0) Long.MAX_VALUE else ChronoUnit.DAYS.between(day(it.createdAt), today)
+    when {
+      days <= 0 -> AgeGroup.Today
+      days == 1L -> AgeGroup.Yesterday
+      days < 7 -> AgeGroup.Week
+      days < 30 -> AgeGroup.Month
+      else -> AgeGroup.Older
+    }
+  }.toList().sortedBy { it.first }
+}
+
+/** The icon of a file: one per type, and Markdown and Word apart from plain documents. */
+fun fileGlyph(name: String, kind: ArtifactKind): PiGlyph = when (kind) {
+  ArtifactKind.Document -> when (name.substringAfterLast('.', "").lowercase()) {
+    "md", "markdown" -> PiGlyph.Markdown
+    "docx" -> PiGlyph.Word
+    else -> PiGlyph.File
+  }
+  ArtifactKind.Image -> PiGlyph.Image
+  ArtifactKind.Page -> PiGlyph.Globe
+  ArtifactKind.Pdf -> PiGlyph.Pdf
+  ArtifactKind.Sheet -> PiGlyph.Sheet
+  ArtifactKind.Slides -> PiGlyph.Slides
+  ArtifactKind.Video -> PiGlyph.Video
+  ArtifactKind.Audio -> PiGlyph.Audio
+  ArtifactKind.Other -> PiGlyph.BlankFile
+}
 
 /** The PC's one-line errors, said a little more kindly ("that file is not available" → "That file is not available."). */
 fun friendlyError(message: String): String {
@@ -94,17 +156,18 @@ fun friendlyError(message: String): String {
 /** Where a tapped file goes: the phone's default app, our own viewer, or the system share sheet. */
 enum class OpenMode { Default, Here, Share }
 
-/** Kinds worth offering "View here" for; the rest only make sense in another app. */
-val ArtifactKind.viewableHere: Boolean
-  get() = this == ArtifactKind.Image || this == ArtifactKind.Pdf || this == ArtifactKind.Document || this == ArtifactKind.Sheet
+/** Whether our own viewer can show a file called [name]; the rest only make sense in another app. */
+fun canViewHere(name: String): Boolean = viewFor("", name) != ArtifactView.External
 
-/** What the artifacts screens know. */
+/** What the library screens know. */
 data class ArtifactsState(
   /** null until the PC has answered. */
   val items: List<ArtifactItem>? = null,
   val loading: Boolean = false,
   /** Folder filter of the list; null = all projects. */
   val project: String? = null,
+  /** Type filter of the list; null = all types. */
+  val kind: ArtifactKind? = null,
   /** Id of the file being fetched. */
   val opening: String? = null,
   val opened: ArtifactFile? = null,
@@ -117,6 +180,14 @@ data class ArtifactsState(
   val showViewer: Boolean get() = mode == OpenMode.Here && (opening != null || opened != null)
 }
 
+/** Shows one project; a type filter it has no files for would only show an empty list, so it goes. */
+fun ArtifactsState.inProject(project: String?) =
+  copy(project = project, kind = kind?.takeIf { k -> items.orEmpty().any { it.kind == k && (project == null || it.project == project) } }, error = null)
+
+/** The PC's list arrived: filters pointing at nothing any more are dropped. */
+fun ArtifactsState.withItems(items: List<ArtifactItem>) =
+  copy(items = items, loading = false).inProject(project?.takeIf { p -> items.any { it.project == p } })
+
 fun ArtifactsState.requesting(id: String, mode: OpenMode) = copy(opening = id, opened = null, error = null, notice = null, mode = mode)
 
 /** Another app has the file now (or the share sheet did): back to the plain list. */
@@ -126,7 +197,10 @@ fun ArtifactsState.launched() = copy(opening = null, opened = null, mode = OpenM
 fun ArtifactsState.shareFailed() =
   copy(opening = null, opened = null, mode = OpenMode.Default, error = "No app on this phone can take this file.")
 
-/** No installed app could open it: fall back to our viewer, which can still share it or show what it knows. */
-fun ArtifactsState.noAppFound() = copy(mode = OpenMode.Here, notice = "No app on this phone can open this kind of file.")
+/** No installed app could open it: our viewer takes it, and only warns when it cannot show it either. */
+fun ArtifactsState.noAppFound() = copy(
+  mode = OpenMode.Here,
+  notice = "No app on this phone can open this kind of file.".takeIf { opened == null || viewFor(opened.mime, opened.name) == ArtifactView.External },
+)
 
 fun ArtifactsState.closed() = copy(opening = null, opened = null, notice = null, error = null, mode = OpenMode.Default)

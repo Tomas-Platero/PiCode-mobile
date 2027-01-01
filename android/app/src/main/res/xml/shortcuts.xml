@@ -3,7 +3,7 @@
     <shortcut android:shortcutId="new" android:icon="@drawable/ic_shortcut_new" android:shortcutShortLabel="@string/sessions_new">
         <intent android:action="dev.picode.mobile.NEW_SESSION" android:targetPackage="dev.picode.mobile" android:targetClass="dev.picode.mobile.MainActivity" />
     </shortcut>
-    <shortcut android:shortcutId="artifacts" android:icon="@drawable/ic_shortcut_artifacts" android:shortcutShortLabel="@string/nav_artifacts">
+    <shortcut android:shortcutId="artifacts" android:icon="@drawable/ic_shortcut_artifacts" android:shortcutShortLabel="@string/nav_library">
         <intent android:action="dev.picode.mobile.ARTIFACTS" android:targetPackage="dev.picode.mobile" android:targetClass="dev.picode.mobile.MainActivity" />
     </shortcut>
     <shortcut android:shortcutId="performance" android:icon="@drawable/ic_shortcut_performance" android:shortcutShortLabel="@string/nav_performance">

@@ -27,24 +27,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.picode.mobile.artifacts.ArtifactKind
 import dev.picode.mobile.artifacts.OpenMode
-import dev.picode.mobile.artifacts.viewableHere
 import dev.picode.mobile.artifacts.ArtifactsState
-import dev.picode.mobile.artifacts.filterByProject
 import dev.picode.mobile.artifacts.formatSize
 import dev.picode.mobile.artifacts.projectLabel
 import dev.picode.mobile.artifacts.projectsOf
@@ -56,15 +51,43 @@ import dev.picode.mobile.ui.components.OfflineNotice
 import dev.picode.mobile.ui.components.OfflineState
 import androidx.compose.ui.draw.alpha
 import dev.picode.mobile.ui.theme.PiCodeColors
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.picode.mobile.artifacts.fileGlyph
+import dev.picode.mobile.artifacts.canViewHere
+import dev.picode.mobile.artifacts.groupByAge
+import dev.picode.mobile.artifacts.kindCounts
+import dev.picode.mobile.artifacts.visibleItems
+import dev.picode.mobile.ui.chat.SheetAction
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.PiIcon
+import dev.picode.mobile.ui.components.SearchField
 
-/** The files PiCode made in sessions on the PC, with a viewer on top while one is open. */
+/** The library: every file PiCode made in sessions on the PC, with a viewer on top while one is open. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArtifactsScreen(
   state: ArtifactsState,
   authed: Boolean,
   offline: Offline?,
   onBack: () -> Unit,
-  onFilter: (String?) -> Unit,
+  onProject: (String?) -> Unit,
+  onKind: (ArtifactKind?) -> Unit,
   onOpen: (ArtifactItem) -> Unit,
   onViewHere: (ArtifactItem) -> Unit,
   onShare: (ArtifactItem) -> Unit,
@@ -86,6 +109,13 @@ fun ArtifactsScreen(
       OpenMode.Here -> Unit
     }
   }
+  // Kept above the viewer, so closing a file comes back to the same place of the same search.
+  var query by rememberSaveable { mutableStateOf("") }
+  var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
+  var refreshing by remember { mutableStateOf(false) }
+  val list = rememberLazyListState()
+  LaunchedEffect(state.loading) { if (!state.loading) refreshing = false }
+
   if (state.showViewer) {
     BackHandler(onBack = onCloseViewer)
     val name = state.opened?.name ?: state.items?.firstOrNull { it.id == state.opening }?.name ?: stringResource(R.string.file_default_name)
@@ -94,34 +124,72 @@ fun ArtifactsScreen(
   }
   BackHandler(onBack = onBack)
 
+  val items = state.items
+  val filter = { change: () -> Unit -> change(); list.requestScrollToItem(0) }
+
+  items?.firstOrNull { it.id == actionsFor }?.let { item ->
+    FileActionsSheet(
+      item,
+      enabled = authed,
+      onOpen = { actionsFor = null; onOpen(item) },
+      onViewHere = { actionsFor = null; onViewHere(item) },
+      onShare = { actionsFor = null; onShare(item) },
+      onDismiss = { actionsFor = null },
+    )
+  }
+
   Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-      Text(stringResource(R.string.nav_artifacts), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-      if (!state.items.isNullOrEmpty()) PiScene(Scene.Filing, 64.dp, Modifier.padding(end = 4.dp))
-      if (offline == null) TextButton(onClick = onRetry, enabled = authed && !state.loading) { Text(stringResource(R.string.action_refresh), color = PiCodeColors.Accent) }
+      Text(stringResource(R.string.nav_library), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+      if (!items.isNullOrEmpty()) PiScene(Scene.Filing, 62.dp)
     }
-    Text(
-      stringResource(R.string.art_subtitle),
-      color = PiCodeColors.Muted,
-      style = MaterialTheme.typography.bodyMedium,
-    )
-    if (state.opening != null && state.mode != OpenMode.Here) Text(stringResource(R.string.status_opening), color = PiCodeColors.Accent, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
-    if (offline != null && state.items != null) OfflineNotice(offline, Modifier.padding(top = 10.dp))
+    if (items.isNullOrEmpty()) Text(stringResource(R.string.art_subtitle), color = PiCodeColors.Muted, style = MaterialTheme.typography.bodyMedium)
+    if (offline != null && items != null) OfflineNotice(offline, Modifier.padding(top = 10.dp))
     if (state.error != null && authed) Text(localized(state.error), color = PiCodeColors.Danger, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
 
-    val items = state.items
-    val projects = remember(items) { items?.let(::projectsOf).orEmpty() }
-    if (projects.size > 1) ProjectChips(projects, state.project, onFilter)
+    if (!items.isNullOrEmpty()) {
+      SearchField(query, stringResource(R.string.lib_search_hint), onQuery = { filter { query = it } })
+      val inProject = remember(items, state.project) { visibleItems(items, state.project, null, "") }
+      val kinds = remember(inProject) { kindCounts(inProject) }
+      val projects = remember(items) { projectsOf(items) }
+      if (kinds.size > 1 || state.kind != null) {
+        ChipRow {
+          Chip("${stringResource(R.string.art_filter_all)} · ${inProject.size}", state.kind == null) { filter { onKind(null) } }
+          kinds.forEach { (kind, count) -> Chip("${stringResource(kind.label)} · $count", state.kind == kind) { filter { onKind(if (state.kind == kind) null else kind) } } }
+        }
+      }
+      if (projects.size > 1) {
+        ChipRow {
+          Chip(stringResource(R.string.lib_all_projects), state.project == null) { filter { onProject(null) } }
+          projects.forEach { Chip(localized(projectLabel(it)), state.project == it) { filter { onProject(if (state.project == it) null else it) } } }
+        }
+      }
+    }
 
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).alpha(if (offline != null && items != null) 0.5f else 1f)) {
-      val shown = items?.let { filterByProject(it, state.project) }
-      when {
-        shown == null && offline != null -> OfflineState(offline, Scene.Filing)
-        shown == null -> SceneState(Scene.Filing, if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
-        shown.isEmpty() -> ArtifactsEmpty(onRefresh = onRetry, onSessions = onBack, refreshEnabled = authed && !state.loading)
-        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          items(shown, key = { it.id }) {
-            ArtifactCard(it, onClick = { onOpen(it) }, onViewHere = { onViewHere(it) }, onShare = { onShare(it) })
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp).alpha(if (offline != null && items != null) 0.5f else 1f)) {
+      PullToRefreshBox(
+        isRefreshing = refreshing && state.loading,
+        onRefresh = {
+          refreshing = true
+          if (offline != null) offline.onRetry() else onRetry()
+        },
+        modifier = Modifier.fillMaxSize(),
+      ) {
+        val shown = remember(items, state.project, state.kind, query) { items?.let { visibleItems(it, state.project, state.kind, query) } }
+        when {
+          shown == null && offline != null -> OfflineState(offline, Scene.Filing)
+          shown == null -> SceneState(Scene.Filing, if (state.loading || authed) stringResource(R.string.art_loading) else stringResource(R.string.status_connecting))
+          items.isNullOrEmpty() -> ArtifactsEmpty(onRefresh = onRetry, onSessions = onBack, refreshEnabled = authed && !state.loading)
+          shown.isEmpty() -> SceneState(Scene.Filing, stringResource(R.string.lib_no_match))
+          else -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            groupByAge(shown).forEach { (age, files) ->
+              item(key = age.name) {
+                Text(stringResource(age.label), style = MaterialTheme.typography.labelLarge, color = PiCodeColors.Muted, modifier = Modifier.padding(top = 8.dp, start = 2.dp))
+              }
+              items(files, key = { it.id }) {
+                FileCard(it, opening = it.id == state.opening, enabled = authed, onClick = { onOpen(it) }, onMore = { actionsFor = it.id })
+              }
+            }
           }
         }
       }
@@ -164,62 +232,97 @@ private fun EmptyAction(label: String, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ProjectChips(projects: List<String>, selected: String?, onFilter: (String?) -> Unit) {
-  Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Chip(stringResource(R.string.art_filter_all), selected == null) { onFilter(null) }
-    projects.forEach { Chip(localized(projectLabel(it)), selected == it) { onFilter(it) } }
-  }
+private fun ChipRow(content: @Composable RowScope.() -> Unit) {
+  Row(Modifier.padding(top = 9.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp), content = content)
 }
 
+/** One file: the name gets the whole width; everything but opening it lives behind the dots or a long press. */
 @Composable
-private fun ArtifactCard(item: ArtifactItem, onClick: () -> Unit, onViewHere: () -> Unit, onShare: () -> Unit) {
-  val shape = RoundedCornerShape(12.dp)
+private fun FileCard(item: ArtifactItem, opening: Boolean, enabled: Boolean, onClick: () -> Unit, onMore: () -> Unit) {
+  val shape = RoundedCornerShape(14.dp)
+  val more = stringResource(R.string.lib_more)
   Row(
-    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, PiCodeColors.Border, shape)
-      .clickable(onClick = onClick).padding(14.dp),
+    Modifier.fillMaxWidth().clip(shape).background(PiCodeColors.Surface).border(1.dp, if (opening) PiCodeColors.Accent else PiCodeColors.Border, shape)
+      .combinedClickable(enabled = enabled, onLongClickLabel = more, onLongClick = onMore, onClick = onClick).padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(14.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    KindBadge(item.kind)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-      Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-      val from = item.sessionTitle.takeIf { it.isNotBlank() }
+    KindBadge(item)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(item.name, color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      if (item.sessionTitle.isNotBlank()) {
+        Text(item.sessionTitle, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
       Text(
-        listOfNotNull(from, projectLabel(item.project).takeIf { item.project.isNotBlank() }).joinToString(" · ").ifEmpty { stringResource(item.kind.label) },
-        color = PiCodeColors.Muted,
-        style = MaterialTheme.typography.bodySmall,
+        if (opening) stringResource(R.string.status_opening) else fileFacts(item),
+        color = if (opening) PiCodeColors.Accent else PiCodeColors.Muted,
+        style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
-      Text(
-        listOfNotNull(relativeTime(item.createdAt), formatSize(item.size, java.util.Locale.getDefault())).joinToString(" · "),
-        color = PiCodeColors.Disabled,
-        style = MaterialTheme.typography.labelMedium,
-      )
     }
-    if (item.kind.viewableHere) {
-      TextButton(onClick = onViewHere) { Text(stringResource(R.string.action_view_here), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onMore).semantics { contentDescription = more }, contentAlignment = Alignment.Center) {
+      PiIcon(PiGlyph.More, PiCodeColors.Muted, 20.dp)
     }
-    TextButton(onClick = onShare) { Text(stringResource(R.string.action_share), color = PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge) }
   }
 }
 
-/** A small coloured tile naming the type; the colours come from the editor's palette. */
+/** "2 h ago · 8.1 KB · PiCode"; the project goes last, as it is the one that can be long. */
 @Composable
-private fun KindBadge(kind: ArtifactKind) {
-  val (color, short) = when (kind) {
-    ArtifactKind.Image -> PiCodeColors.Accent to "IMG"
-    ArtifactKind.Page -> PiCodeColors.MarkAccent to "WEB"
-    ArtifactKind.Document -> PiCodeColors.Accent to "DOC"
-    ArtifactKind.Pdf -> PiCodeColors.Danger to "PDF"
-    ArtifactKind.Sheet -> PiCodeColors.Added to "XLS"
-    ArtifactKind.Slides -> PiCodeColors.MarkBody to "PPT"
-    ArtifactKind.Video -> PiCodeColors.Muted to "VID"
-    ArtifactKind.Audio -> PiCodeColors.Muted to "AUD"
-    ArtifactKind.Other -> PiCodeColors.Disabled to "FILE"
+private fun fileFacts(item: ArtifactItem): String =
+  listOfNotNull(
+    relativeTime(item.createdAt),
+    formatSize(item.size, java.util.Locale.getDefault()),
+    item.project.takeIf { it.isNotBlank() }?.let { projectLabel(it) },
+  ).joinToString(" · ")
+
+/** What the dots of a file offer, under its full name. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FileActionsSheet(item: ArtifactItem, enabled: Boolean, onOpen: () -> Unit, onViewHere: () -> Unit, onShare: () -> Unit, onDismiss: () -> Unit) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = PiCodeColors.Glass,
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { BottomSheetDefaults.DragHandle(color = PiCodeColors.GlassBorderStrong) },
+  ) {
+    Column(
+      Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KindBadge(item)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(item.name, color = PiCodeColors.Foreground, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+          if (item.sessionTitle.isNotBlank()) Text(item.sessionTitle, color = PiCodeColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+          Text("${stringResource(item.kind.label)} · ${fileFacts(item)}", color = PiCodeColors.Muted, style = MaterialTheme.typography.labelMedium)
+        }
+      }
+      if (enabled) {
+        SheetAction(PiGlyph.External, stringResource(R.string.lib_open), onOpen)
+        if (canViewHere(item.name)) SheetAction(PiGlyph.Book, stringResource(R.string.action_view_here), onViewHere)
+        SheetAction(PiGlyph.Share, stringResource(R.string.action_share), onShare)
+      }
+    }
+  }
+}
+
+/** A small coloured tile with the icon of the file's type; the colours come from the editor's palette. */
+@Composable
+private fun KindBadge(item: ArtifactItem) {
+  val color = when (item.kind) {
+    ArtifactKind.Image -> PiCodeColors.Warning
+    ArtifactKind.Document -> PiCodeColors.Accent
+    ArtifactKind.Page -> PiCodeColors.MarkAccent
+    ArtifactKind.Pdf -> PiCodeColors.Danger
+    ArtifactKind.Sheet -> PiCodeColors.Added
+    ArtifactKind.Slides -> PiCodeColors.MarkBody
+    ArtifactKind.Video, ArtifactKind.Audio -> PiCodeColors.Muted
+    ArtifactKind.Other -> PiCodeColors.Disabled
   }
   val shape = RoundedCornerShape(10.dp)
-  Box(Modifier.size(46.dp).clip(shape).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.5f), shape), contentAlignment = Alignment.Center) {
-    Text(short, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+  Box(Modifier.size(44.dp).clip(shape).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.5f), shape), contentAlignment = Alignment.Center) {
+    PiIcon(fileGlyph(item.name, item.kind), color, 24.dp)
   }
 }

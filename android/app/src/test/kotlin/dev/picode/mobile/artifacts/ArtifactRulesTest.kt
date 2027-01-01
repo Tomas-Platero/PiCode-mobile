@@ -98,8 +98,8 @@ class ArtifactRulesTest {
   @Test
   fun filteringByProjectKeepsOnlyThatProject() {
     val items = listOf(item("1", "A", 10), item("2", "B", 30))
-    assertEquals(listOf("2"), filterByProject(items, "B").map { it.id })
-    assertEquals(listOf("2", "1"), filterByProject(items, null).map { it.id })
+    assertEquals(listOf("2"), visibleItems(items, "B", null, "").map { it.id })
+    assertEquals(listOf("2", "1"), visibleItems(items, null, null, "").map { it.id })
   }
 
   private fun item(id: String, project: String, createdAt: Long) =

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">Oturumlar</string>
-    <string name="nav_artifacts">Yapıtlar</string>
+    <string name="nav_library">Kitaplık</string>
     <string name="nav_performance">Performans</string>
     <string name="nav_memory">Hafıza</string>
     <string name="nav_settings">Ayarlar</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode bir sorunla karşılaştı</string>
     <string name="mood_sleeping">PiCode bilgisayarınızı bekliyor</string>
     <string name="mood_ended">Bu oturum sona erdi</string>
+    <string name="lib_search_hint">Dosyalarda ara</string>
+    <string name="lib_no_match">Aramanızla eşleşen dosya yok.</string>
+    <string name="lib_today">Bugün</string>
+    <string name="lib_yesterday">Dün</string>
+    <string name="lib_week">Son 7 gün</string>
+    <string name="lib_month">Son 30 gün</string>
+    <string name="lib_older">Daha eski</string>
+    <string name="lib_open">Aç</string>
+    <string name="lib_more">Diğer seçenekler</string>
+    <string name="lib_all_projects">Tüm projeler</string>
     <string name="art_subtitle">PiCode\'un bilgisayarınızda sizin için yaptıkları: görseller, belgeler, tablolar ve daha fazlası.</string>
     <string name="art_loading">Dosyalarınız aranıyor…</string>
     <string name="art_empty">Henüz bir şey yok. PiCode bir oturumda görsel ya da belge oluşturduğunda burada görünecek.</string>

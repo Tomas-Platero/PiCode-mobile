@@ -21,9 +21,11 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.picode.mobile.artifacts.ArtifactKind
 import dev.picode.mobile.artifacts.ArtifactsState
 import dev.picode.mobile.artifacts.OpenMode
 import dev.picode.mobile.artifacts.closed
+import dev.picode.mobile.artifacts.inProject
 import dev.picode.mobile.artifacts.launched
 import dev.picode.mobile.artifacts.noAppFound
 import dev.picode.mobile.artifacts.requesting
@@ -1219,7 +1221,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     _ui.update { it.copy(showArtifacts = false, artifacts = ArtifactsState()) }
   }
 
-  fun filterArtifacts(project: String?) = _ui.update { it.copy(artifacts = it.artifacts.copy(project = project, error = null)) }
+  fun filterArtifacts(project: String?) = _ui.update { it.copy(artifacts = it.artifacts.inProject(project)) }
+
+  fun filterArtifactKind(kind: ArtifactKind?) = _ui.update { it.copy(artifacts = it.artifacts.copy(kind = kind, error = null)) }
 
   /** Tapping a file: the phone's default app opens it. [here] shows it in our own viewer instead. */
   fun openArtifact(item: ArtifactItem, here: Boolean = false) {
@@ -1370,7 +1374,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
       }
       is ServerMessage.Authed -> {
         if (_ui.value.showNewSession) client.send(ClientMessages.listWorkspaces())
-        if (_ui.value.showArtifacts) client.send(ClientMessages.listArtifacts())
+        if (_ui.value.showArtifacts) {
+          client.send(ClientMessages.listArtifacts())
+          // The link dropped while a file was on its way: ask again, or it would say "Opening…" for ever.
+          _ui.value.artifacts.opening?.let { client.send(ClientMessages.getArtifact(it)) }
+        }
         if (_ui.value.showMemory) { client.send(ClientMessages.getMemory()) }
         if (latencyProbeStarted == null) latencyProbeStarted = SystemClock.elapsedRealtime()
         client.send(ClientMessages.listSessions())
