@@ -35,6 +35,8 @@ data class Offline(
   /** The PC said it stopped sharing, rather than just disappearing. */
   val stopped: Boolean,
   val onRetry: () -> Unit,
+  /** Android keeps the app away from the PC's network; set, it asks the person to allow it. */
+  val onAllow: (() -> Unit)? = null,
 )
 
 /** Fills a screen that has nothing else to show. */
@@ -48,14 +50,14 @@ fun OfflineState(offline: Offline, scene: Scene, modifier: Modifier = Modifier) 
     ) {
       PiScene(scene, 150.dp)
       Text(
-        stringResource(if (offline.stopped) R.string.chat_bridge_stopped else R.string.err_pc_unreachable),
+        stringResource(reason(offline, R.string.err_pc_unreachable)),
         color = PiCodeColors.Muted,
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
       )
       Button(
-        onClick = offline.onRetry,
-        enabled = !offline.retrying,
+        onClick = offline.onAllow ?: offline.onRetry,
+        enabled = offline.onAllow != null || !offline.retrying,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
           containerColor = PiCodeColors.Primary,
@@ -80,16 +82,29 @@ fun OfflineNotice(offline: Offline, modifier: Modifier = Modifier) {
   ) {
     PiIcon(PiGlyph.Plug, PiCodeColors.ThinkingText, 17.dp)
     Text(
-      stringResource(if (offline.stopped) R.string.chat_bridge_stopped else R.string.chat_offline),
+      stringResource(reason(offline, R.string.chat_offline)),
       color = PiCodeColors.ThinkingText,
       style = MaterialTheme.typography.bodySmall,
       modifier = Modifier.weight(1f).padding(vertical = 9.dp),
     )
-    TextButton(onClick = offline.onRetry, enabled = !offline.retrying) {
-      Text(retryLabel(offline), color = if (offline.retrying) PiCodeColors.Muted else PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge)
+    val active = offline.onAllow != null || !offline.retrying
+    TextButton(onClick = offline.onAllow ?: offline.onRetry, enabled = active) {
+      Text(retryLabel(offline), color = if (!active) PiCodeColors.Muted else PiCodeColors.Accent, style = MaterialTheme.typography.labelLarge)
     }
   }
 }
 
 @Composable
-private fun retryLabel(offline: Offline) = stringResource(if (offline.retrying) R.string.status_connecting else R.string.action_retry)
+private fun retryLabel(offline: Offline) = stringResource(
+  when {
+    offline.onAllow != null -> R.string.action_allow
+    offline.retrying -> R.string.status_connecting
+    else -> R.string.action_retry
+  },
+)
+
+private fun reason(offline: Offline, other: Int): Int = when {
+  offline.onAllow != null -> R.string.err_local_network
+  offline.stopped -> R.string.chat_bridge_stopped
+  else -> other
+}

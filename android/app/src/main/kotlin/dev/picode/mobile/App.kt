@@ -57,6 +57,7 @@ import dev.picode.mobile.nav.section
 import dev.picode.mobile.nav.showsBottomBar
 import dev.picode.mobile.protocol.SessionInfo
 import dev.picode.mobile.ui.nav.PiBottomBar
+import dev.picode.mobile.ui.LocalNetworkRequest
 import dev.picode.mobile.ui.nav.barItem
 import dev.picode.mobile.ui.tablet.TabletFrame
 import kotlinx.coroutines.delay
@@ -120,6 +121,7 @@ fun App(vm: AppViewModel = viewModel()) {
             LockScreen(onUnlocked = vm::unlocked)
             return@Box
           }
+          LocalNetworkRequest(ui.askLocalNetwork, onAnswered = vm::localNetworkAnswered)
           kept.SaveableStateProvider("app") { Frame(vm, ui, session) }
           if (ui.onboarded && !ui.showWhatsNew && ui.update.prompt && ui.update.available != null) {
             UpdateDialog(ui.update, onStartUpdate = { vm.startUpdate() }, onDismiss = vm::dismissUpdatePrompt)
@@ -162,12 +164,19 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
     retrying = ui.link is LinkState.Connecting || ui.link is LinkState.Connected,
     stopped = ui.bridgeStopped,
     onRetry = vm::retryConnection,
-  ).takeIf { ui.linkLost }
+    onAllow = if (ui.localNetworkOff) vm::askLocalNetwork else null,
+  ).takeIf { ui.linkLost || (ui.localNetworkOff && !ui.authed) } // no need to wait for a connection Android will not let through
   when {
     ui.showWhatsNew -> WhatsNewScreen(version = ui.appVersion, onClose = vm::dismissWhatsNew)
     ui.bridge != null && ui.showPair -> {
       BackHandler { vm.showPair(false) }
-      PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
+      PairScreen(
+        pairing = ui.pairing,
+        error = ui.error,
+        onPair = vm::pair,
+        onBack = { vm.showPair(false) },
+        onAllow = if (ui.localNetworkOff) vm::askLocalNetwork else null,
+      )
     }
     ui.bridge != null && ui.showNewSession ->
       dev.picode.mobile.ui.sessions.NewSessionScreen(
@@ -276,6 +285,10 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         },
         themeMode = ui.themeMode,
         onThemeMode = vm::setThemeMode,
+        widgetLook = ui.widgetLook,
+        onWidgetLook = vm::setWidgetLook,
+        openWidgets = ui.showWidgetLook,
+        onWidgetsOpened = vm::widgetLookShown,
         animations = ui.animations,
         onAnimations = vm::setAnimations,
         voiceInput = ui.voiceInput,
@@ -361,7 +374,13 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
     !ui.onboarded -> OnboardingScreen(onFinish = vm::finishOnboarding)
     ui.showPair -> {
       BackHandler { vm.showPair(false) }
-      PairScreen(pairing = ui.pairing, error = ui.error, onPair = vm::pair, onBack = { vm.showPair(false) })
+      PairScreen(
+        pairing = ui.pairing,
+        error = ui.error,
+        onPair = vm::pair,
+        onBack = { vm.showPair(false) },
+        onAllow = if (ui.localNetworkOff) vm::askLocalNetwork else null,
+      )
     }
     else -> HomeScreen(onPairClick = { vm.showPair(true) })
   }

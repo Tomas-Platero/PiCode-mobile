@@ -538,4 +538,15 @@
     <string name="settings_lock_unavailable">Primeiro configure um bloqueio de tela neste celular.</string>
     <string name="lock_title">O PiCode Mobile está bloqueado</string>
     <string name="lock_unlock">Desbloquear</string>
+    <string name="err_local_network">O Android não deixa o PiCode Mobile usar sua rede local. Permita “Dispositivos por perto” para acessar seu PC.</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_color">Cor de fundo</string>
+    <string name="settings_widgets_transparency">Transparência</string>
+    <string name="settings_widgets_hint">Vale para todos os seus widgets do PiCode Mobile. Sistema segue o modo escuro do celular. Se o texto ficar difícil de ler sobre o papel de parede, escolha Escuro ou Claro.</string>
+    <string name="tone_black">Preto</string>
+    <string name="tone_blue">Azul</string>
+    <string name="tone_green">Verde</string>
+    <string name="tone_purple">Roxo</string>
+    <string name="tone_red">Vermelho</string>
+    <string name="tone_amber">Âmbar</string>
 </resources>

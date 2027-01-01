@@ -553,4 +553,15 @@
     <string name="settings_lock_unavailable">Сначала настройте блокировку экрана на этом телефоне.</string>
     <string name="lock_title">PiCode Mobile заблокирован</string>
     <string name="lock_unlock">Разблокировать</string>
+    <string name="err_local_network">Android не пускает PiCode Mobile в локальную сеть. Разрешите «Устройства поблизости», чтобы подключиться к ПК.</string>
+    <string name="settings_widgets">Виджеты</string>
+    <string name="settings_widgets_color">Цвет фона</string>
+    <string name="settings_widgets_transparency">Прозрачность</string>
+    <string name="settings_widgets_hint">Применяется ко всем виджетам PiCode Mobile. «Системная» следует тёмному режиму телефона. Если текст плохо читается на обоях, выберите «Тёмная» или «Светлая».</string>
+    <string name="tone_black">Чёрный</string>
+    <string name="tone_blue">Синий</string>
+    <string name="tone_green">Зелёный</string>
+    <string name="tone_purple">Фиолетовый</string>
+    <string name="tone_red">Красный</string>
+    <string name="tone_amber">Янтарный</string>
 </resources>

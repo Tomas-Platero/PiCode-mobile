@@ -538,4 +538,15 @@
     <string name="settings_lock_unavailable">Configurez d\'abord un verrouillage d\'écran sur ce téléphone.</string>
     <string name="lock_title">PiCode Mobile est verrouillé</string>
     <string name="lock_unlock">Déverrouiller</string>
+    <string name="err_local_network">Android empêche PiCode Mobile d\'utiliser votre réseau local. Autorisez « Appareils à proximité » pour joindre votre PC.</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_color">Couleur de fond</string>
+    <string name="settings_widgets_transparency">Transparence</string>
+    <string name="settings_widgets_hint">S\'applique à tous vos widgets PiCode Mobile. Système suit le mode sombre de votre téléphone. Si le texte est difficile à lire sur votre fond d\'écran, choisissez Sombre ou Clair.</string>
+    <string name="tone_black">Noir</string>
+    <string name="tone_blue">Bleu</string>
+    <string name="tone_green">Vert</string>
+    <string name="tone_purple">Violet</string>
+    <string name="tone_red">Rouge</string>
+    <string name="tone_amber">Ambre</string>
 </resources>

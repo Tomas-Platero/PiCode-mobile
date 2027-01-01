@@ -534,4 +534,15 @@
     <string name="settings_lock_unavailable">Set a screen lock on this phone first.</string>
     <string name="lock_title">PiCode Mobile is locked</string>
     <string name="lock_unlock">Unlock</string>
+    <string name="err_local_network">Android is keeping PiCode Mobile off your local network. Allow “Nearby devices” to reach your PC.</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_color">Background color</string>
+    <string name="settings_widgets_transparency">Transparency</string>
+    <string name="settings_widgets_hint">This applies to all your PiCode Mobile widgets. System follows your phone\'s dark mode. If the text is hard to read over your wallpaper, choose Dark or Light.</string>
+    <string name="tone_black">Black</string>
+    <string name="tone_blue">Blue</string>
+    <string name="tone_green">Green</string>
+    <string name="tone_purple">Purple</string>
+    <string name="tone_red">Red</string>
+    <string name="tone_amber">Amber</string>
 </resources>

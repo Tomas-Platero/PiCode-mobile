@@ -553,4 +553,15 @@
     <string name="settings_lock_unavailable">Najpierw ustaw blokadę ekranu w tym telefonie.</string>
     <string name="lock_title">PiCode Mobile jest zablokowany</string>
     <string name="lock_unlock">Odblokuj</string>
+    <string name="err_local_network">Android nie pozwala PiCode Mobile korzystać z sieci lokalnej. Zezwól na „Urządzenia w pobliżu”, aby połączyć się z komputerem.</string>
+    <string name="settings_widgets">Widżety</string>
+    <string name="settings_widgets_color">Kolor tła</string>
+    <string name="settings_widgets_transparency">Przezroczystość</string>
+    <string name="settings_widgets_hint">Dotyczy wszystkich widżetów PiCode Mobile. System używa trybu ciemnego telefonu. Jeśli tekst jest słabo widoczny na tapecie, wybierz Ciemny lub Jasny.</string>
+    <string name="tone_black">Czarny</string>
+    <string name="tone_blue">Niebieski</string>
+    <string name="tone_green">Zielony</string>
+    <string name="tone_purple">Fioletowy</string>
+    <string name="tone_red">Czerwony</string>
+    <string name="tone_amber">Bursztynowy</string>
 </resources>

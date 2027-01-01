@@ -45,12 +45,15 @@ import dev.picode.mobile.data.OnboardingStore
 import dev.picode.mobile.data.PairedBridge
 import dev.picode.mobile.data.SessionStyle
 import dev.picode.mobile.data.ThemeMode
+import dev.picode.mobile.data.WidgetLook
 import dev.picode.mobile.notifications.SystemNotifications
 import dev.picode.mobile.notifications.pendingSessionAlerts
 import dev.picode.mobile.telemetry.Telemetry
 import dev.picode.mobile.telemetry.TelemetryEvents
 import dev.picode.mobile.net.BridgeClient
 import dev.picode.mobile.net.LinkState
+import dev.picode.mobile.net.LOCAL_NETWORK_OFF
+import dev.picode.mobile.net.LocalNetwork
 import dev.picode.mobile.net.Target
 import dev.picode.mobile.connectors.Issue
 import dev.picode.mobile.connectors.IssuePicker
@@ -134,6 +137,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         onboarded = onboarding.done,
         animations = preferences.animations,
         themeMode = preferences.themeMode,
+        widgetLook = preferences.widgetLook,
         voiceInput = preferences.voiceInput,
         sessionStyle = preferences.sessionStyle,
         notifications = preferences.notifications,
@@ -153,6 +157,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     store.load()?.let { saved ->
       _ui.update { it.copy(bridge = saved) }
       saved.target()?.let(::connect)
+      // Paired before the phone got Android 17: ask once; after that the offline notice offers it.
+      if (_ui.value.localNetworkOff && !preferences.localNetworkAsked) askLocalNetwork()
     }
     viewModelScope.launch { followForWidgets() }
     viewModelScope.launch { maybeCheckForUpdates() }
@@ -170,10 +176,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     pendingPair = payload
     _ui.update { it.copy(pairing = true, error = null) }
-    connect(
-      if (payload.tunnel) Target.Tunnel(payload.host)
-      else Target.Direct(payload.host, payload.port, payload.fingerprint),
-    )
+    val target = if (payload.tunnel) Target.Tunnel(payload.host) else Target.Direct(payload.host, payload.port, payload.fingerprint)
+    if (LocalNetwork.blocks(getApplication(), target)) {
+      // Trying first would only use up the seconds the code is good for.
+      reconnect?.cancel()
+      client.close()
+      waitingForNetwork = target
+      _ui.update { it.copy(localNetworkOff = true, askLocalNetwork = true) }
+    } else connect(target)
+  }
+
+  // ---- local network (Android 17 and later) ----
+
+  /** The PC of a pairing that waits for the person's answer. */
+  private var waitingForNetwork: Target? = null
+
+  fun askLocalNetwork() = _ui.update { it.copy(askLocalNetwork = true) }
+
+  /**
+   * Allowed or not, try: a "no" may not matter on every network, and it is the person's to give. True when
+   * they tapped "Allow" but Android no longer shows the question, so only the phone's settings can help.
+   */
+  fun localNetworkAnswered(unseen: Boolean): Boolean {
+    val openSettings = unseen && waitingForNetwork == null && preferences.localNetworkAsked
+    preferences.localNetworkAsked = true
+    _ui.update { it.copy(askLocalNetwork = false) }
+    val waiting = waitingForNetwork
+    waitingForNetwork = null
+    if (waiting != null) connect(waiting) else followLocalNetwork()
+    return openSettings
+  }
+
+  /** It may have been allowed in the phone's settings meanwhile. */
+  private fun followLocalNetwork() {
+    if (!_ui.value.localNetworkOff || waitingForNetwork != null) return
+    val target = _ui.value.bridge?.target()
+    if (if (target == null) !LocalNetwork.allowed(getApplication()) else LocalNetwork.blocks(getApplication(), target)) return
+    _ui.update { it.copy(localNetworkOff = false, error = it.error.takeIf { text -> text != LOCAL_NETWORK_OFF }) }
+    if (!_ui.value.authed && target != null) {
+      attempt = 0
+      connect(target)
+    }
   }
 
   /**
@@ -198,11 +241,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     held = 0
     store.clear()
     pendingPair = null
+    waitingForNetwork = null
     ArtifactFiles.clear(getApplication())
     _ui.value = UiState(
       onboarded = true,
       animations = preferences.animations,
       themeMode = preferences.themeMode,
+      widgetLook = preferences.widgetLook,
       voiceInput = preferences.voiceInput,
       sessionStyle = preferences.sessionStyle,
       notifications = preferences.notifications,
@@ -853,10 +898,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   fun setThemeMode(mode: ThemeMode) {
     preferences.themeMode = mode
     _ui.update { it.copy(themeMode = mode) }
-    Widgets.redraw(getApplication())
     telemetry.track(TelemetryEvents.THEME_CHANGED, mapOf("value" to mode.stored))
     telemetry.flush(viewModelScope)
   }
+
+  fun setWidgetLook(look: WidgetLook) {
+    if (look == _ui.value.widgetLook) return
+    preferences.widgetLook = look
+    _ui.update { it.copy(widgetLook = look) }
+    Widgets.redraw(getApplication())
+  }
+
+  fun widgetLookShown() = _ui.update { it.copy(showWidgetLook = false) }
 
   fun setVoiceInput(on: Boolean) {
     preferences.voiceInput = on
@@ -903,6 +956,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
   /** Called by the activity so session alerts only fire while the app is in the background. */
   fun setForeground(value: Boolean) {
     inForeground = value
+    if (value) followLocalNetwork()
     if (!value) {
       hiddenAt = SystemClock.elapsedRealtime()
     } else if (hiddenAt != null && shouldLock(preferences.appLock && canLock(getApplication()), hiddenAt, SystemClock.elapsedRealtime())) {
@@ -1033,7 +1087,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   fun launch(request: LaunchRequest) {
     pendingLaunch = request
-    if (_ui.value.authed) runLaunch()
+    if (_ui.value.authed || request.worksOffline) runLaunch()
   }
 
   /** [historyKnown] is false right after connecting, when the PC has sent the running chats but not the stored ones. */
@@ -1059,6 +1113,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         goTo(Section.Sessions)
         if (_ui.value.currentSession != null) closeChat()
         newSession()
+      }
+      LaunchRequest.WidgetLook -> {
+        if (_ui.value.currentSession != null) closeChat()
+        goTo(Section.Settings)
+        _ui.update { it.copy(showWidgetLook = true) }
       }
       is LaunchRequest.Show -> {
         if (_ui.value.currentSession != null) closeChat()
@@ -1277,6 +1336,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun connect(target: Target) {
     reconnect?.cancel()
+    _ui.update { it.copy(localNetworkOff = LocalNetwork.blocks(getApplication(), target)) }
     client.connect(target)
   }
 
@@ -1302,7 +1362,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else {
           // A failed "pair again" says why on the pairing screen, even though a PC is already saved.
           _ui.update {
-            it.copy(error = if (it.bridge == null) "Could not reach the PC: ${link.reason}" else link.reason.takeIf { wasPairingAgain })
+            val reason = if (it.localNetworkOff) LOCAL_NETWORK_OFF else link.reason
+            it.copy(
+              error = when {
+                it.bridge != null -> reason.takeIf { wasPairingAgain }
+                it.localNetworkOff -> reason
+                else -> "Could not reach the PC: $reason"
+              },
+            )
           }
           scheduleReconnect()
         }
@@ -1318,7 +1385,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     reconnect = viewModelScope.launch {
       val step = if (_ui.value.bridgeStopped) 30_000L else (attempt * 2000L).coerceAtMost(15_000L)
       delay(step)
-      saved.target()?.let(client::connect)
+      saved.target()?.let(::connect)
     }
   }
 

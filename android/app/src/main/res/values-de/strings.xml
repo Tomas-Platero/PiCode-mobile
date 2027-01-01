@@ -533,4 +533,15 @@
     <string name="settings_lock_unavailable">Richte zuerst eine Displaysperre auf diesem Handy ein.</string>
     <string name="lock_title">PiCode Mobile ist gesperrt</string>
     <string name="lock_unlock">Entsperren</string>
+    <string name="err_local_network">Android lässt PiCode Mobile nicht in dein lokales Netzwerk. Erlaube „Geräte in der Nähe“, um deinen PC zu erreichen.</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_color">Hintergrundfarbe</string>
+    <string name="settings_widgets_transparency">Transparenz</string>
+    <string name="settings_widgets_hint">Gilt für alle deine PiCode-Mobile-Widgets. System folgt dem Dunkelmodus deines Handys. Ist der Text auf deinem Hintergrundbild schlecht lesbar, wähle Dunkel oder Hell.</string>
+    <string name="tone_black">Schwarz</string>
+    <string name="tone_blue">Blau</string>
+    <string name="tone_green">Grün</string>
+    <string name="tone_purple">Lila</string>
+    <string name="tone_red">Rot</string>
+    <string name="tone_amber">Bernstein</string>
 </resources>

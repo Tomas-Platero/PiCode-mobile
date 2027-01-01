@@ -44,6 +44,20 @@ class PreferencesStore(context: Context) {
     get() = ThemeMode.parse(prefs.getString("theme", null))
     set(value) = prefs.edit().putString("theme", value.stored).apply()
 
+  /** Colours and transparency of the home screen widgets. */
+  var widgetLook: WidgetLook
+    get() = WidgetLook.of(prefs.getString("widget_mode", null), prefs.getString("widget_tone", null), prefs.getInt("widget_transparency", 0))
+    set(value) = prefs.edit()
+      .putString("widget_mode", value.mode.stored)
+      .putString("widget_tone", value.tone.stored)
+      .putInt("widget_transparency", value.transparency)
+      .apply()
+
+  /** The system has already asked to reach the local network for the paired PC, so it is not brought up again by itself. */
+  var localNetworkAsked: Boolean
+    get() = prefs.getBoolean("local_network_asked", false)
+    set(value) = prefs.edit().putBoolean("local_network_asked", value).apply()
+
   var voiceInput: Boolean
     get() = prefs.getBoolean("voice_input", true)
     set(value) = prefs.edit().putBoolean("voice_input", value).apply()

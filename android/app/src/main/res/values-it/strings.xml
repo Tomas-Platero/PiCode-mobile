@@ -538,4 +538,15 @@
     <string name="settings_lock_unavailable">Prima imposta un blocco schermo su questo telefono.</string>
     <string name="lock_title">PiCode Mobile è bloccato</string>
     <string name="lock_unlock">Sblocca</string>
+    <string name="err_local_network">Android non permette a PiCode Mobile di usare la tua rete locale. Consenti «Dispositivi nelle vicinanze» per raggiungere il PC.</string>
+    <string name="settings_widgets">Widget</string>
+    <string name="settings_widgets_color">Colore di sfondo</string>
+    <string name="settings_widgets_transparency">Trasparenza</string>
+    <string name="settings_widgets_hint">Vale per tutti i tuoi widget di PiCode Mobile. Sistema segue la modalità scura del telefono. Se il testo si legge male sullo sfondo, scegli Scuro o Chiaro.</string>
+    <string name="tone_black">Nero</string>
+    <string name="tone_blue">Blu</string>
+    <string name="tone_green">Verde</string>
+    <string name="tone_purple">Viola</string>
+    <string name="tone_red">Rosso</string>
+    <string name="tone_amber">Ambra</string>
 </resources>

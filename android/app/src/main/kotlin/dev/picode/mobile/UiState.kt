@@ -72,6 +72,13 @@ data class UiState(
   val artifacts: ArtifactsState = ArtifactsState(),
   /** The Settings section is on screen. */
   val showSettings: Boolean = false,
+  /** Settings must open its widgets page; cleared once it has. */
+  val showWidgetLook: Boolean = false,
+  val widgetLook: dev.picode.mobile.data.WidgetLook = dev.picode.mobile.data.WidgetLook(),
+  /** The PC is at home and this Android (17 or later) has not been allowed to reach it there. */
+  val localNetworkOff: Boolean = false,
+  /** The system must ask for that permission now. */
+  val askLocalNetwork: Boolean = false,
   /** The person's choice; the system's "remove animations" also stills the robot. */
   val animations: Boolean = true,
   /** Dark, light, or whatever the phone's dark mode says. */

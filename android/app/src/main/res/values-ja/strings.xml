@@ -523,4 +523,15 @@
     <string name="settings_lock_unavailable">先にこのスマートフォンで画面ロックを設定してください。</string>
     <string name="lock_title">PiCode Mobile はロックされています</string>
     <string name="lock_unlock">ロックを解除</string>
+    <string name="err_local_network">Android により、PiCode Mobile はローカル ネットワークを使えません。PC に接続するには「付近のデバイス」を許可してください。</string>
+    <string name="settings_widgets">ウィジェット</string>
+    <string name="settings_widgets_color">背景色</string>
+    <string name="settings_widgets_transparency">透明度</string>
+    <string name="settings_widgets_hint">PiCode Mobile のすべてのウィジェットに適用されます。「システム」はスマートフォンのダークモードに従います。壁紙の上で文字が読みにくい場合は、「ダーク」か「ライト」を選んでください。</string>
+    <string name="tone_black">黒</string>
+    <string name="tone_blue">青</string>
+    <string name="tone_green">緑</string>
+    <string name="tone_purple">紫</string>
+    <string name="tone_red">赤</string>
+    <string name="tone_amber">琥珀色</string>
 </resources>

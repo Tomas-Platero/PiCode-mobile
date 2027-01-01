@@ -523,4 +523,15 @@
     <string name="settings_lock_unavailable">请先在此手机上设置锁屏。</string>
     <string name="lock_title">PiCode Mobile 已锁定</string>
     <string name="lock_unlock">解锁</string>
+    <string name="err_local_network">Android 不允许 PiCode Mobile 使用本地网络。请允许“附近的设备”，以便连接到电脑。</string>
+    <string name="settings_widgets">小组件</string>
+    <string name="settings_widgets_color">背景颜色</string>
+    <string name="settings_widgets_transparency">透明度</string>
+    <string name="settings_widgets_hint">适用于所有 PiCode Mobile 小组件。“跟随系统”会跟随手机的深色模式。如果文字在壁纸上看不清，请选择“深色”或“浅色”。</string>
+    <string name="tone_black">黑色</string>
+    <string name="tone_blue">蓝色</string>
+    <string name="tone_green">绿色</string>
+    <string name="tone_purple">紫色</string>
+    <string name="tone_red">红色</string>
+    <string name="tone_amber">琥珀色</string>
 </resources>
