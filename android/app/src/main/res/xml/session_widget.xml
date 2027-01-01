@@ -5,6 +5,7 @@
     android:minWidth="180dp"
     android:minHeight="56dp"
     android:minResizeWidth="120dp"
+    android:minResizeHeight="56dp"
     android:previewLayout="@layout/widget_session"
     android:resizeMode="horizontal"
     android:targetCellWidth="3"

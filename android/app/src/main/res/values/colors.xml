@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="picode_background">#FF050811</color>
-    <!-- The home screen widget and the shortcut icons cannot read ui/theme/Color.kt; keep these equal to it. -->
+    <!-- The widgets' previews and the shortcut icons cannot read ui/theme/Color.kt; WidgetRulesTest keeps these equal to it. -->
     <color name="picode_foreground">#FFF1F5F9</color>
     <color name="picode_primary">#FF2563EB</color>
+    <color name="widget_surface">#FF0E1522</color>
+    <color name="widget_raised">#FF1F2B41</color>
+    <color name="widget_muted">#FF94A3B8</color>
+    <color name="widget_accent">#FF3B9BFF</color>
+    <color name="widget_warning">#FFFBBF24</color>
+    <color name="widget_mark">#FFC9CDD6</color>
+    <color name="widget_mark_light">#FF5B6B82</color>
+    <color name="widget_mark_accent_light">#FF1D4ED8</color>
 </resources>

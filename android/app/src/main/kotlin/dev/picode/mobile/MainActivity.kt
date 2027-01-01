@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
 
   private fun follow(intent: Intent) {
     sharedFrom(intent, this)?.let { (text, uris) -> vm.receiveShared(text, uris) }
-    LaunchRequest.of(intent.action, intent.getStringExtra(LaunchRequest.EXTRA_SESSION))?.let(vm::launch)
+    LaunchRequest.of(intent.action, intent.getStringExtra(LaunchRequest.EXTRA_SESSION), intent.getStringExtra(LaunchRequest.EXTRA_STORED))?.let(vm::launch)
   }
 
   override fun onStart() {

@@ -537,6 +537,17 @@
     <string name="chat_take_photo">Vyfotit</string>
     <string name="chat_no_camera">V telefonu není žádná aplikace fotoaparátu.</string>
     <string name="widget_description">Vraťte se k poslední relaci nebo začněte novou.</string>
+    <string name="widget_last_name">Poslední relace</string>
+    <string name="widget_sessions_description">Podívejte se, které relace na vás čekají, které pracují a které jsou nejnovější.</string>
+    <string name="widget_status_name">Stav relací</string>
+    <string name="widget_status_description">Kolik relací na vás čeká a kolik jich pracuje.</string>
+    <string name="widget_shortcuts_name">Zkratky</string>
+    <string name="widget_shortcuts_description">Nová relace, Knihovna, Výkon a Paměť jedním klepnutím.</string>
+    <string name="widget_updated">Aktualizováno %1$s</string>
+    <string name="widget_updating">Aktualizuje se…</string>
+    <string name="widget_failed">Počítač není dostupný</string>
+    <string name="widget_refresh">Aktualizovat</string>
+    <string name="widget_unpaired">Spárujte počítač v aplikaci a uvidíte zde své relace.</string>
     <string name="settings_lock_title">Zamknout aplikaci</string>
     <string name="settings_lock_hint">K otevření PiCode Mobile je potřeba otisk, obličej nebo zámek obrazovky.</string>
     <string name="settings_lock_unavailable">Nejprve v telefonu nastavte zámek obrazovky.</string>

@@ -537,6 +537,17 @@
     <string name="chat_take_photo">Zrób zdjęcie</string>
     <string name="chat_no_camera">Na tym telefonie nie ma aplikacji aparatu.</string>
     <string name="widget_description">Wróć do ostatniej sesji lub zacznij nową.</string>
+    <string name="widget_last_name">Ostatnia sesja</string>
+    <string name="widget_sessions_description">Zobacz, które sesje czekają na Ciebie, które pracują, oraz najnowsze.</string>
+    <string name="widget_status_name">Stan sesji</string>
+    <string name="widget_status_description">Ile sesji czeka na Ciebie, a ile pracuje.</string>
+    <string name="widget_shortcuts_name">Skróty</string>
+    <string name="widget_shortcuts_description">Nowa sesja, Biblioteka, Wydajność i Pamięć jednym dotknięciem.</string>
+    <string name="widget_updated">Zaktualizowano %1$s</string>
+    <string name="widget_updating">Aktualizowanie…</string>
+    <string name="widget_failed">Nie udało się połączyć z komputerem</string>
+    <string name="widget_refresh">Odśwież</string>
+    <string name="widget_unpaired">Sparuj komputer w aplikacji, aby zobaczyć tu swoje sesje.</string>
     <string name="settings_lock_title">Zablokuj aplikację</string>
     <string name="settings_lock_hint">Wymagaj odcisku palca, twarzy lub blokady ekranu, by otworzyć PiCode Mobile.</string>
     <string name="settings_lock_unavailable">Najpierw ustaw blokadę ekranu w tym telefonie.</string>
