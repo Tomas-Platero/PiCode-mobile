@@ -52,7 +52,33 @@ private const val CLOCK_SLACK_MS = 60_000L
 private const val LIST_CHROME_DP = 72
 private const val ROW_DP = 52
 
+/** Sizes of widget_shortcut.xml, widget_session_tall.xml and widget_status.xml, in dp. */
+private const val SHORTCUTS_PADDING_DP = 12
+private const val SHORTCUT_DP = 44
+private const val LABELLED_SHORTCUT_DP = 64
+private const val STACKED_SESSION_DP = 110
+private const val FULL_STATUS_DP = 124
+
 fun rowsFor(heightDp: Int): Int = ((heightDp - LIST_CHROME_DP) / ROW_DP).coerceIn(1, MAX_WIDGET_CHATS)
+
+/** How the shortcuts are laid out; the first ones win when not all fit. */
+data class ShortcutGrid(val columns: Int, val rows: Int, val labels: Boolean)
+
+/** One row, a square or a column, as the widget's shape allows. A size of 0 is one the launcher has not told. */
+fun shortcutGrid(widthDp: Int, heightDp: Int): ShortcutGrid {
+  if (widthDp <= 0 || heightDp <= 0) return ShortcutGrid(4, 1, labels = true)
+  val across = ((widthDp - SHORTCUTS_PADDING_DP) / SHORTCUT_DP).coerceIn(1, 4)
+  val down = ((heightDp - SHORTCUTS_PADDING_DP) / LABELLED_SHORTCUT_DP).coerceIn(1, 4)
+  val columns = if (across > 1 && down > 1) 2 else across
+  val rows = if (across > 1) minOf(down, 2) else down
+  return ShortcutGrid(columns, rows, labels = (heightDp - SHORTCUTS_PADDING_DP) / rows >= LABELLED_SHORTCUT_DP)
+}
+
+/** Whether the last session has height for its name on several lines under the mark. */
+fun stacksLastSession(heightDp: Int): Boolean = heightDp >= STACKED_SESSION_DP
+
+/** Whether the status has no height for its heading and two lines. */
+fun statusInOneLine(heightDp: Int): Boolean = heightDp in 1 until FULL_STATUS_DP
 
 /** [lastSession] is the chat opened last; once it is gone, what [previous] knew about it stays. */
 fun UiState.widgetSnapshot(lastSession: String?, previous: WidgetSnapshot, now: Long): WidgetSnapshot {

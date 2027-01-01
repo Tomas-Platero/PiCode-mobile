@@ -5,7 +5,7 @@
     android:initialLayout="@layout/widget_sessions"
     android:minWidth="250dp"
     android:minHeight="180dp"
-    android:minResizeWidth="180dp"
+    android:minResizeWidth="150dp"
     android:minResizeHeight="120dp"
     android:previewLayout="@layout/widget_sessions_preview"
     android:resizeMode="horizontal|vertical"

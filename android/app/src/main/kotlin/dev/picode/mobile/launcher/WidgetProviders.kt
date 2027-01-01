@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
@@ -53,19 +54,34 @@ abstract class PiCodeWidget : AppWidgetProvider() {
     val brush = WidgetBrush(context, PreferencesStore(context).widgetLook)
     for (id in ids) {
       val options = manager.getAppWidgetOptions(id)
-      // Upright the widget is as tall as it gets; lying down, as short.
-      val tall = views(brush, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
-      val short = views(brush, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
-      manager.updateAppWidget(id, RemoteViews(short, tall))
+      fun size(width: String, height: String) = WidgetSize(options.getInt(width), options.getInt(height))
+      // Upright the widget is as narrow and tall as it gets; lying down, as wide and short.
+      val upright = views(brush, size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+      val lying = views(brush, size(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+      manager.updateAppWidget(id, RemoteViews(lying, upright))
     }
   }
 
-  internal abstract fun views(brush: WidgetBrush, heightDp: Int): RemoteViews
+  internal abstract fun views(brush: WidgetBrush, size: WidgetSize): RemoteViews
+}
+
+/** What the launcher gives a widget, in dp; 0 while it has not said. */
+internal data class WidgetSize(val width: Int, val height: Int) {
+  fun narrowerThan(dp: Int) = width in 1 until dp
 }
 
 /** Back to the last chat, or a new one. */
 class SessionWidget : PiCodeWidget() {
-  override fun views(brush: WidgetBrush, heightDp: Int) = brush.views(R.layout.widget_session) {
+  override fun views(brush: WidgetBrush, size: WidgetSize) = brush.views(
+    if (stacksLastSession(size.height)) R.layout.widget_session_tall else R.layout.widget_session,
+  ) {
+    if (stacksLastSession(size.height)) {
+      setInt(R.id.widget_title, "setMaxLines", if (size.height >= 150) 3 else 1)
+    } else {
+      // The chat's name matters most: the mark gives way first, then the button.
+      setViewVisibility(R.id.widget_mark, if (size.narrowerThan(190)) View.GONE else View.VISIBLE)
+      setViewVisibility(R.id.widget_new, if (size.narrowerThan(160)) View.GONE else View.VISIBLE)
+    }
     val chat = brush.seen.last
     setTextViewText(R.id.widget_title, chat?.title?.ifEmpty { null } ?: brush.text(R.string.app_name))
     brush.color(this, R.id.widget_title) { foreground }
@@ -80,10 +96,13 @@ class SessionWidget : PiCodeWidget() {
 
 /** The chats, those that need the person first. */
 class SessionsWidget : PiCodeWidget() {
-  override fun views(brush: WidgetBrush, heightDp: Int) = brush.views(R.layout.widget_sessions) {
-    brush.header(this)
+  override fun views(brush: WidgetBrush, size: WidgetSize) = brush.views(R.layout.widget_sessions) {
+    brush.header(this, narrow = size.narrowerThan(230))
+    // The name and the button for a new chat stay; the rest gives way.
+    if (size.narrowerThan(190)) setViewVisibility(R.id.widget_refresh, View.GONE)
+    setViewVisibility(R.id.widget_mark, if (size.narrowerThan(230)) View.GONE else View.VISIBLE)
     setOnClickPendingIntent(R.id.widget_new, brush.open(LaunchRequest.ACTION_NEW))
-    val chats = brush.seen.chats.take(rowsFor(heightDp))
+    val chats = brush.seen.chats.take(rowsFor(size.height))
     brush.message(this, R.id.widget_rows, if (chats.isEmpty()) brush.text(R.string.sessions_empty) else null)
     removeAllViews(R.id.widget_rows)
     for (chat in chats) addView(R.id.widget_rows, row(brush, chat))
@@ -107,8 +126,16 @@ class SessionsWidget : PiCodeWidget() {
 
 /** How many chats wait for the person and how many work. */
 class StatusWidget : PiCodeWidget() {
-  override fun views(brush: WidgetBrush, heightDp: Int) = brush.views(R.layout.widget_status) {
-    brush.header(this, narrow = true)
+  override fun views(brush: WidgetBrush, size: WidgetSize) = brush.views(
+    if (statusInOneLine(size.height)) R.layout.widget_status_line else R.layout.widget_status,
+  ) {
+    brush.header(this, narrow = size.width < 230)
+    if (statusInOneLine(size.height) && size.narrowerThan(190)) setViewVisibility(R.id.widget_refresh, View.GONE)
+    if (!statusInOneLine(size.height)) {
+      val digits = if (size.height >= 190) 40f else 26f
+      setTextViewTextSize(R.id.widget_waiting_count, TypedValue.COMPLEX_UNIT_SP, digits)
+      setTextViewTextSize(R.id.widget_working_count, TypedValue.COMPLEX_UNIT_SP, digits)
+    }
     brush.message(this, R.id.widget_stats, null)
     val seen = brush.seen
     count(brush, R.id.widget_waiting_count, R.id.widget_waiting_label, seen.waiting) { warning }
@@ -127,19 +154,39 @@ class StatusWidget : PiCodeWidget() {
 
 /** The places people go to most. It says nothing about any chat, so a locked app changes nothing here. */
 class ShortcutsWidget : PiCodeWidget() {
-  override fun views(brush: WidgetBrush, heightDp: Int) = brush.views(R.layout.widget_shortcuts) {
-    shortcut(brush, R.id.widget_new, R.id.widget_new_label, LaunchRequest.ACTION_NEW)
-    shortcut(brush, R.id.widget_library, R.id.widget_library_label, LaunchRequest.ACTION_ARTIFACTS, R.id.widget_library_circle, R.id.widget_library_icon)
-    shortcut(brush, R.id.widget_performance, R.id.widget_performance_label, LaunchRequest.ACTION_PERFORMANCE, R.id.widget_performance_circle, R.id.widget_performance_icon)
-    shortcut(brush, R.id.widget_memory, R.id.widget_memory_label, LaunchRequest.ACTION_MEMORY, R.id.widget_memory_circle, R.id.widget_memory_icon)
+  private class Shortcut(val label: Int, val icon: Int, val action: String)
+
+  private val shortcuts = listOf(
+    Shortcut(R.string.sessions_new, R.drawable.ic_plus, LaunchRequest.ACTION_NEW),
+    Shortcut(R.string.nav_library, R.drawable.widget_library, LaunchRequest.ACTION_ARTIFACTS),
+    Shortcut(R.string.nav_performance, R.drawable.widget_performance, LaunchRequest.ACTION_PERFORMANCE),
+    Shortcut(R.string.nav_memory, R.drawable.widget_memory, LaunchRequest.ACTION_MEMORY),
+  )
+
+  override fun views(brush: WidgetBrush, size: WidgetSize) = brush.views(R.layout.widget_shortcut_grid) {
+    val grid = shortcutGrid(size.width, size.height)
+    removeAllViews(R.id.widget_rows)
+    for (line in shortcuts.take(grid.columns * grid.rows).chunked(grid.columns)) {
+      val row = RemoteViews(brush.context.packageName, R.layout.widget_shortcut_row)
+      for (shortcut in line) row.addView(R.id.widget_row, button(brush, shortcut, grid.labels))
+      addView(R.id.widget_rows, row)
+    }
   }
 
-  private fun RemoteViews.shortcut(brush: WidgetBrush, button: Int, label: Int, action: String, circle: Int? = null, icon: Int? = null) {
-    brush.color(this, label) { foreground }
-    circle?.let { brush.color(this, it, WidgetBrush.FILTER) { raised } }
-    icon?.let { brush.color(this, it, WidgetBrush.FILTER) { foreground } }
-    setOnClickPendingIntent(button, brush.open(action))
-  }
+  private fun button(brush: WidgetBrush, shortcut: Shortcut, label: Boolean) =
+    RemoteViews(brush.context.packageName, R.layout.widget_shortcut).apply {
+      val new = shortcut.action == LaunchRequest.ACTION_NEW
+      setTextViewText(R.id.widget_shortcut_label, brush.text(shortcut.label))
+      setViewVisibility(R.id.widget_shortcut_label, if (label) View.VISIBLE else View.GONE)
+      setContentDescription(R.id.widget_shortcut, brush.text(shortcut.label))
+      setImageViewResource(R.id.widget_shortcut_icon, shortcut.icon)
+      brush.color(this, R.id.widget_shortcut_label) { foreground }
+      if (!new) {
+        brush.color(this, R.id.widget_shortcut_circle, WidgetBrush.FILTER) { raised }
+        brush.color(this, R.id.widget_shortcut_icon, WidgetBrush.FILTER) { foreground }
+      }
+      setOnClickPendingIntent(R.id.widget_shortcut, brush.open(shortcut.action))
+    }
 }
 
 /** One redraw: what is known at this moment, in the colours the person chose. */
@@ -162,7 +209,7 @@ internal class WidgetBrush(val context: Context, private val look: WidgetLook) {
   fun views(layout: Int, block: RemoteViews.() -> Unit) = RemoteViews(context.packageName, layout).apply {
     color(this, R.id.widget_surface, FILTER) { surface }
     setInt(R.id.widget_surface, "setImageAlpha", look.surfaceAlpha)
-    if (layout != R.layout.widget_shortcuts) mark(this)
+    if (layout != R.layout.widget_shortcut_grid) mark(this)
     block()
   }
 
