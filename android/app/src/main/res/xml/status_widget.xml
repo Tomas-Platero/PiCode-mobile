@@ -5,7 +5,7 @@
     android:minWidth="130dp"
     android:minHeight="130dp"
     android:minResizeWidth="120dp"
-    android:minResizeHeight="120dp"
+    android:minResizeHeight="56dp"
     android:previewLayout="@layout/widget_status"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="2"

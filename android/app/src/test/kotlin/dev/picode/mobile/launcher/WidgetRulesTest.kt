@@ -108,6 +108,39 @@ class WidgetRulesTest {
   }
 
   @Test
+  fun everyWidgetStretchesBothWays() {
+    for (folder in listOf("xml", "xml-v31")) for (name in listOf("session", "sessions", "status", "shortcuts")) {
+      val file = File("src/main/res/$folder/${name}_widget.xml").readText()
+      assertTrue("$folder/$name", "android:resizeMode=\"horizontal|vertical\"" in file)
+    }
+  }
+
+  @Test
+  fun theShortcutsTakeTheShapeOfTheWidget() {
+    assertEquals(ShortcutGrid(4, 1, labels = true), shortcutGrid(0, 0)) // size not known yet
+    assertEquals(ShortcutGrid(4, 1, labels = true), shortcutGrid(320, 90))
+    assertEquals(ShortcutGrid(4, 1, labels = false), shortcutGrid(320, 56))
+    assertEquals(ShortcutGrid(2, 1, labels = true), shortcutGrid(130, 90)) // the first ones, whole
+    assertEquals(ShortcutGrid(2, 2, labels = true), shortcutGrid(160, 190))
+    assertEquals(ShortcutGrid(1, 3, labels = true), shortcutGrid(70, 210))
+    assertEquals(ShortcutGrid(1, 4, labels = true), shortcutGrid(70, 400))
+  }
+
+  @Test
+  fun theLastSessionStacksOnceThereIsHeightForIt() {
+    assertFalse(stacksLastSession(0))
+    assertFalse(stacksLastSession(90))
+    assertTrue(stacksLastSession(160))
+  }
+
+  @Test
+  fun theStatusIsOneLineWhenThereIsNoHeightForMore() {
+    assertFalse(statusInOneLine(0))
+    assertTrue(statusInOneLine(90))
+    assertFalse(statusInOneLine(130))
+  }
+
+  @Test
   fun whatIsSavedReadsBackTheSameAndDamageIsIgnored() {
     val snapshot = UiState(sessions = listOf(chat("a", 9, running = true)), history = listOf(stored("f", 1))).snapshot(last = "a").copy(paired = true)
     assertEquals(snapshot, readSnapshot(snapshot.toJson()))
