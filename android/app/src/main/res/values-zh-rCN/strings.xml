@@ -534,4 +534,14 @@
     <string name="tone_purple">紫色</string>
     <string name="tone_red">红色</string>
     <string name="tone_amber">琥珀色</string>
+    <string name="whats_new_widgets_title">随心定制小组件</string>
+    <string name="whats_new_widgets_body">四款主屏幕小组件：上次会话、会话、会话状态和快捷方式。可在“设置”&gt;“小组件”中选择颜色、透明度和深色模式。</string>
+    <string name="whats_new_messages_title">工作时也能发消息</string>
+    <string name="whats_new_messages_body">智能体工作时也可以发送消息，或在它读取之前撤回。点按聊天标题即可查看详情、重命名或置顶。</string>
+    <string name="whats_new_alerts_title">通知直达聊天</string>
+    <string name="whats_new_alerts_body">点按通知即可打开对应的聊天。未打开的聊天中有提问时，你也会收到通知。</string>
+    <string name="whats_new_library_title">资料库</string>
+    <string name="whats_new_library_body">“作品”现在改名为“资料库”：支持搜索、按类型和项目筛选，每种文件都有自己的图标。</string>
+    <string name="whats_new_lock_title">锁定与分享</string>
+    <string name="whats_new_lock_body">使用指纹或 PIN 码锁定应用，并从其他应用向 PiCode Mobile 分享文字、图片和文件。</string>
 </resources>

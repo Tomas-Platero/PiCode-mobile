@@ -549,4 +549,14 @@
     <string name="tone_purple">Roxo</string>
     <string name="tone_red">Vermelho</string>
     <string name="tone_amber">Âmbar</string>
+    <string name="whats_new_widgets_title">Widgets do seu jeito</string>
+    <string name="whats_new_widgets_body">Quatro widgets para a tela inicial: última sessão, sessões, status das sessões e atalhos. Escolha a cor, a transparência e o modo escuro em Configurações &gt; Widgets.</string>
+    <string name="whats_new_messages_title">Escreva enquanto ele trabalha</string>
+    <string name="whats_new_messages_body">Envie mensagens enquanto o agente trabalha, ou recupere-as antes que ele leia. Toque no título do chat para ver os detalhes, renomear ou fixar.</string>
+    <string name="whats_new_alerts_title">Alertas que levam ao chat</string>
+    <string name="whats_new_alerts_body">Toque em um alerta para abrir o chat. Você também é avisado de perguntas em chats que não estão abertos.</string>
+    <string name="whats_new_library_title">Biblioteca</string>
+    <string name="whats_new_library_body">Artefatos agora é Biblioteca: busca, filtros por tipo e projeto e um ícone para cada tipo de arquivo.</string>
+    <string name="whats_new_lock_title">Bloquear e compartilhar</string>
+    <string name="whats_new_lock_body">Bloqueie o app com sua digital ou PIN e compartilhe texto, imagens e arquivos com o PiCode Mobile a partir de outros apps.</string>
 </resources>

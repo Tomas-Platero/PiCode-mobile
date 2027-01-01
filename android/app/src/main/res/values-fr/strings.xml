@@ -549,4 +549,14 @@
     <string name="tone_purple">Violet</string>
     <string name="tone_red">Rouge</string>
     <string name="tone_amber">Ambre</string>
+    <string name="whats_new_widgets_title">Des widgets à votre goût</string>
+    <string name="whats_new_widgets_body">Quatre widgets pour l\'écran d\'accueil : dernière session, sessions, état des sessions et raccourcis. Choisissez leur couleur, leur transparence et le mode sombre dans Paramètres &gt; Widgets.</string>
+    <string name="whats_new_messages_title">Écrivez pendant qu\'il travaille</string>
+    <string name="whats_new_messages_body">Envoyez des messages pendant que l\'agent travaille, ou reprenez-les avant qu\'il les lise. Touchez le titre du chat pour voir ses détails, le renommer ou l\'épingler.</string>
+    <string name="whats_new_alerts_title">Des alertes qui mènent au chat</string>
+    <string name="whats_new_alerts_body">Touchez une alerte pour ouvrir son chat. Vous êtes aussi prévenu des questions dans les chats que vous n\'avez pas ouverts.</string>
+    <string name="whats_new_library_title">Bibliothèque</string>
+    <string name="whats_new_library_body">Artefacts devient Bibliothèque : recherche, filtres par type et par projet, et une icône pour chaque type de fichier.</string>
+    <string name="whats_new_lock_title">Verrouiller et partager</string>
+    <string name="whats_new_lock_body">Verrouillez l\'application avec votre empreinte ou votre code PIN, et partagez du texte, des images et des fichiers avec PiCode Mobile depuis d\'autres applications.</string>
 </resources>

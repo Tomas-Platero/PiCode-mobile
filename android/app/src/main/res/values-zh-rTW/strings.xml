@@ -534,4 +534,14 @@
     <string name="tone_purple">紫色</string>
     <string name="tone_red">紅色</string>
     <string name="tone_amber">琥珀色</string>
+    <string name="whats_new_widgets_title">隨心自訂小工具</string>
+    <string name="whats_new_widgets_body">四款主畫面小工具：上次工作階段、工作階段、工作階段狀態和捷徑。可在「設定」&gt;「小工具」中選擇顏色、透明度和深色模式。</string>
+    <string name="whats_new_messages_title">工作時也能傳訊息</string>
+    <string name="whats_new_messages_body">代理程式工作時也可以傳送訊息，或在它讀取之前收回。輕觸聊天標題即可查看詳細資料、重新命名或釘選。</string>
+    <string name="whats_new_alerts_title">通知直達聊天</string>
+    <string name="whats_new_alerts_body">輕觸通知即可開啟對應的聊天。未開啟的聊天中有提問時，你也會收到通知。</string>
+    <string name="whats_new_library_title">檔案庫</string>
+    <string name="whats_new_library_body">「成品」現在改名為「檔案庫」：支援搜尋、依類型和專案篩選，每種檔案都有自己的圖示。</string>
+    <string name="whats_new_lock_title">鎖定與分享</string>
+    <string name="whats_new_lock_body">使用指紋或 PIN 碼鎖定應用程式，並從其他應用程式分享文字、圖片和檔案到 PiCode Mobile。</string>
 </resources>

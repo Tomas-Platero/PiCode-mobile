@@ -117,6 +117,7 @@ class GitHubUpdatesTest {
     assertFalse(ReleaseHighlights.shouldOpenOnLaunch("1.1.0", "1.1.0", onboardingDone = true))
     assertFalse(ReleaseHighlights.shouldOpenOnLaunch("1.1.0", null, onboardingDone = false))
     assertTrue(ReleaseHighlights.shouldOpenOnLaunch("1.2.0", "1.1.3", onboardingDone = true))
+    assertTrue(ReleaseHighlights.shouldOpenOnLaunch("1.3.0", "1.2.0", onboardingDone = true))
     assertFalse(ReleaseHighlights.shouldOpenOnLaunch("9.9.0", "1.1.0", onboardingDone = true))
   }
 

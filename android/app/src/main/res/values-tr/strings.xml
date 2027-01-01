@@ -544,4 +544,14 @@
     <string name="tone_purple">Mor</string>
     <string name="tone_red">Kırmızı</string>
     <string name="tone_amber">Kehribar</string>
+    <string name="whats_new_widgets_title">Size göre widget\'lar</string>
+    <string name="whats_new_widgets_body">Ana ekran için dört widget: son oturum, oturumlar, oturum durumu ve kısayollar. Renk, saydamlık ve koyu modu Ayarlar &gt; Widget\'lar bölümünden seçin.</string>
+    <string name="whats_new_messages_title">O çalışırken yazın</string>
+    <string name="whats_new_messages_body">Aracı çalışırken mesaj gönderin veya o okumadan geri alın. Ayrıntıları görmek, yeniden adlandırmak veya sabitlemek için sohbet başlığına dokunun.</string>
+    <string name="whats_new_alerts_title">Sizi sohbete götüren bildirimler</string>
+    <string name="whats_new_alerts_body">Sohbetini açmak için bir bildirime dokunun. Açık olmayan sohbetlerdeki sorulardan da haberdar olursunuz.</string>
+    <string name="whats_new_library_title">Kitaplık</string>
+    <string name="whats_new_library_body">Yapıtlar artık Kitaplık: arama, türe ve projeye göre filtreler ve her dosya türü için bir simge.</string>
+    <string name="whats_new_lock_title">Kilitleyin ve paylaşın</string>
+    <string name="whats_new_lock_body">Uygulamayı parmak izinizle veya PIN\'inizle kilitleyin; diğer uygulamalardan PiCode Mobile ile metin, resim ve dosya paylaşın.</string>
 </resources>

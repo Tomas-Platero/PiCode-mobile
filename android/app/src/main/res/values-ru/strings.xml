@@ -564,4 +564,14 @@
     <string name="tone_purple">Фиолетовый</string>
     <string name="tone_red">Красный</string>
     <string name="tone_amber">Янтарный</string>
+    <string name="whats_new_widgets_title">Виджеты на ваш вкус</string>
+    <string name="whats_new_widgets_body">Четыре виджета для главного экрана: последний сеанс, сеансы, состояние сеансов и ярлыки. Цвет, прозрачность и тёмный режим выбираются в разделе «Настройки» &gt; «Виджеты».</string>
+    <string name="whats_new_messages_title">Пишите, пока он работает</string>
+    <string name="whats_new_messages_body">Отправляйте сообщения, пока агент работает, или забирайте их, пока он их не прочитал. Нажмите на название чата, чтобы увидеть сведения, переименовать или закрепить его.</string>
+    <string name="whats_new_alerts_title">Уведомления ведут в чат</string>
+    <string name="whats_new_alerts_body">Нажмите на уведомление, чтобы открыть его чат. Вы узнаете и о вопросах в чатах, которые не открыты.</string>
+    <string name="whats_new_library_title">Библиотека</string>
+    <string name="whats_new_library_body">Артефакты теперь называются Библиотекой: поиск, фильтры по типу и проекту и значок для каждого вида файлов.</string>
+    <string name="whats_new_lock_title">Блокировка и отправка</string>
+    <string name="whats_new_lock_body">Блокируйте приложение отпечатком пальца или PIN-кодом и отправляйте текст, изображения и файлы в PiCode Mobile из других приложений.</string>
 </resources>

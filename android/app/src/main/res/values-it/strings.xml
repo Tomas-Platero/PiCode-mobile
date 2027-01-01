@@ -549,4 +549,14 @@
     <string name="tone_purple">Viola</string>
     <string name="tone_red">Rosso</string>
     <string name="tone_amber">Ambra</string>
+    <string name="whats_new_widgets_title">Widget a modo tuo</string>
+    <string name="whats_new_widgets_body">Quattro widget per la schermata Home: ultima sessione, sessioni, stato delle sessioni e scorciatoie. Scegli colore, trasparenza e modalità scura in Impostazioni &gt; Widget.</string>
+    <string name="whats_new_messages_title">Scrivi mentre lavora</string>
+    <string name="whats_new_messages_body">Invia messaggi mentre l\'agente lavora, o riprendili prima che li legga. Tocca il titolo della chat per vederne i dettagli, rinominarla o fissarla.</string>
+    <string name="whats_new_alerts_title">Avvisi che portano alla chat</string>
+    <string name="whats_new_alerts_body">Tocca un avviso per aprire la sua chat. Ricevi avvisi anche per le domande nelle chat che non hai aperto.</string>
+    <string name="whats_new_library_title">Libreria</string>
+    <string name="whats_new_library_body">Artefatti ora è Libreria: ricerca, filtri per tipo e progetto e un\'icona per ogni tipo di file.</string>
+    <string name="whats_new_lock_title">Blocca e condividi</string>
+    <string name="whats_new_lock_body">Blocca l\'app con l\'impronta o il PIN e condividi testo, immagini e file con PiCode Mobile da altre app.</string>
 </resources>

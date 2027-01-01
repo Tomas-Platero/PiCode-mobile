@@ -564,4 +564,14 @@
     <string name="tone_purple">Fialová</string>
     <string name="tone_red">Červená</string>
     <string name="tone_amber">Jantarová</string>
+    <string name="whats_new_widgets_title">Widgety podle vás</string>
+    <string name="whats_new_widgets_body">Čtyři widgety na plochu: poslední relace, relace, stav relací a zkratky. Barvu, průhlednost a tmavý režim zvolíte v Nastavení &gt; Widgety.</string>
+    <string name="whats_new_messages_title">Pište, zatímco pracuje</string>
+    <string name="whats_new_messages_body">Posílejte zprávy, zatímco agent pracuje, nebo je vezměte zpět, než si je přečte. Klepnutím na název chatu zobrazíte podrobnosti, přejmenujete ho nebo připnete.</string>
+    <string name="whats_new_alerts_title">Upozornění, která vedou do chatu</string>
+    <string name="whats_new_alerts_body">Klepnutím na upozornění otevřete jeho chat. Dozvíte se i o otázkách v chatech, které nemáte otevřené.</string>
+    <string name="whats_new_library_title">Knihovna</string>
+    <string name="whats_new_library_body">Z Artefaktů je teď Knihovna: vyhledávání, filtry podle typu a projektu a ikona pro každý druh souboru.</string>
+    <string name="whats_new_lock_title">Zámek a sdílení</string>
+    <string name="whats_new_lock_body">Zamkněte aplikaci otiskem prstu nebo kódem PIN a sdílejte text, obrázky a soubory do PiCode Mobile z jiných aplikací.</string>
 </resources>
