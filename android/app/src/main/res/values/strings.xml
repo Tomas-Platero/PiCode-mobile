@@ -545,4 +545,14 @@
     <string name="tone_purple">Purple</string>
     <string name="tone_red">Red</string>
     <string name="tone_amber">Amber</string>
+    <string name="whats_new_widgets_title">Widgets your way</string>
+    <string name="whats_new_widgets_body">Four home screen widgets: last session, sessions, session status and shortcuts. Choose their color, transparency and dark mode in Settings &gt; Widgets.</string>
+    <string name="whats_new_messages_title">Write while it works</string>
+    <string name="whats_new_messages_body">Send messages while the agent is working, or take them back before they are read. Tap the chat title to see its details, rename it or pin it.</string>
+    <string name="whats_new_alerts_title">Alerts that take you there</string>
+    <string name="whats_new_alerts_body">Tap an alert to open its chat. You also hear about questions in chats you don\'t have open.</string>
+    <string name="whats_new_library_title">Library</string>
+    <string name="whats_new_library_body">Artifacts is now Library: search, filters by type and project, and an icon for each kind of file.</string>
+    <string name="whats_new_lock_title">Lock and share</string>
+    <string name="whats_new_lock_body">Lock the app with your fingerprint or PIN, and share text, images and files with PiCode Mobile from other apps.</string>
 </resources>

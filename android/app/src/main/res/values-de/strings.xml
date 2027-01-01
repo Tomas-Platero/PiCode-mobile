@@ -544,4 +544,14 @@
     <string name="tone_purple">Lila</string>
     <string name="tone_red">Rot</string>
     <string name="tone_amber">Bernstein</string>
+    <string name="whats_new_widgets_title">Widgets nach deinem Geschmack</string>
+    <string name="whats_new_widgets_body">Vier Widgets für den Startbildschirm: letzte Sitzung, Sitzungen, Sitzungsstatus und Schnellzugriff. Farbe, Transparenz und Dunkelmodus wählst du unter Einstellungen &gt; Widgets.</string>
+    <string name="whats_new_messages_title">Schreiben, während er arbeitet</string>
+    <string name="whats_new_messages_body">Sende Nachrichten, während der Agent arbeitet, oder hole sie zurück, bevor er sie liest. Tippe auf den Chat-Titel, um Details zu sehen, ihn umzubenennen oder anzuheften.</string>
+    <string name="whats_new_alerts_title">Hinweise, die zum Chat führen</string>
+    <string name="whats_new_alerts_body">Tippe auf einen Hinweis, um seinen Chat zu öffnen. Du erfährst auch von Fragen in Chats, die du nicht geöffnet hast.</string>
+    <string name="whats_new_library_title">Bibliothek</string>
+    <string name="whats_new_library_body">Artefakte heißt jetzt Bibliothek: Suche, Filter nach Typ und Projekt und ein Symbol für jede Dateiart.</string>
+    <string name="whats_new_lock_title">Sperren und teilen</string>
+    <string name="whats_new_lock_body">Sperre die App mit Fingerabdruck oder PIN und teile Text, Bilder und Dateien aus anderen Apps mit PiCode Mobile.</string>
 </resources>

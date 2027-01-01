@@ -564,4 +564,14 @@
     <string name="tone_purple">Fioletowy</string>
     <string name="tone_red">Czerwony</string>
     <string name="tone_amber">Bursztynowy</string>
+    <string name="whats_new_widgets_title">Widżety po swojemu</string>
+    <string name="whats_new_widgets_body">Cztery widżety na ekran główny: ostatnia sesja, sesje, stan sesji i skróty. Kolor, przezroczystość i tryb ciemny wybierzesz w Ustawienia &gt; Widżety.</string>
+    <string name="whats_new_messages_title">Pisz, gdy pracuje</string>
+    <string name="whats_new_messages_body">Wysyłaj wiadomości, gdy agent pracuje, lub cofnij je, zanim je przeczyta. Dotknij tytułu czatu, aby zobaczyć szczegóły, zmienić nazwę lub go przypiąć.</string>
+    <string name="whats_new_alerts_title">Powiadomienia prowadzą do czatu</string>
+    <string name="whats_new_alerts_body">Dotknij powiadomienia, aby otworzyć jego czat. Dowiesz się też o pytaniach w czatach, których nie masz otwartych.</string>
+    <string name="whats_new_library_title">Biblioteka</string>
+    <string name="whats_new_library_body">Artefakty to teraz Biblioteka: wyszukiwanie, filtry według typu i projektu oraz ikona dla każdego rodzaju pliku.</string>
+    <string name="whats_new_lock_title">Blokada i udostępnianie</string>
+    <string name="whats_new_lock_body">Zablokuj aplikację odciskiem palca lub kodem PIN i udostępniaj tekst, obrazy i pliki do PiCode Mobile z innych aplikacji.</string>
 </resources>

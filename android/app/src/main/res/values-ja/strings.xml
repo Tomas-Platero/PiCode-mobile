@@ -534,4 +534,14 @@
     <string name="tone_purple">紫</string>
     <string name="tone_red">赤</string>
     <string name="tone_amber">琥珀色</string>
+    <string name="whats_new_widgets_title">好みに合わせたウィジェット</string>
+    <string name="whats_new_widgets_body">ホーム画面用のウィジェットが 4 種類：前回のセッション、セッション、セッションの状態、ショートカット。色、透明度、ダークモードは「設定」&gt;「ウィジェット」で選べます。</string>
+    <string name="whats_new_messages_title">作業中でも送信</string>
+    <string name="whats_new_messages_body">エージェントの作業中にメッセージを送ったり、読まれる前に取り消したりできます。チャットのタイトルをタップすると、詳細の確認、名前の変更、固定ができます。</string>
+    <string name="whats_new_alerts_title">通知からチャットへ</string>
+    <string name="whats_new_alerts_body">通知をタップすると、そのチャットが開きます。開いていないチャットの質問も通知されます。</string>
+    <string name="whats_new_library_title">ライブラリ</string>
+    <string name="whats_new_library_body">アーティファクトが「ライブラリ」になりました。検索、種類やプロジェクトでの絞り込み、ファイルの種類ごとのアイコンが使えます。</string>
+    <string name="whats_new_lock_title">ロックと共有</string>
+    <string name="whats_new_lock_body">指紋や PIN でアプリをロックし、ほかのアプリからテキスト、画像、ファイルを PiCode Mobile に共有できます。</string>
 </resources>

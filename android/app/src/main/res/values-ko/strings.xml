@@ -534,4 +534,14 @@
     <string name="tone_purple">보라</string>
     <string name="tone_red">빨강</string>
     <string name="tone_amber">호박색</string>
+    <string name="whats_new_widgets_title">취향에 맞는 위젯</string>
+    <string name="whats_new_widgets_body">홈 화면 위젯 4가지: 마지막 세션, 세션, 세션 상태, 바로가기. 색상, 투명도, 다크 모드는 설정 &gt; 위젯에서 선택하세요.</string>
+    <string name="whats_new_messages_title">작업 중에도 메시지 보내기</string>
+    <string name="whats_new_messages_body">에이전트가 작업하는 동안 메시지를 보내거나, 읽기 전에 되돌릴 수 있습니다. 채팅 제목을 탭하면 세부정보를 보고 이름을 바꾸거나 고정할 수 있습니다.</string>
+    <string name="whats_new_alerts_title">채팅으로 이어지는 알림</string>
+    <string name="whats_new_alerts_body">알림을 탭하면 해당 채팅이 열립니다. 열려 있지 않은 채팅의 질문도 알려 줍니다.</string>
+    <string name="whats_new_library_title">라이브러리</string>
+    <string name="whats_new_library_body">아티팩트가 이제 라이브러리입니다. 검색, 유형 및 프로젝트별 필터, 파일 종류별 아이콘을 사용할 수 있습니다.</string>
+    <string name="whats_new_lock_title">잠금 및 공유</string>
+    <string name="whats_new_lock_body">지문이나 PIN으로 앱을 잠그고, 다른 앱에서 텍스트, 이미지, 파일을 PiCode Mobile로 공유하세요.</string>
 </resources>
