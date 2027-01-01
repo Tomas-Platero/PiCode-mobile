@@ -7,6 +7,7 @@ import dev.picode.mobile.sessions.Rename
 import dev.picode.mobile.sessions.stillNeeded
 import dev.picode.mobile.sessions.withRenames
 import dev.picode.mobile.artifacts.friendlyError
+import dev.picode.mobile.artifacts.withItems
 import dev.picode.mobile.chat.ChatState
 import dev.picode.mobile.chat.Controls
 import dev.picode.mobile.chat.apply
@@ -156,7 +157,7 @@ fun UiState.applyServer(message: ServerMessage): UiState =
         this
       }
     is ServerMessage.ServerClosing -> copy(bridgeStopped = true)
-    is ServerMessage.Artifacts -> copy(artifacts = artifacts.copy(items = message.items, loading = false, error = null))
+    is ServerMessage.Artifacts -> copy(artifacts = artifacts.withItems(message.items))
     is ServerMessage.MemoryOverview -> copy(memory = memory.withSummary(message.summary))
     is ServerMessage.MemoryList -> copy(memory = memory.withList(message.project, message.query, message.available, message.items))
     is ServerMessage.MemoryOpened -> copy(memory = memory.opened(message.memory))

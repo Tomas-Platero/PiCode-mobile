@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">セッション</string>
-    <string name="nav_artifacts">アーティファクト</string>
+    <string name="nav_library">ライブラリ</string>
     <string name="nav_performance">パフォーマンス</string>
     <string name="nav_memory">メモリ</string>
     <string name="nav_settings">設定</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode で問題が起きました</string>
     <string name="mood_sleeping">PiCode は PC を待っています</string>
     <string name="mood_ended">このセッションは終了しました</string>
+    <string name="lib_search_hint">ファイルを検索</string>
+    <string name="lib_no_match">検索に一致するファイルはありません。</string>
+    <string name="lib_today">今日</string>
+    <string name="lib_yesterday">昨日</string>
+    <string name="lib_week">過去 7 日間</string>
+    <string name="lib_month">過去 30 日間</string>
+    <string name="lib_older">それ以前</string>
+    <string name="lib_open">開く</string>
+    <string name="lib_more">その他のオプション</string>
+    <string name="lib_all_projects">すべてのプロジェクト</string>
     <string name="art_subtitle">PiCode が PC で作成したもの: 画像、ドキュメント、表計算など。</string>
     <string name="art_loading">ファイルを探しています…</string>
     <string name="art_empty">まだ何もありません。セッションで PiCode が画像やドキュメントを作ると、ここに表示されます。</string>

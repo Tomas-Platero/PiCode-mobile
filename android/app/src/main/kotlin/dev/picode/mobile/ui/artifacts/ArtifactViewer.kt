@@ -124,10 +124,11 @@ private fun Unsupported(text: String) {
 
 @Composable
 private fun ImageViewer(file: ArtifactFile, name: String) {
-  val bitmap by produceState<ImageBitmap?>(null, file) { value = withContext(Dispatchers.Default) { decodeBitmap(file.data)?.asImageBitmap() } }
-  val image = bitmap
+  // null until decoding ends: a large photo takes a moment, and that is not a failure.
+  val decoded by produceState<Result<ImageBitmap?>?>(null, file) { value = withContext(Dispatchers.Default) { runCatching { decodeBitmap(file.data)?.asImageBitmap() } } }
+  val image = decoded?.getOrNull()
   if (image == null) {
-    Unsupported(stringResource(R.string.art_image_failed))
+    Unsupported(stringResource(if (decoded == null) R.string.status_opening else R.string.art_image_failed))
     return
   }
   var scale by remember { mutableFloatStateOf(1f) }

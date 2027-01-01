@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">세션</string>
-    <string name="nav_artifacts">아티팩트</string>
+    <string name="nav_library">라이브러리</string>
     <string name="nav_performance">성능</string>
     <string name="nav_memory">메모리</string>
     <string name="nav_settings">설정</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode에 문제가 생겼어요</string>
     <string name="mood_sleeping">PiCode가 PC를 기다려요</string>
     <string name="mood_ended">이 세션은 종료되었어요</string>
+    <string name="lib_search_hint">파일 검색</string>
+    <string name="lib_no_match">검색과 일치하는 파일이 없습니다.</string>
+    <string name="lib_today">오늘</string>
+    <string name="lib_yesterday">어제</string>
+    <string name="lib_week">지난 7일</string>
+    <string name="lib_month">지난 30일</string>
+    <string name="lib_older">이전</string>
+    <string name="lib_open">열기</string>
+    <string name="lib_more">옵션 더보기</string>
+    <string name="lib_all_projects">모든 프로젝트</string>
     <string name="art_subtitle">PiCode가 PC에서 만들어 준 것: 이미지, 문서, 스프레드시트 등.</string>
     <string name="art_loading">파일을 찾는 중…</string>
     <string name="art_empty">아직 아무것도 없어요. 세션에서 PiCode가 이미지나 문서를 만들면 여기에 나타나요.</string>

@@ -46,6 +46,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.picode.mobile.nav.Section
+import dev.picode.mobile.ui.components.PiGlyph
+import dev.picode.mobile.ui.components.drawPiGlyph
 import dev.picode.mobile.ui.theme.PiCodeColors
 
 /** One destination of the bar: any number of them fit, each is an icon over a short label. */
@@ -55,7 +57,7 @@ fun Section.barItem() = BarItem(
   label,
   when (this) {
     Section.Sessions -> ({ c -> chatIcon(c) })
-    Section.Artifacts -> ({ c -> fileIcon(c) })
+    Section.Artifacts -> ({ c -> drawPiGlyph(PiGlyph.Library, c) })
     Section.Performance -> ({ c -> gaugeIcon(c) })
     Section.Memory -> ({ c -> memoryIcon(c) })
     Section.Settings -> ({ c -> settingsIcon(c) })
@@ -151,20 +153,6 @@ private fun DrawScope.gaugeIcon(c: Color) {
     moveTo(3 * u, 15 * u); lineTo(8 * u, 15 * u); lineTo(11 * u, 6 * u); lineTo(14 * u, 19 * u); lineTo(16.5f * u, 12 * u); lineTo(21 * u, 12 * u)
   }
   drawPath(p, c, style = stroke(1.8f * u))
-}
-
-/** A sheet with a folded corner and two lines of text. */
-private fun DrawScope.fileIcon(c: Color) {
-  val u = size.minDimension / 24f
-  val p = Path().apply {
-    moveTo(6 * u, 3 * u); lineTo(14 * u, 3 * u); lineTo(19 * u, 8 * u); lineTo(19 * u, 20 * u)
-    quadraticTo(19 * u, 21 * u, 18 * u, 21 * u); lineTo(6 * u, 21 * u)
-    quadraticTo(5 * u, 21 * u, 5 * u, 20 * u); lineTo(5 * u, 4 * u); quadraticTo(5 * u, 3 * u, 6 * u, 3 * u); close()
-    moveTo(14 * u, 3 * u); lineTo(14 * u, 8 * u); lineTo(19 * u, 8 * u)
-  }
-  drawPath(p, c, style = stroke(1.8f * u))
-  drawLine(c, Offset(8.5f * u, 13 * u), Offset(15.5f * u, 13 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
-  drawLine(c, Offset(8.5f * u, 17 * u), Offset(13 * u, 17 * u), strokeWidth = 1.8f * u, cap = StrokeCap.Round)
 }
 
 /** Three sliders: settings. */

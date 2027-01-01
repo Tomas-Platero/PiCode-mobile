@@ -181,7 +181,7 @@ private fun TabletRail(vm: AppViewModel, ui: UiState, collapsed: Boolean, onTogg
     // Section navigation at the foot of the rail; the same destinations as the phone bottom bar.
     Column(Modifier.fillMaxWidth().padding(horizontal = if (collapsed) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       NavItem(PiGlyph.List, stringResource(R.string.nav_sessions), ui.section == Section.Sessions, collapsed) { vm.goTo(Section.Sessions) }
-      NavItem(PiGlyph.File, stringResource(R.string.nav_artifacts), ui.section == Section.Artifacts, collapsed) { vm.goTo(Section.Artifacts) }
+      NavItem(PiGlyph.Library, stringResource(R.string.nav_library), ui.section == Section.Artifacts, collapsed) { vm.goTo(Section.Artifacts) }
       NavItem(PiGlyph.Clock, stringResource(R.string.nav_performance), ui.section == Section.Performance, collapsed) { vm.goTo(Section.Performance) }
       NavItem(PiGlyph.Bulb, stringResource(R.string.nav_memory), ui.section == Section.Memory, collapsed) { vm.goTo(Section.Memory) }
       NavItem(PiGlyph.Cube, stringResource(R.string.nav_settings), ui.section == Section.Settings, collapsed) { vm.goTo(Section.Settings) }

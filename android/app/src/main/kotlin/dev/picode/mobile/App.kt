@@ -139,10 +139,12 @@ private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
       return@BoxWithConstraints
     }
     // The bottom bar wraps the main screens only; chats, the folder picker and full-screen files own the whole window.
-    if (ui.showsBottomBar) {
-      Column(Modifier.fillMaxSize()) {
-        // The bar already sits above the system navigation area, so the screen above it must not pad for it twice.
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { Screens(vm, ui, session) }
+    // The screens keep their place in the tree either way, so opening a file does not lose the list's search and scroll.
+    val bar = ui.showsBottomBar
+    Column(Modifier.fillMaxSize()) {
+      // The bar already sits above the system navigation area, so the screen above it must not pad for it twice.
+      Box(Modifier.weight(1f).then(if (bar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { Screens(vm, ui, session) }
+      if (bar) {
         val sections = Section.entries
         PiBottomBar(
           items = sections.map { it.barItem() },
@@ -150,8 +152,6 @@ private fun Frame(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
           onSelect = { vm.goTo(sections[it]) },
         )
       }
-    } else {
-      Screens(vm, ui, session)
     }
   }
 }
@@ -325,7 +325,8 @@ private fun Screens(vm: AppViewModel, ui: UiState, session: SessionInfo?) {
         authed = ui.authed,
         offline = offline,
         onBack = vm::hideArtifacts,
-        onFilter = vm::filterArtifacts,
+        onProject = vm::filterArtifacts,
+        onKind = vm::filterArtifactKind,
         onOpen = { vm.openArtifact(it) },
         onViewHere = { vm.openArtifact(it, here = true) },
         onShare = vm::shareArtifact,

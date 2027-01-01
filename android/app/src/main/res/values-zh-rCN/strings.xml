@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_sessions">会话</string>
-    <string name="nav_artifacts">作品</string>
+    <string name="nav_library">资料库</string>
     <string name="nav_performance">性能</string>
     <string name="nav_memory">记忆</string>
     <string name="nav_settings">设置</string>
@@ -117,6 +117,16 @@
     <string name="mood_error">PiCode 遇到了问题</string>
     <string name="mood_sleeping">PiCode 正在等待你的电脑</string>
     <string name="mood_ended">此会话已结束</string>
+    <string name="lib_search_hint">搜索文件</string>
+    <string name="lib_no_match">没有匹配的文件。</string>
+    <string name="lib_today">今天</string>
+    <string name="lib_yesterday">昨天</string>
+    <string name="lib_week">最近 7 天</string>
+    <string name="lib_month">最近 30 天</string>
+    <string name="lib_older">更早</string>
+    <string name="lib_open">打开</string>
+    <string name="lib_more">更多选项</string>
+    <string name="lib_all_projects">所有项目</string>
     <string name="art_subtitle">PiCode 在电脑上为你制作的内容：图片、文档、表格等。</string>
     <string name="art_loading">正在查找你的文件…</string>
     <string name="art_empty">这里还没有内容。PiCode 在会话中生成图片或文档后会显示在这里。</string>
